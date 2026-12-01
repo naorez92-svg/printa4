@@ -290,6 +290,30 @@ const TextLayout = {
 
 // ---------------- Storyboard ----------------
 const Storyboard = {
+  // narrative class of a segment: B before, U unknown still (may be a before), P process, R result/after
+  // forText: a before/after guessed from upload order alone keeps its place in the story but gets no claims on screen
+  shotClass(A, s, forText) {
+    if (!s) return 'U';
+    if (forText && s.catGuess && s.catSource !== 'user' && s.catSource !== 'ai') return 'U';
+    const it = A.items.find((i) => i.id === s.itemId) || {};
+    const ld = (A.perItem[s.itemId] || {}).lashDensity || 0;
+    if (s.cat === 'before') return 'B';
+    if (s.cat === 'after' || s.cat === 'result') return 'R';
+    if (it.kind === 'image') {
+      // a photo is "process" only when it really shows an application (closed eye); otherwise we cannot tell it from a before photo
+      if (s.cat === 'process') return s.ai && ['process', 'hook_application'].includes(s.ai.raw) && s.ai.eye_open === false ? 'P' : 'U';
+      // a "detail" photo (lash density saturates on real photos; the AI cannot tell a natural eye from a finished one
+      // in an extreme close-up) is never trusted as a result
+      void ld; return 'U';
+    }
+    if (s.cat === 'process') return 'P';
+    if (s.cat === 'detail') {
+      if (s.twin) return 'P';
+      return A.segments.some((x) => x.itemId === s.itemId && !x.twin && (x.cat === 'result' || x.cat === 'after')) ? 'R' : 'P';
+    }
+    return 'U';
+  },
+  hasResult(A) { return this.usableSegs(A).some((s) => this.shotClass(A, s) === 'R'); },
   usableSegs(A) { return A.segments.filter((s) => !s.dropped && s.q >= 0.25 && A.items.find((i) => i.id === s.itemId).status === 'ok'); },
   sampleQ(s) {
     const sharpN = clamp((Math.log10(Math.max(1e-3, s.lapVar)) - Math.log10(25)) / (Math.log10(800) - Math.log10(25)), 0, 1);
@@ -342,7 +366,7 @@ const Storyboard = {
   // segments for a beat-cut montage, interleaved so neighbouring cuts come from different files
   rapidPool(A, cats) {
     const items = Object.fromEntries(A.items.map((i) => [i.id, i]));
-    const segs = this.usableSegs(A).filter((s) => cats.includes(s.cat) && !s.twin).sort((a, b) => b.score - a.score);
+    const segs = this.usableSegs(A).filter((s) => cats.includes(s.cat) && !s.twin && !['B', 'U'].includes(this.shotClass(A, s))).sort((a, b) => b.score - a.score);
     const by = {};
     for (const s of segs) (by[s.itemId] = by[s.itemId] || []).push(s);
     const keys = Object.keys(by).sort((a, b) => (items[b].kind === 'video') - (items[a].kind === 'video') || by[b][0].score - by[a][0].score);
@@ -356,6 +380,71 @@ const Storyboard = {
     let best = null, bv = -1e9;
     for (const q of smp) { if (q.t < run.a - 1e-6 || q.t > run.b + 1e-6) continue; const v = this.sampleQ(q) + (q.c3 >= TUNING.eyeCatchMin ? 0.2 : 0); if (v > bv) { bv = v; best = q.t; } }
     return best != null ? best : (smp[s.mid ?? s.smp[0]] || { t: s.start }).t;
+  },
+  planClasses(A, p) {
+    if (!p || p.kind === 'endcard') return [];
+    if (p.kind === 'pair') return ['R'];
+    if (/^ba_/.test(p.kind)) return ['BA'];
+    return [...new Set((p.segs || []).map((s) => this.shotClass(A, s)))];
+  },
+  // the footage the viewer is left with before the logo is the finished look (a before|after wipe ends on the after)
+  endsOnResult(A, p) { const k = this.planClasses(A, p); return p.kind === 'ba_wipe' || (k.length > 0 && k.every((x) => x === 'R')); },
+  // narrative repair on the slot plan: before → (process) → result, the reel ends on the result, no file more than
+  // twice, no photo twice in a row. Shots are replaced by a fitting one where the material allows, else dropped
+  // (a shorter reel rather than a wrong story).
+  repairPlan(A, plan, ctx) {
+    const cls = (p) => this.planClasses(A, p);
+    const single = (p) => p && (p.kind === 'clip' || p.kind === 'still');
+    const counts = (skip) => { const c = {}; plan.forEach((p, k) => { if (k === skip || p.kind === 'endcard' || p.kind === 'pair') return; for (const id of new Set(p.segs.map((x) => x.itemId))) c[id] = (c[id] || 0) + 1; }); return c; };
+    const alt = (i, okCls) => {
+      const p = plan[i]; if (!single(p)) return null;
+      const c = counts(i), cur = p.segs[0];
+      const nb = new Set([plan[i - 1], plan[i + 1]].filter((q) => q && q.segs && q.kind !== 'pair').flatMap((q) => q.segs.map((x) => x.itemId)));
+      const want = p.sl.want || [];
+      const cand = ctx.usable.filter((x) => [...want, ...ctx.BORROW].includes(x.cat) && okCls.includes(this.shotClass(A, x)) && (c[x.itemId] || 0) < 2 && !(nb.has(x.itemId) && !ctx.isVid(x)) && x.id !== cur.id && !(x.twin && x.twin === cur.id));
+      cand.sort((a, b) => (want.includes(b.cat) - want.includes(a.cat)) || ((c[a.itemId] || 0) - (c[b.itemId] || 0)) || ((b.catSource === 'user') - (a.catSource === 'user')) || b.score - a.score);
+      return cand[0] || null;
+    };
+    const fix = (i, okCls, why) => {
+      const x = alt(i, okCls);
+      if (x) { plan[i] = { ...plan[i], kind: ctx.isVid(x) ? 'clip' : 'still', segs: [x] }; Log.warn('story_replace', `${plan[i].sl.key}:${why}`); }
+      else { Log.warn('story_drop', `${plan[i].sl.key}:${why}`); plan.splice(i, 1); }
+    };
+    for (let guard = 0; guard < 40; guard++) {
+      // (3) no file more than twice (split / pair layouts of "this or that" excepted)
+      const c = counts(-1);
+      const over = Object.keys(c).find((id) => c[id] > 2);
+      if (over) {
+        const m = plan.findIndex((p) => (p.kind === 'rapid' || p.kind === 'montage') && p.segs.some((x) => x.itemId === over) && p.segs.filter((x) => x.itemId !== over).length >= (p.kind === 'rapid' ? 2 : 1));
+        if (m >= 0) { plan[m] = { ...plan[m], segs: plan[m].segs.filter((x) => x.itemId !== over) }; continue; }
+        const j = [...plan.keys()].reverse().find((k) => k > 0 && plan[k].kind !== 'endcard' && plan[k].kind !== 'pair' && plan[k].segs.some((x) => x.itemId === over));
+        if (j == null) break;
+        fix(j, cls(plan[j]).length === 1 && !['BA'].includes(cls(plan[j])[0]) ? cls(plan[j]) : ['R'], 'repeat'); continue;
+      }
+      // a photo never twice in a row
+      const dup = [...plan.keys()].find((k) => k > 0 && single(plan[k]) && single(plan[k - 1]) && plan[k].segs[0].itemId === plan[k - 1].segs[0].itemId && !ctx.isVid(plan[k].segs[0]));
+      if (dup != null) { fix(dup, cls(plan[dup]), 'photo_twice_in_a_row'); continue; }
+      // (1)+(4) before → process → result: after the opening hook (which may tease the result) no before/unknown shot
+      // follows the process or the result
+      let seen = plan[0] && cls(plan[0]).includes('P'), bad = -1;
+      for (let k = 1; k < plan.length; k++) {
+        const kc = cls(plan[k]);
+        if (seen && kc.some((x) => x === 'B' || x === 'U')) { bad = k; break; }
+        if (kc.some((x) => x === 'P' || x === 'R')) seen = true;
+      }
+      if (bad >= 0) { fix(bad, ['P', 'R'], 'before_after_result'); continue; }
+      // (2) the last footage beat before the end card is the result
+      if (ctx.hasR) {
+        let li = -1; plan.forEach((p, k) => { if (p.kind !== 'endcard') li = k; });
+        if (li > 0 && (plan[li].kind === 'ba_stack' || plan[li].kind === 'ba_side')) {
+          // a closing split becomes a wipe (it ends on the after) when both photos share a frame
+          const [bi, ai] = plan[li].segs.map((x) => A.items.find((i) => i.id === x.itemId));
+          if (Math.abs(bi.w / bi.h - ai.w / ai.h) / (ai.w / ai.h) < 0.02) { plan[li] = { ...plan[li], kind: 'ba_wipe' }; continue; }
+        }
+        if (li > 0 && !this.endsOnResult(A, plan[li])) { fix(li, ['R'], 'end_not_result'); continue; }
+      }
+      break;
+    }
   },
   framing(sl) { return (sl.fx || []).some((f) => f.type === 'punchIn') ? 'punch' : (sl.speed && (sl.speed[0] !== 1 || sl.speed[1] !== 1)) ? 'speed' + sl.speed.join('-') : 'full'; },
 
@@ -383,7 +472,18 @@ const Storyboard = {
     const pickFor = (sl, cats, t0, opts = {}) => {
       const framing = this.framing(sl);
       for (const pass of [0, 1]) {
-        let c = usable.filter((s) => cats.includes(s.cat) && canUse(s, t0, framing) && (pass === 1 || s.itemId !== prevItem) && !(opts.exclude || []).includes(s.itemId));
+        let c = usable.filter((s) => cats.includes(s.cat) && canUse(s, t0, framing) && (pass === 1 || s.itemId !== prevItem) && !(opts.exclude || []).includes(s.itemId)
+          // no file more than twice; a photo never twice in a row
+          && (itemUses[s.itemId] || 0) < 2 && !(s.itemId === prevItem && !isVid(s)));
+        // story order: before / unknown photos only where a before is wanted (or as the opening shot), and never once
+        // the process or the result has been shown; result slots take only real results while the material has any
+        c = c.filter((s) => {
+          const k = this.shotClass(A, s);
+          // (with no real result in the material, unknown photos may carry the reel – with neutral lines only)
+          if (k === 'B' || k === 'U') return !seenPR && ((sl.want || []).includes('before') || (plan.length === 0 && k === 'B') || (k === 'U' && !hasR));
+          if (opts.onlyR && k !== 'R') return false;
+          return true;
+        });
         if (opts.videoOnly) c = c.filter(isVid);
         if (!c.length) continue;
         const isRes = (x) => ['result', 'after'].includes(x.cat);
@@ -407,8 +507,14 @@ const Storyboard = {
       return null;
     };
     const BORROW = ['result', 'after', 'detail', 'process'];
+    const hasR = this.hasResult(A);
+    const resultSlot = (sl) => (sl.want || []).length > 0 && sl.want.every((c) => c === 'result' || c === 'after');
     let pairSegs;
+    let seenPR = false; // the process or the result is already on screen (after the opening hook)
+    const clsOfPlan = (p) => this.planClasses(A, p);
+    const noteSeen = () => { const p = plan[plan.length - 1]; if (!p || p.kind === 'endcard') return; const k = clsOfPlan(p); if (plan.length > 1 ? k.some((x) => x === 'P' || x === 'R') : k.includes('P')) seenPR = true; };
     for (const sl of R.slots) {
+      noteSeen();
       const t0 = tN;
       if (sl.kind === 'endcard') { plan.push({ sl, kind: 'endcard', t0, dur: sl.dur }); tN += sl.dur; continue; }
       if (sl.kind === 'pair' || sl.bind != null) {
@@ -431,7 +537,8 @@ const Storyboard = {
           || usable.filter((s) => s.cat === 'result').sort((a, b) => b.score - a.score)[0];
         if (bef && aft) {
           const kind = Layout.baKindFor(items[bef.itemId], items[aft.itemId], rng, sl.baMode);
-          plan.push({ sl, kind, t0, dur: sl.dur, segs: [bef, aft] }); tN += sl.dur; prevItem = aft.itemId; continue;
+          plan.push({ sl, kind, t0, dur: sl.dur, segs: [bef, aft] }); tN += sl.dur; prevItem = aft.itemId;
+          itemUses[bef.itemId] = (itemUses[bef.itemId] || 0) + 1; itemUses[aft.itemId] = (itemUses[aft.itemId] || 0) + 1; continue;
         }
         // the hero slot follows from the same pool: with a single result file this would show it twice in a row
         const resFiles = new Set(usable.filter((s) => ['result', 'after'].includes(s.cat)).map((s) => s.itemId)).size;
@@ -450,16 +557,18 @@ const Storyboard = {
           const s = pickFor(sl, ['process'], t0, ex) || pickFor(sl, ['process', 'detail'], t0, ex) || (got.length < 2 ? pickFor(sl, ['process', 'detail'], t0, { videoOnly: true }) : null);
           if (!s) break; markUse(s, t0 + i * 0.01 + 5 * i, this.framing(sl) + i); got.push(s);
         }
-        if (!got.length) { if (sl.optional) continue; }
+        // no application footage: skip the montage rather than fill it with a before/after photo
+        if (!got.length) continue;
         else { plan.push({ sl, kind: 'montage', t0, dur: sl.dur, segs: got }); tN += sl.dur; prevItem = got[got.length - 1].itemId; continue; }
       }
       let s = pickFor(sl, sl.want, t0);
-      if (!s && !sl.optional) s = pickFor(sl, BORROW, t0);
+      if (!s && !sl.optional) s = pickFor(sl, BORROW, t0, { onlyR: hasR && resultSlot(sl) });
       if (!s) continue;
       markUse(s, t0, this.framing(sl));
       plan.push({ sl, kind: isVid(s) ? 'clip' : 'still', t0, dur: sl.dur, segs: [s] });
       tN += sl.dur; prevItem = s.itemId;
     }
+    this.repairPlan(A, plan, { usable, isVid, hasR, BORROW });
     // ---- 2. capacities ----
     for (const p of plan) {
       p.isResult = ['result', 'after'].includes((p.segs && p.segs[0] && p.segs[0].cat) || '') || (p.sl.want || [])[0] === 'result';
@@ -684,7 +793,56 @@ const Storyboard = {
       beat._sl = p.sl;
       beats.push(beat);
     }
+    for (const b of beats) for (const x of b.sources) { const g = A.segments.find((q) => q.id === x.segId); x.cls = this.shotClass(A, g, true); x.ocls = this.shotClass(A, g); }
     // ---- 6. texts ----
+    // every line carries a kind and only goes over shots it is true of (Narrative.fits); otherwise a fitting
+    // line replaces it, or the beat stays silent
+    const usedTexts = new Set();
+    const NEUTRAL_HOOK_ANGLES = ['stop_scroll', 'ba_shock', 'gift', 'me_time', 'event', 'asmr', 'low_maint'];
+    { // the hook must be true of the opening shot (a result-praise hook never sits over a before photo)
+      const b0 = beats[0];
+      const hf1 = Math.max(b0.f1 - 4, Math.round(1.8 * FPS));
+      const cl = Narrative.classesIn(beats, 0, hf1);
+      if (b0._sl.text && b0._sl.text.src === 'hook' && !Copy.fits(P.copy.hookKind || Copy.hookKind(P.copy.hook, P.angle), cl)) {
+        const tiers = [
+          (P.copy.hookAlts || []).map((h) => [h.hook, h.kind]),
+          Copy.angleHooks(P.angle).map((h) => [h, Copy.hookKind(h, P.angle)]),
+          // over a before shot the before/after teasers read best
+          (cl.includes('B') ? ['ba_shock', 'stop_scroll'] : ['stop_scroll']).flatMap((a) => Copy.angleHooks(a).map((h) => [h, Copy.hookKind(h, a)])),
+          NEUTRAL_HOOK_ANGLES.flatMap((a) => Copy.angleHooks(a).map((h) => [h, Copy.hookKind(h, a)])),
+        ];
+        let pickH = null;
+        // short enough to be read over the opening shot (a long hook would be dropped as too short on screen)
+        const readable = (h) => Math.round(Math.max(1.0, 0.35 + 0.06 * Copy.norm(h.join(' ')).length) * FPS) <= hf1;
+        for (const t of tiers) { const ok = t.filter(([h, k]) => Copy.fits(k, cl) && Copy.normHook(h) !== Copy.normHook(P.copy.hook)); const ok2 = ok.filter(([h]) => readable(h)); if (ok.length) { pickH = RNG.pick(rng, ok2.length ? ok2 : ok); break; } }
+        if (pickH) { Log.warn('hook_swapped_for_shot', Copy.normHook(P.copy.hook)); Copy.swapHook(P.copy, pickH[0]); P.copy.hookKind = pickH[1]; }
+      }
+      usedTexts.add(Copy.normHook(P.copy.hook));
+    }
+    { // myth/truth come as a pair: if the truth line does not fit its shot, switch to a pair whose answer does
+      const tb = beats.find((b) => b._sl.card === 'truth');
+      if (tb && P.copy.beats.truth) {
+        const cl = Narrative.classesIn(beats, tb.f0, tb.f1);
+        if (!Copy.fits(Copy.kindOf(P.copy.beats.truth), cl)) {
+          const ok = BANK.myths.filter((m) => Copy.fits(Copy.kindOf(m.a), cl));
+          if (ok.length) { const m = RNG.pick(rng, ok); P.copy.beats.myth = m.q; P.copy.beats.truth = m.a; P.copy.cardTags = [m.tq, m.ta]; P.copy.kinds.myth = 'question'; P.copy.kinds.truth = Copy.kindOf(m.a); }
+        }
+      }
+    }
+    const ALT_POOLS = { B: ['before', 'tease'], P: ['process', 'tease'], R: ['result', 'hero', 'tease'] };
+    const lineFor = (src, str, kind, cl) => {
+      if (str && Copy.fits(kind, cl)) return [str, kind];
+      const purpose = SLOT_PURPOSE[src];
+      const maxW = purpose ? purpose[1] : 5;
+      const own = purpose && !purpose[3] ? [purpose[2]] : [];
+      const byCls = cl.length === 1 && ALT_POOLS[cl[0]] ? ALT_POOLS[cl[0]] : ['tease'];
+      for (const pool of [...own, ...byCls]) {
+        const ok = (BANK[pool] || []).filter((t) => typeof t === 'string' && Copy.fits(Copy.kindOf(t, pool), cl) && !usedTexts.has(Copy.normHook(t)) &&
+          t.split('\n').every((l) => Copy.words(l).length <= maxW));
+        if (ok.length) { const t = RNG.pick(rng, ok); return [t, Copy.kindOf(t, pool)]; }
+      }
+      return [null, null];
+    };
     const style = R.style === 'calm' ? 'calm' : R.style === 'cine' ? 'cine' : 'beat';
     const hookStyle = style === 'calm' ? 'calmHook' : style === 'cine' ? 'cineHook' : 'hook';
     const tpack = TPACKS[P.tpack] || {};
@@ -703,6 +861,9 @@ const Storyboard = {
       }
       if (b.labels) {
         for (const role of Object.keys(b.labels)) {
+          // the corner label must match what is on screen: לפני only on a before shot, אחרי only on a result/after
+          const srcFor = b.layout === 'ba' ? b.sources.find((x) => x.role === role) : b.sources[0];
+          if (!srcFor || srcFor.cls !== (role === 'before' ? 'B' : 'R')) { Log.warn('label_dropped', `${b.key}:${role}`); continue; }
           const str = role === 'before' ? copy.labels.before : copy.labels.after;
           const L = TextLayout.layout(str, 'label', 400);
           b.texts.push({ role: 'label', which: role, text: str, zone: 'abs', x: r2(b.labels[role].x + L.w / 2), y: r2(b.labels[role].y + L.h / 2), maxW: 400, style: 'label', anim: 'fade', f0: b.f0, f1: b.f1, lay: L });
@@ -742,12 +903,15 @@ const Storyboard = {
         if (str) {
           const L = TextLayout.layout(str, 'comment', SAFE.maxW - 40);
           const z = zones[(sl.comment && sl.comment.zone) || 'top'];
-          b.texts.push({ role: 'comment', text: Copy.norm(str), lines: L.lines, zone: 'abs', x: SAFE.cx, y: r2(clampY(z.y, L.h)), maxW: SAFE.maxW - 40, style: 'comment', anim: 'pop', f0: b.f0 + 4, f1: b.f1 - 2, lay: L, scrim: z.scrim, pulse: beatFrames(b), app: !!sl.commentFixed });
+          b.texts.push({ role: 'comment', text: Copy.norm(str), lines: L.lines, zone: 'abs', x: SAFE.cx, y: r2(clampY(z.y, L.h)), maxW: SAFE.maxW - 40, style: 'comment', anim: 'pop', f0: b.f0 + 4, f1: b.f1 - 2, lay: L, scrim: z.scrim, pulse: beatFrames(b), app: !!sl.commentFixed, kind: 'cta' });
         }
       }
       // one word per music cut
       if (sl.words && b.cuts && copy.beats.words) {
-        const words = Copy.words(copy.beats.words);
+        const [wline, wkind] = lineFor('words', copy.beats.words, (copy.kinds && copy.kinds.words) || Copy.kindOf(copy.beats.words, 'words'), Narrative.classesIn(beats, b.f0, b.f1));
+        if (!wline) { Log.warn('text_silent_no_fit', b.key); continue; }
+        usedTexts.add(Copy.normHook(wline));
+        const words = Copy.words(wline);
         const m = b.cuts.length, n = words.length;
         const z = zones.bottom;
         for (let k = 0; k < n; k++) {
@@ -755,14 +919,26 @@ const Storyboard = {
           const wf0 = b.cuts[c0] + 1, wf1 = (c1 < m ? b.cuts[c1] : b.f1) - 1;
           if (wf1 - wf0 < 8) continue;
           const L = TextLayout.layout(words[k], 'word', SAFE.maxW);
-          b.texts.push({ role: 'word', text: words[k], lines: L.lines, zone: 'bottom', x: SAFE.cx, y: r2(clampY(z.y, L.h)), maxW: SAFE.maxW, style: 'word', anim: 'pop', f0: wf0, f1: wf1, lay: L, scrim: z.scrim });
+          b.texts.push({ role: 'word', kind: wkind, text: words[k], lines: L.lines, zone: 'bottom', x: SAFE.cx, y: r2(clampY(z.y, L.h)), maxW: SAFE.maxW, style: 'word', anim: 'pop', f0: wf0, f1: wf1, lay: L, scrim: z.scrim });
         }
         continue;
       }
       if (!sl.text) continue;
       const isHook = sl.text.src === 'hook';
-      const str = isHook ? copy.hook : copy.beats[sl.text.src];
+      let str = isHook ? copy.hook : copy.beats[sl.text.src];
       if (!str || (Array.isArray(str) && !str.length)) continue;
+      let kind = isHook ? (copy.hookKind || Copy.hookKind(copy.hook, P.angle)) : ((copy.kinds && copy.kinds[sl.text.src]) || Copy.kindOf(str, (SLOT_PURPOSE[sl.text.src] || [])[2]));
+      if (!isHook) {
+        const ownCl = Narrative.classesIn(beats, b.f0, b.f1);
+        if (sl.card) { if (!Copy.fits(kind, ownCl)) { Log.warn('text_silent_no_fit', b.key); continue; } }
+        else {
+          const [t2, k2] = lineFor(sl.text.src, str, kind, ownCl);
+          if (!t2) { Log.warn('text_silent_no_fit', `${b.key}:${Copy.norm(str)}`); continue; }
+          if (t2 !== str) Log.warn('text_replaced_for_shot', `${b.key}:${Copy.norm(str)}→${Copy.norm(t2)}`);
+          str = t2; kind = k2;
+        }
+        usedTexts.add(Copy.normHook(str));
+      }
       const stId = sl.card ? 'card' : isHook ? hookStyle : style;
       const L = TextLayout.layout(str, stId, sl.card ? 760 : SAFE.maxW);
       const plain = Array.isArray(str) ? str.join(' ') : str;
@@ -787,11 +963,11 @@ const Storyboard = {
       const need = Math.round(minOn(plain) * FPS);
       if (tf1 - tf0 < need) {
         const nxt = beats[i + 1];
-        if (nxt && nxt.kind !== 'endcard' && !(nxt._sl.text && nxt._sl.text.zone === zoneName)) tf1 = Math.min(nxt.f1 - 4, tf0 + need);
+        if (nxt && nxt.kind !== 'endcard' && !(nxt._sl.text && nxt._sl.text.zone === zoneName) && Copy.fits(kind, Narrative.classesIn(beats, tf0, Math.min(nxt.f1 - 4, tf0 + need)))) tf1 = Math.min(nxt.f1 - 4, tf0 + need);
         if (tf1 - tf0 < need) { Log.warn('text_dropped_short', b.key); continue; }
       }
       const anim = sl.text.lock ? sl.text.anim : (tpack[sl.text.anim] || sl.text.anim);
-      const tb = { role: isHook ? 'hook' : 'beat', text: plain, lines: L.lines, zone: zoneName, x: SAFE.cx, y: r2(br.cy), maxW: sl.card ? 760 : SAFE.maxW, style: stId, anim, f0: tf0, f1: tf1, lay: L, scrim: br.scrim };
+      const tb = { role: isHook ? 'hook' : 'beat', kind, text: plain, lines: L.lines, zone: zoneName, x: SAFE.cx, y: r2(br.cy), maxW: sl.card ? 760 : SAFE.maxW, style: stId, anim, f0: tf0, f1: tf1, lay: L, scrim: br.scrim };
       if (sl.card) tb.flipOut = true;
       if (isHook) tb.cover = true;
       b.texts.push(tb);
@@ -799,7 +975,7 @@ const Storyboard = {
         const tags = copy.cardTags || ['מיתוס', 'אמת'];
         const tg = sl.card === 'myth' ? tags[0] : tags[1];
         const LT = TextLayout.layout(tg, sl.card === 'myth' ? 'tagMyth' : 'tagTruth', 400);
-        b.texts.push({ role: 'tag', text: tg, zone: 'abs', x: r2(tb.x + L.w / 2 - LT.w / 2 - 36), y: r2(tb.y - L.h / 2), maxW: 400, style: sl.card === 'myth' ? 'tagMyth' : 'tagTruth', anim: 'flip', flipOut: true, f0: tf0 + 3, f1: tf1, lay: LT, app: true });
+        b.texts.push({ role: 'tag', text: tg, zone: 'abs', x: r2(tb.x + L.w / 2 - LT.w / 2 - 36), y: r2(tb.y - L.h / 2), maxW: 400, style: sl.card === 'myth' ? 'tagMyth' : 'tagTruth', anim: 'flip', flipOut: true, f0: tf0 + 3, f1: tf1, lay: LT, app: true, kind: 'neutral' });
       }
       if (isHook) {
         // cover kicker chip: on the top edge of the framed clip, else just above the hook
@@ -847,6 +1023,77 @@ const Storyboard = {
       version: 2, seed: P.seed, recipe: recipeId, mood: P.mood, tset: P.tset, angle: P.angle, fps: 30, W: P.W, H: P.H,
       duration: r3(frames / FPS), frames, beats, grid, copy, target: T, progressBar: !!R.progressBar, tpack: P.tpack || null, letterbox, dots,
     };
+    // final narrative guard: whatever still breaks the rules is removed (text) or reported (order)
+    sb.narrative = Narrative.enforce(sb, A);
     return sb;
+  },
+};
+
+// ---------------- Narrative rules (shared by the builder, the runtime guard and the tests) ----------------
+const Narrative = {
+  // shot classes visible in frames [f0, f1): B before, U unknown still, P process, R result, BA a before|after split
+  classesIn(beats, f0, f1) {
+    const out = new Set();
+    for (const b of beats) {
+      if (b.kind === 'endcard' || b.f1 <= f0 || b.f0 >= f1) continue;
+      if (/^ba_/.test(b.kind)) { out.add('BA'); continue; }
+      for (const x of b.sources) { const a = x.f0 ?? b.f0, e = x.f1 ?? b.f1; if (e <= f0 || a >= f1) continue; out.add(x.cls || 'U'); }
+    }
+    return [...out];
+  },
+  beatClasses(b) { if (b.kind === 'endcard') return []; if (/^ba_/.test(b.kind)) return ['BA']; return [...new Set(b.sources.map((x) => x.ocls || x.cls || 'U'))]; },
+  // all rule violations of a storyboard: [{rule, beat, text?, detail}]
+  check(sb, A) {
+    const v = [];
+    if (A) for (const b of sb.beats) for (const x of b.sources) { const g = A.segments.find((q) => q.id === x.segId); x.cls = Storyboard.shotClass(A, g, true); x.ocls = Storyboard.shotClass(A, g); }
+    const items = A ? Object.fromEntries(A.items.map((i) => [i.id, i])) : {};
+    // B: text ↔ shot
+    for (const b of sb.beats) {
+      for (const t of b.texts) {
+        if (t.role === 'label') {
+          const src = b.layout === 'ba' ? b.sources.find((x) => x.role === t.which) : b.sources[0];
+          if (!src || src.cls !== (t.which === 'before' ? 'B' : 'R')) v.push({ rule: 'label', beat: b.key, text: t.text, detail: `${t.which} over ${src && src.cls}` });
+          continue;
+        }
+        if (!['hook', 'beat', 'word', 'comment'].includes(t.role)) continue;
+        const kind = t.kind || Copy.kindOf(t.text);
+        const cl = this.classesIn(sb.beats, t.f0, t.f1);
+        if (!Copy.fits(kind, cl)) v.push({ rule: 'text', beat: b.key, text: t.text, detail: `${kind} over ${cl.join('+')}` });
+      }
+    }
+    // C: order
+    const foot = sb.beats.filter((b) => b.kind !== 'endcard');
+    let seen = foot[0] && this.beatClasses(foot[0]).includes('P');
+    for (let k = 1; k < foot.length; k++) {
+      const kc = this.beatClasses(foot[k]);
+      if (seen && kc.some((x) => x === 'B' || x === 'U')) v.push({ rule: 'order', beat: foot[k].key, detail: 'before/unknown shot after process/result' });
+      if (kc.some((x) => x === 'P' || x === 'R')) seen = true;
+    }
+    const hasR = A ? Storyboard.hasResult(A) : foot.some((b) => this.beatClasses(b).includes('R'));
+    const last = foot[foot.length - 1];
+    if (hasR && foot.length > 1 && last) { const kc = this.beatClasses(last); if (!(last.kind === 'ba_wipe' || (kc.length && kc.every((x) => x === 'R')))) v.push({ rule: 'end', beat: last.key, detail: 'last shot is ' + kc.join('+') }); }
+    // repeats
+    const cnt = {};
+    for (const b of foot) { if (b.kind === 'pair') continue; for (const id of new Set(b.sources.map((x) => x.itemId))) cnt[id] = (cnt[id] || 0) + 1; }
+    for (const [id, n] of Object.entries(cnt)) if (n > 2) v.push({ rule: 'repeat', beat: '*', detail: `${(items[id] || {}).name || id} shown ${n}×` });
+    for (let k = 1; k < foot.length; k++) {
+      const a = foot[k - 1], b = foot[k];
+      if (a.layout === 'ba' || b.layout === 'ba' || a.sources.length !== 1 || b.sources.length !== 1) continue;
+      const it = items[b.sources[0].itemId];
+      if (a.sources[0].itemId === b.sources[0].itemId && (!it || it.kind === 'image')) v.push({ rule: 'repeat', beat: b.key, detail: 'same photo twice in a row' });
+    }
+    return v;
+  },
+  // runtime guard: drop texts/labels that do not fit their shot; report the rest
+  enforce(sb, A) {
+    let v = this.check(sb, A);
+    const bad = v.filter((x) => x.rule === 'text' || x.rule === 'label');
+    if (bad.length) {
+      for (const b of sb.beats) b.texts = b.texts.filter((t) => !bad.some((x) => x.beat === b.key && x.text === t.text));
+      bad.forEach((x) => Log.warn('narrative_text_removed', `${x.beat}:${x.text}:${x.detail}`));
+      v = this.check(sb, A);
+    }
+    v.forEach((x) => Log.warn('narrative_' + x.rule, `${x.beat}:${x.detail}`));
+    return { violations: v.length, list: v.map((x) => `${x.rule}:${x.beat}:${x.detail}`) };
   },
 };

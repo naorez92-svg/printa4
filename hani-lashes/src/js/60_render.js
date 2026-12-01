@@ -234,13 +234,21 @@ const Guard = {
     if (zf > 0.3) { for (const b of sb.beats) b.fx = b.fx.filter((fx) => !(fx.type === 'punchIn' && fx.mode === 'accent')); zf = this.zoomFraction(sb); }
     if (zf > 0.3) warns.push('zoom_fraction ' + zf.toFixed(2));
     sb.zoomFraction = r3(zf);
+    // final narrative guard (text ↔ shot, story order, repeats)
+    const n = Narrative.enforce(sb, A); sb.narrative = n;
+    for (const x of n.list) warns.push('narrative ' + x);
     return warns;
   },
   // re-run the copy guard right before render; violating strings are replaced by bank strings
   checkCopy(pack, req, rng) {
     const f = req.facts;
-    if (!req.fixedHook && !Copy.validHook(pack.hook, f)) pack.hook = Copy.bankHook(req.angle, rng, req.recentHooks);
-    for (const sl of req.slots) if (!pack.beats[sl.key] || !Copy.validBeat(pack.beats[sl.key], sl.maxWords, f)) pack.beats[sl.key] = Copy.bankBeats({ ...req, slots: [sl] }, rng)[sl.key];
+    if (!req.fixedHook && !Copy.validHook(pack.hook, f)) { pack.hook = Copy.bankHook(req.angle, rng, req.recentHooks); pack.hookKind = Copy.hookKind(pack.hook, req.angle); }
+    if (!pack.hookKind) pack.hookKind = Copy.hookKind(pack.hook, req.angle);
+    pack.kinds = pack.kinds || {};
+    for (const sl of req.slots) {
+      if (!pack.beats[sl.key] || !Copy.validBeat(pack.beats[sl.key], sl.maxWords, f)) { pack.beats[sl.key] = Copy.bankBeats({ ...req, slots: [sl] }, rng)[sl.key]; pack.kinds[sl.key] = null; }
+      if (pack.beats[sl.key] && !pack.kinds[sl.key]) pack.kinds[sl.key] = Copy.kindOf(pack.beats[sl.key], sl.bank === 'myth' || sl.bank === 'truth' ? null : sl.bank);
+    }
     if (!Copy.validCta(pack.cta, f)) pack.cta = BANK.cta[0];
     if (!Copy.validCaption(pack.caption, f)) pack.caption = Copy.caption(pack.hook, f, rng, null, req.recipe);
     return pack;

@@ -47,6 +47,7 @@ const OPTS = {
   testSeekDelayMs: 0,     // test hook only: artificial delay added to every export-time seek
   benchEncoder: false,    // test hook only: run the latency-mode benchmark outside WebKit too
   logAllFrames: false,    // test hook only: draw log for every frame
+  buildOnly: false,       // test hook only: stop after the storyboard (no music, no export)
 };
 const TESTMODE = { active: false };
 

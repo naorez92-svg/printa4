@@ -510,6 +510,12 @@ const Pipeline = {
         sb.copy = sb.copy || copy;
         const w2 = Guard.checkStoryboard(sb, A); w2.forEach((w) => Log.warn('storyboard', w));
       }
+      // test hook: storyboard only (no music, no export)
+      if (TESTMODE.active && OPTS.buildOnly) {
+        S.lastSB = sb; out.ok = true; out.analysis = A; out.storyboard = sb; out.copy = copy; out.narrative = Narrative.check(sb, A);
+        out.classes = Object.fromEntries(Storyboard.usableSegs(A).map((g) => [g.id, [A.items.find((i) => i.id === g.itemId).name, g.cat, Storyboard.shotClass(A, g), Storyboard.shotClass(A, g, true)]]));
+        out.warnings = [...Log.warnings]; UI.show('upload'); return out;
+      }
       S.failedSB = sb; // cleared on success: "נסי שוב" re-exports this very reel
       let audio = null;
       if (audioCfg && sb.mood !== 'silent' && mplan.mood !== 'silent') {
@@ -602,6 +608,10 @@ function bankAudit() {
     for (const s of list) chk(Copy.validBeat(s, maxW, ''), s);
   }
   for (const m of BANK.myths) { chk(Copy.guardText(m.tq).ok, m.tq); chk(Copy.guardText(m.ta).ok, m.ta); }
+  for (const s of [...BANK.before, ...BANK.tease]) chk(Copy.validBeat(s, 5, ''), s);
+  // every bank line has a semantic kind (pool tags line up with their pools)
+  for (const [k, tag] of Object.entries(BANK_KIND)) chk(KINDS.includes(tag) || (Array.isArray(tag) && Array.isArray(BANK[k]) && tag.length === BANK[k].length && tag.every((x) => KINDS.includes(x))), 'kinds:' + k);
+  for (const k of Object.values(HOOK_KIND_DEFAULT)) chk(KINDS.includes(k), 'hookKind:' + k);
   for (const s of BANK.cta) chk(Copy.validCta(s, ''), s);
   for (const s of Object.values(BANK.labels)) chk(Copy.guardText(s).ok, s);
   chk(Copy.guardText(TOT_CTA).ok, TOT_CTA); chk(Copy.guardText(END_CTA).ok, END_CTA);

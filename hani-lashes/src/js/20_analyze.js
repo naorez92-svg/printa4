@@ -358,7 +358,7 @@ const Categorize = {
     // basic mode: low-skin items are irrelevant right away
     for (const it of A.items) if (it.status === 'ok' && it.softIrrelevant && !aiOn) { it.status = 'dropped'; it.dropReason = 'irrelevant'; }
     const okSegs = () => A.segments.filter((s) => !s.dropped && item(s.itemId).status === 'ok');
-    for (const s of A.segments) { s.cat = 'process'; s.catSource = 'heuristic'; s.hookable = false; s.q = s.q0 ?? s.q; s.q0 = s.q; }
+    for (const s of A.segments) { s.cat = 'process'; s.catSource = 'heuristic'; s.catGuess = false; s.hookable = false; s.q = s.q0 ?? s.q; s.q0 = s.q; }
     A.segments = A.segments.filter((s) => !s.twin);
     // 1. user marks
     for (const s of okSegs()) { const it = item(s.itemId); if (it.mark === 'before' || it.mark === 'after') { s.cat = it.mark; s.catSource = 'user'; } }
@@ -379,20 +379,28 @@ const Categorize = {
         if (paired.has(A1) || paired.has(B1)) continue;
         const same = Math.abs(A1.w / A1.h - B1.w / B1.h) / (B1.w / B1.h) < 0.02;
         if (corr(A.perItem[A1.id].hist, A.perItem[B1.id].hist) > 0.6 || same) {
-          let before, after;
+          let before, after, guess = false;
           if (Math.abs(LD(A1) - LD(B1)) >= 0.15) { [before, after] = LD(A1) < LD(B1) ? [A1, B1] : [B1, A1]; }
           else if (NAME_BEFORE.test(A1.name) || NAME_AFTER.test(B1.name)) { before = A1; after = B1; }
           else if (NAME_BEFORE.test(B1.name) || NAME_AFTER.test(A1.name)) { before = B1; after = A1; }
-          else { before = A1; after = B1; }
+          else { before = A1; after = B1; guess = true; } // upload order only: keep the order, but make no claims on screen
           // filename hints win when they clearly contradict density
           if (NAME_BEFORE.test(after.name) && NAME_AFTER.test(before.name)) [before, after] = [after, before];
           const sb = stillSeg(before), sa = stillSeg(after);
-          if (sb) { sb.cat = 'before'; } if (sa) { sa.cat = 'after'; }
+          if (sb) { sb.cat = 'before'; sb.catGuess = guess; } if (sa) { sa.cat = 'after'; sa.catGuess = guess; }
           paired.add(before); paired.add(after);
         }
       }
     }
-    for (const it of free) if (!paired.has(it)) { const s = stillSeg(it); if (s) s.cat = LD(it) >= 0.5 ? 'after' : 'detail'; }
+    // an unpaired photo with thin lashes that matches an "after" photo (same framing/colours) is that eye's before
+    const afterStills = stills.filter((i) => { const sg = stillSeg(i); return sg && sg.cat === 'after'; });
+    const corr2 = (h1, h2) => { const m1 = mean(h1), m2 = mean(h2); let a = 0, b = 0, c = 0; for (let i = 0; i < h1.length; i++) { const x = h1[i] - m1, y = h2[i] - m2; a += x * y; b += x * x; c += y * y; } return b && c ? a / Math.sqrt(b * c) : 0; };
+    for (const it of free) if (!paired.has(it)) {
+      const s = stillSeg(it); if (!s) continue;
+      if (LD(it) >= 0.5) { s.cat = 'after'; continue; }
+      const twin = afterStills.find((o) => o !== it && (corr2(A.perItem[it.id].hist, A.perItem[o.id].hist) > 0.6 || Math.abs(it.w / it.h - o.w / o.h) / (o.w / o.h) < 0.02) && LD(o) - LD(it) >= 0.15);
+      s.cat = twin || NAME_BEFORE.test(it.name) ? 'before' : 'detail';
+    }
     // 3. videos
     const vids = A.items.filter((i) => i.status === 'ok' && i.kind === 'video').sort((a, b) => a.order - b.order);
     const offs = {}; let tot = 0;
