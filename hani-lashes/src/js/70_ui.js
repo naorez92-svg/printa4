@@ -196,7 +196,7 @@ const UI = {
       else { st.className = 'out'; st.textContent = 'לא נכנס · ' + DROP_HE[ai.status === 'dropped' ? ai.dropReason : (it.status === 'dropped' ? it.dropReason : 'not_needed')]; }
       tx.append(nm, st); li.appendChild(tx); ul.appendChild(li);
     }
-    $('debug').textContent = `${sb.seed} · ${sb.recipe} · ${sb.mood} · ${sb.tset} · ${res.meta.videoCodec} · ${res.meta.ms}ms · copy:${copy.source}`;
+    $('debug').textContent = `${sb.seed} · ${sb.recipe} · ${sb.mood} · ${sb.tset} · ${sb.tpack} · ${res.meta.videoCodec} · ${res.meta.ms}ms · copy:${copy.source}`;
     this.show('result');
   },
 };
@@ -277,6 +277,7 @@ const Pipeline = {
       let mood = Variety.chooseMood(rngV, recipe, OPTS.mood, hist);
       let angle = Variety.chooseAngle(rngV, recipe, hist);
       let tset = Variety.chooseTSet(rngV, recipe, hist);
+      let tpack = Variety.chooseTPack(rngV, recipe, hist);
       let req = mkReq(recipe, mood, angle);
       let rawCopy = null;
       if (sample) {
@@ -293,7 +294,7 @@ const Pipeline = {
           S.aiCls = cls.results;
           S.resultStrips = Object.entries(cls.strips).filter(([id]) => { const sg = A.segments.find((s) => s.id === id); return sg && (sg.cat === 'result' || sg.cat === 'after'); }).map(([, b]) => b).slice(0, 2);
           Categorize.mergeAI(A, cls.results);
-          if (!Variety.requires(recipe, A)) { recipe = Variety.chooseRecipe(rngV, A, 'auto', hist).id; mood = Variety.chooseMood(rngV, recipe, OPTS.mood, hist); angle = Variety.chooseAngle(rngV, recipe, hist); tset = Variety.chooseTSet(rngV, recipe, hist); req = mkReq(recipe, mood, angle); }
+          if (!Variety.requires(recipe, A)) { recipe = Variety.chooseRecipe(rngV, A, 'auto', hist).id; mood = Variety.chooseMood(rngV, recipe, OPTS.mood, hist); angle = Variety.chooseAngle(rngV, recipe, hist); tset = Variety.chooseTSet(rngV, recipe, hist); tpack = Variety.chooseTPack(rngV, recipe, hist); req = mkReq(recipe, mood, angle); }
         }
         rawCopy = cp;
         // no visual classification (AI failed, refused, no image support): fall back to the basic rule so
@@ -322,7 +323,7 @@ const Pipeline = {
       const mplan = Music.plan(mood, rngM);
       if (reuseSB && S.lastSB && S.lastSB.copy) { sb = JSON.parse(JSON.stringify(S.lastSB)); sb.W = W; sb.H = H; copy = sb.copy; }
       else {
-        sb = Storyboard.build(A, recipe, { rng: rngS, copy, mood, tset, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
+        sb = Storyboard.build(A, recipe, { rng: rngS, copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
         const w2 = Guard.checkStoryboard(sb, A); w2.forEach((w) => Log.warn('storyboard', w));
       }
       let audio = null;
@@ -352,7 +353,7 @@ const Pipeline = {
       UI.steps(3, 'done', '100%');
       S.lastBlobs = { main: res.main, silent: res.silent };
       S.lastSB = sb; S.lastCopy = copy; S.lastResult = res.meta;
-      if (!reuseSB) Variety.pushHistory({ ts: Date.now(), recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, hook: Copy.normHook(copy.hook), ideas: copy.ideas.map((i) => i.title) });
+      if (!reuseSB) Variety.pushHistory({ ts: Date.now(), recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, tpack: sb.tpack, hook: Copy.normHook(copy.hook), ideas: copy.ideas.map((i) => i.title) });
       // transparency lists
       const usedCount = {};
       for (const b of sb.beats) for (const s of b.sources) usedCount[s.itemId] = (usedCount[s.itemId] || 0) + 1;
@@ -388,6 +389,28 @@ const Pipeline = {
   showRetry(msg) { $('retryMsg').textContent = msg; $('retryBox').hidden = false; },
 };
 
+// every offline string the app can put on screen or in a caption, through the same guard as AI copy
+function bankAudit() {
+  const bad = [], hooks = Object.values(ANGLES).flatMap((a) => a.hooks); let checked = 0;
+  const chk = (ok, s) => { checked++; if (!ok) bad.push(Array.isArray(s) ? s.join(' / ') : s); };
+  for (const h of hooks) chk(Copy.validHook(h, '') && h.every((l) => Copy.words(l).length <= 6), h);
+  for (const k of Object.keys(SLOT_PURPOSE)) {
+    const [, maxW, bank] = SLOT_PURPOSE[k];
+    const list = bank === 'myth' ? BANK.myths.map((m) => m.q) : bank === 'truth' ? BANK.myths.map((m) => m.a) : BANK[bank];
+    for (const s of list) chk(Copy.validBeat(s, maxW, ''), s);
+  }
+  for (const m of BANK.myths) { chk(Copy.guardText(m.tq).ok, m.tq); chk(Copy.guardText(m.ta).ok, m.ta); }
+  for (const s of BANK.cta) chk(Copy.validCta(s, ''), s);
+  for (const s of Object.values(BANK.labels)) chk(Copy.guardText(s).ok, s);
+  chk(Copy.guardText(TOT_CTA).ok, TOT_CTA); chk(Copy.guardText(END_CTA).ok, END_CTA);
+  for (const k of Object.values(KICKER)) chk(Copy.guardText(k).ok, k);
+  for (const rid of Object.keys(RECIPES)) {
+    const tpls = Copy.captionTemplates(rid);
+    for (let i = 0; i < tpls.length; i++) for (const h of RECIPES[rid].fixedHook ? [COUNTDOWN_HOOK] : hooks) { const c = Copy.caption(h, '', null, i, rid); chk(Copy.validCaption(c, ''), c); }
+  }
+  return { hooks: hooks.length, angles: Object.keys(ANGLES).length, checked, bad };
+}
+
 // ---------------- unit tests ----------------
 async function unitTests() {
   const out = [];
@@ -411,13 +434,7 @@ async function unitTests() {
   T('copy guard accepts', () => { const r = [Copy.validHook(['POV: הגעת עייפה'], ''), Copy.guardText('היום על הכיסא').ok, Copy.guardText('זה משנה הכול').ok, Copy.guardText('סט 3 מלא', 'סט 3').ok, Copy.validCaption('3 סיבות שתתאהבי בזה ✨\nשלחי הודעה', ''), !Copy.guardText('3 ימים').ok]; return { pass: r.every(Boolean), detail: JSON.stringify(r) }; });
   T('every bank string passes the guard', () => {
     const bad = [];
-    for (const a of Object.values(ANGLES)) for (const h of a.hooks) if (!Copy.validHook(h, '')) bad.push(h.join(' '));
-    for (const k of ['process', 'detail', 'result', 'hero']) for (const s of BANK[k]) if (!Copy.validBeat(s, 5, '')) bad.push(s);
-    for (const s of BANK.reasons) if (!Copy.validBeat(s, 4, '')) bad.push(s);
-    for (const s of BANK.cta) if (!Copy.validCta(s, '')) bad.push(s);
-    for (const s of Object.values(BANK.labels)) if (!Copy.guardText(s).ok) bad.push(s);
-    for (let i = 0; i < BANK.captions.length; i++) for (const h of Object.values(ANGLES).flatMap((a) => a.hooks)) { const c = Copy.caption(h, '', null, i); if (!Copy.validCaption(c, '')) bad.push(c); }
-    return { pass: bad.length === 0, detail: bad.join(' | ') };
+    const r = bankAudit(); return { pass: r.bad.length === 0, detail: r.bad.join(' | ') || `${r.checked} strings ok` };
   });
   T('snap 120bpm 1.9s from 2.0 → 4.0', () => {
     const g = Music.grid({ bpm: 120 }, 2.0, 10);
@@ -521,6 +538,7 @@ window.__haniTest = {
     return S.lastSB;
   },
   history() { return Variety.history(); },
+  bankAudit() { return bankAudit(); },
   unit() { return readyPromise.then(unitTests); },
   state() { return S.screen; },
 };

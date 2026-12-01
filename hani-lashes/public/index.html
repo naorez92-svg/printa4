@@ -13,8 +13,8 @@
 <meta property="og:site_name" content="Hani Lashes">
 <meta property="og:title" content="Hani Lashes – עורכת ריל אוטומטית">
 <meta property="og:description" content="מעלים סרטונים של טיפול ריסים ומקבלים ריל מוכן לאינסטגרם ולטיקטוק – בלי פילטרים.">
-<meta property="og:url" content="https://www.beshvili.com/hani/">
-<meta property="og:image" content="https://www.beshvili.com/hani/og.jpg">
+<meta property="og:url" content="https://hani.beshvili.com/hani/">
+<meta property="og:image" content="https://hani.beshvili.com/hani/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <title>Hani Lashes – עורכת ריל אוטומטית</title>
@@ -165,6 +165,11 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
           <label><input type="radio" name="style" value="ba_reveal"><span>לפני ← אחרי</span></label>
           <label><input type="radio" name="style" value="countdown"><span>3 סיבות</span></label>
           <label><input type="radio" name="style" value="calm_process"><span>תהליך רגוע</span></label>
+          <label><input type="radio" name="style" value="this_or_that"><span>זה או זה</span></label>
+          <label><input type="radio" name="style" value="myth_truth"><span>מיתוס או אמת</span></label>
+          <label><input type="radio" name="style" value="beat_sync"><span>קצב על הביט</span></label>
+          <label><input type="radio" name="style" value="speed_ramp"><span>תהליך על מהיר</span></label>
+          <label><input type="radio" name="style" value="cinematic"><span>קלוז־אפ סינמטי</span></label>
         </div>
       </div>
       <div class="field" role="radiogroup" aria-label="מוזיקה">
@@ -2996,26 +3001,68 @@ const Categorize = {
 
 // ===================== 30 COPY BANK, GUARD, AI =====================
 const ANGLES = {
-  stop_scroll: { desc: 'stop the scroll, look at this detail', hooks: [['רגע, אל תגללי'], ['תעצרי רגע.', 'תסתכלי על זה'], ['שנייה,', 'תסתכלי על הריסים']] },
-  no_filter: { desc: 'zero filters, real result', hooks: [['אפס פילטרים.', 'רק ריסים.'], ['זה לא פילטר.'], ['בלי פילטר,', 'ככה זה נראה']] },
-  pov: { desc: 'POV format', hooks: [['POV: קמת ככה', 'בבוקר'], ['POV: ביקשת מבט', 'וקיבלת וואו'], ['POV: סוף סוף', 'משהו בשבילך']] },
-  wake_up: { desc: 'waking up already ready', hooks: [['קמה בבוקר.', 'כבר מוכנה.'], ['בלי מסקרה.', 'בלי מאמץ.']] },
-  ba_shock: { desc: 'surprise of before vs after', hooks: [['חכי לסוף'], ['רגע לפני…', 'ותראי אחרי'], ['אותה עין.', 'רק אחרי.']] },
-  calm: { desc: 'calm, satisfying precision', hooks: [['ריס אחרי ריס'], ['רגע של שקט', 'לעיניים שלך']] },
-  confidence: { desc: 'confidence, eyes that speak', hooks: [['המבט שלך,', 'רק יותר'], ['עיניים שמדברות', 'לבד']] },
-  event: { desc: 'getting ready for an event/wedding', hooks: [['יש לך אירוע?', 'תתחילי מהעיניים'], ['כלה? אורחת?', 'המבט מוכן']] },
-  craft: { desc: 'precision and craftsmanship', hooks: [['ככה נראה', 'דיוק'], ['עבודת יד.', 'ריס אחרי ריס.']] },
-  gift: { desc: 'a gift to yourself', hooks: [['המתנה שאת', 'נותנת לעצמך']] },
+  stop_scroll: { desc: 'stop the scroll, look at this detail', hooks: [['רגע, אל תגללי'], ['תעצרי רגע.', 'תסתכלי על זה'], ['שנייה,', 'תסתכלי על הריסים'], ['אל תגללי', 'לפני שראית את זה'], ['עצרי.', 'זה בשבילך'], ['רק שנייה', 'מהזמן שלך']] },
+  no_filter: { desc: 'zero filters, real result', hooks: [['אפס פילטרים.', 'רק ריסים.'], ['זה לא פילטר.'], ['בלי פילטר,', 'ככה זה נראה'], ['זה לא פילטר,', 'זה ריסים'], ['מה שרואים', 'זה מה שיש']] },
+  pov: { desc: 'POV format', hooks: [['POV: קמת ככה', 'בבוקר'], ['POV: ביקשת מבט', 'וקיבלת וואו'], ['POV: סוף סוף', 'משהו בשבילך'], ['POV: מצאת את', 'המבט שלך'], ['POV: קמת', 'ולא צריך מסקרה'], ['POV: יצאת מהבית', 'מוכנה']] },
+  wake_up: { desc: 'waking up already ready', hooks: [['קמה בבוקר.', 'כבר מוכנה.'], ['בלי מסקרה.', 'בלי מאמץ.'], ['קמה ככה.', 'כל בוקר.'], ['מתעוררת', 'כבר עם מבט'], ['פותחת עיניים', 'ומוכנה לצאת']] },
+  ba_shock: { desc: 'surprise of before vs after', hooks: [['חכי לסוף'], ['רגע לפני…', 'ותראי אחרי'], ['אותה עין.', 'רק אחרי.'], ['לפני? אחרי?', 'תחליטי לבד'], ['ההבדל', 'מדבר בעד עצמו']] },
+  calm: { desc: 'calm, satisfying precision', hooks: [['ריס אחרי ריס'], ['רגע של שקט', 'לעיניים שלך'], ['תנשמי.', 'זה הרגע שלך'], ['שקט. דיוק.', 'ריסים.']] },
+  confidence: { desc: 'confidence, eyes that speak', hooks: [['המבט שלך,', 'רק יותר'], ['עיניים שמדברות', 'לבד'], ['כשהמבט מוכן,', 'הכול מרגיש אחרת'], ['ביטחון', 'מתחיל במבט']] },
+  event: { desc: 'getting ready for an event/wedding', hooks: [['יש לך אירוע?', 'תתחילי מהעיניים'], ['כלה? אורחת?', 'המבט מוכן'], ['חתונה בדרך?', 'המבט כבר מסודר'], ['אירוע בקרוב?', 'תני לעיניים לדבר']] },
+  craft: { desc: 'precision and craftsmanship', hooks: [['ככה נראה', 'דיוק'], ['עבודת יד.', 'ריס אחרי ריס.'], ['תראי כמה', 'עדינות יש פה'], ['זה לא קסם,', 'זה עבודת יד']] },
+  gift: { desc: 'a gift to yourself', hooks: [['המתנה שאת', 'נותנת לעצמך'], ['מגיע לך', 'רגע בשבילך'], ['תפנקי את עצמך.', 'באמת.']] },
+  me_time: { desc: 'busy mom / me-time, a rare moment just for her', hooks: [['אמא? מגיע לך', 'רגע לעצמך'], ['את דואגת לכולם.', 'עכשיו תורך.'], ['הזמן היחיד', 'שהוא רק שלך'], ['בין הגן לעבודה,', 'רגע בשבילך'], ['שוכבת, עוצמת עיניים,', 'ונחה']] },
+  need_this: { desc: '"tell me you don\'t need this" challenge', hooks: [['תגידי שאת', 'לא צריכה את זה'], ['אל תגידי לי', 'שלא בא לך'], ['רק אני רוצה', 'לקום ככה?'], ['מי עוד', 'צריכה את זה?'], ['תייגי מישהי', 'שצריכה את זה']] },
+  morning_chaos: { desc: 'relatable morning chaos, the look is already done', hooks: [['בוקר. ילדים. פקקים.', 'והמבט? מוכן.'], ['אין לך זמן', 'למסקרה בבוקר?'], ['מאחרת? לפחות', 'המבט כבר מוכן'], ['הבוקר שלך', 'רק נהיה פשוט יותר']] },
+  low_maint: { desc: 'low maintenance, time saving', hooks: [['פחות זמן מול המראה,', 'יותר זמן לך'], ['שוכחת', 'מהמסקרה'], ['מבט מוכן', 'בלי לעשות כלום'], ['הדרך הקצרה', 'למבט מוכן']] },
+  reaction: { desc: 'the moment the client sees herself (no quotes)', hooks: [['חכי לרגע', 'שהיא פותחת עיניים'], ['פותחת עיניים', 'ו… וואו'], ['תסתכלי על', 'הרגע של הפתיחה'], ['והרגע שהיא', 'רואה את עצמה']] },
+  did_you_know: { desc: 'things you did not know about lash extensions', hooks: [['רגע, ידעת', 'את זה?'], ['מה שלא סיפרו לך', 'על ריסים'], ['שאלה שכולן', 'שואלות אותי'], ['בואי נעשה סדר', 'בריסים']] },
+  myth: { desc: 'myth or truth about lash extensions', hooks: [['מיתוס או אמת?'], ['שמעת את זה', 'גם את?'], ['בואי נפרק', 'מיתוס'], ['נכון או לא?', 'תכף נראה']] },
+  this_or_that: { desc: 'two looks, ask viewers to pick one in the comments', hooks: [['איזה מבט', 'את בוחרת?'], ['קשה לבחור,', 'נכון?'], ['איזה מבט', 'הכי את?'], ['תבחרי לי', 'בתגובות'], ['זה או זה?', 'תכתבי בתגובות']] },
+  asmr: { desc: 'satisfying, ASMR-like process', hooks: [['הכי מרגיע', 'שתראי היום'], ['סיפוק', 'ריס אחרי ריס'], ['אי אפשר', 'להפסיק להסתכל'], ['רגע של סיפוק', 'לעיניים']] },
+  seasonal: { desc: 'seasonal moment (holidays, summer, winter)', hooks: [] },
 };
+// seasonal hooks are offered only in their months (1-12); the rest of the year the generic ones
+const SEASONAL = [
+  { months: null, hooks: [['עונת האירועים', 'כבר כאן'], ['לפני האירוע הבא,', 'מסדרים את המבט']] },
+  { months: [5, 6, 7, 8], hooks: [['קיץ, ים,', 'ובלי מסקרה'], ['לפני החופש', 'מסדרים את המבט']] },
+  { months: [8, 9, 10], hooks: [['החגים מגיעים.', 'המבט מוכן?'], ['חג חדש,', 'מבט חדש']] },
+  { months: [11, 12, 1, 2], hooks: [['חורף בחוץ,', 'מבט חם בפנים'], ['חנוכה מגיעה,', 'והמבט?']] },
+  { months: [2, 3, 4], hooks: [['פסח מגיע,', 'המבט מוכן?'], ['אביב בחוץ,', 'מבט חדש']] },
+];
+ANGLES.seasonal.hooks = SEASONAL.flatMap((x) => x.hooks);
+function seasonalHooks(month) { return SEASONAL.filter((x) => !x.months || x.months.includes(month)).flatMap((x) => x.hooks); }
 const COUNTDOWN_HOOK = ['3 סיבות', 'שתתאהבי בזה'];
+// this-or-that: the 1/2 badges and this comment prompt are app-made (exempt from the digit rule like the countdown hook)
+const TOT_TAG = '1 או 2';
+const TOT_CTA = 'כתבי בתגובות: 1 או 2';
+const APP_FIXED = [...COUNTDOWN_HOOK, TOT_CTA, TOT_TAG];
 // end-card pill: fixed, client-approved wording (hook/caption CTAs may vary elsewhere)
 const END_CTA = 'שלחי הודעה לקביעת תור';
 const BANK = {
-  process: ['ריס אחרי ריס', 'דיוק בכל תנועה', 'רגע של שקט', 'עבודה עדינה', 'בלי למהר'],
-  detail: ['כל פרט חשוב', 'תסתכלי מקרוב', 'הקו המושלם'],
-  result: ['והתוצאה…', 'מבט חדש', 'מלא. עדין. שלך.', 'פשוט תסתכלי', 'זה המבט'],
-  hero: ['עכשיו את מוכנה', 'המבט שחיכית לו', 'קמה ויוצאת'],
-  reasons: ['קמה מוכנה', 'בלי מסקרה', 'מבט פתוח', 'מרגישה בטוחה', 'זמן לעצמך', 'בלי מאמץ בבוקר'],
+  process: ['ריס אחרי ריס', 'דיוק בכל תנועה', 'רגע של שקט', 'עבודה עדינה', 'בלי למהר', 'ככה נבנה מבט', 'כל ריס במקום', 'סבלנות של פינצטה'],
+  detail: ['כל פרט חשוב', 'תסתכלי מקרוב', 'הקו המושלם', 'רואה את הדיוק?', 'הפרטים הקטנים'],
+  result: ['והתוצאה…', 'מבט חדש', 'מלא. עדין. שלך.', 'פשוט תסתכלי', 'זה המבט', 'והנה הוא', 'עכשיו תסתכלי'],
+  hero: ['עכשיו את מוכנה', 'המבט שחיכית לו', 'קמה ויוצאת', 'זה המבט שלך', 'יוצאת ככה מהבית'],
+  reasons: ['קמה מוכנה', 'בלי מסקרה', 'מבט פתוח', 'מרגישה בטוחה', 'זמן לעצמך', 'בלי מאמץ בבוקר', 'פחות זמן מול המראה'],
+  speed: ['ככה זה נבנה', 'התהליך על מהיר', 'בהילוך מהיר', 'כל התהליך, בקצרה', 'מהר מהר…'],
+  slow: ['ועכשיו… לאט', 'והנה התוצאה', 'רגע, תסתכלי', 'לאט לאט…'],
+  cine: ['יופי שקט', 'המבט שלך', 'עדינות במבט', 'פרט אחרי פרט', 'רגע של יוקרה', 'מבט שנשאר איתך'],
+  // one word per music beat in the beat-sync montage
+  words: ['ריס אחרי ריס', 'דיוק. שקט. מבט.', 'עדין. מלא. שלך.', 'קמה. מוכנה. יוצאת.', 'פינצטה. ריס. וואו.', 'בלי מסקרה בכלל', 'מבט חדש לגמרי'],
+  // comment-bait pill shown before the end card in some recipes
+  comment: ['מסכימה? כתבי בתגובות', 'תייגי חברה שצריכה את זה', 'שמרי את זה לפעם הבאה', 'איזה מבט הכי את?', 'כתבי לי מה דעתך'],
+  // myth/truth cards (bank only: never AI-written, so no health or result claims can slip in)
+  myths: [
+    { q: 'זה תמיד נראה מוגזם', a: 'את בוחרת כמה עדין', tq: 'מיתוס', ta: 'אמת' },
+    { q: 'זה רק לכלות', a: 'גם ליום רגיל לגמרי', tq: 'מיתוס', ta: 'אמת' },
+    { q: 'זה רק למי\nשאוהבת להתאפר', a: 'דווקא למי שלא\nרוצה להתאפר', tq: 'מיתוס', ta: 'אמת' },
+    { q: 'צריך מסקרה\nגם ככה', a: 'תסתכלי בעצמך', tq: 'מיתוס', ta: 'אמת' },
+    { q: 'זה לא בשבילי', a: 'זה בדיוק בשבילך', tq: 'מיתוס', ta: 'אמת' },
+    { q: 'זה הורס\nאת הריסים?', a: 'שאלי אותי בהודעה,\nאסביר לך הכול', tq: 'שאלה', ta: 'תשובה' },
+    { q: 'איך שומרים\nעל הריסים?', a: 'שלחי הודעה,\nאסביר לך הכול', tq: 'שאלה', ta: 'תשובה' },
+    { q: 'כל הסטים\nנראים אותו דבר', a: 'תסתכלי מקרוב', tq: 'מיתוס', ta: 'אמת' },
+  ],
   cta: ['שלחי הודעה לקביעת תור', "כתבי לי 'ריסים' בהודעה", 'התור הבא שלך מחכה', 'לתיאום – הודעה פרטית'],
   ctaWeights: [4, 1, 1, 1],
   labels: { before: 'לפני', after: 'אחרי' },
@@ -3024,9 +3071,25 @@ const BANK = {
     '{HOOK}\nיש רגעים שהם רק שלך.\n{FACT}\nלקביעת תור – בהודעה פרטית 🤍',
     '{HOOK}\nמבט שמתעורר איתך כל בוקר.\n{FACT}\nשלחי הודעה ונמצא לך תור ✨',
     "{HOOK}\nריס אחרי ריס, והמבט הזה.\n{FACT}\nכתבי לי 'ריסים' בהודעה 💌",
+    '{HOOK} 👀\nמה דעתך? כתבי לי בתגובות\n{FACT}\nלקביעת תור – שלחי הודעה 💌',
+    '{HOOK}\nתייגי חברה שצריכה לראות את זה 🤍\n{FACT}\nלתיאום – הודעה פרטית',
+    '{HOOK} ✨\nשמרי את הסרטון לפעם הבאה שתתלבטי.\n{FACT}\nשלחי הודעה ונקבע 💌',
+    '{HOOK}\nבלי פילטרים, רק עבודה עדינה.\n{FACT}\nרוצה גם? כתבי לי בהודעה ✨',
+    '{HOOK} 🤍\nזמן לעצמך, ומבט שמתעורר איתך.\n{FACT}\nהתור הבא שלך מחכה – שלחי הודעה',
+    '{HOOK}\nכל ריס במקום שלו.\n{FACT}\nלקביעת תור – הודעה פרטית 💌',
   ],
+  // recipe-specific caption templates (preferred for that recipe)
+  captionsBy: {
+    this_or_that: ['{HOOK}\nאיזה מבט הכי שלך – 1 או 2? כתבי בתגובות 👇\n{FACT}\nואם בא לך את שניהם – שלחי הודעה 💌',
+      '{HOOK} 👀\n1 או 2? סקרנית מה תבחרי\n{FACT}\nלקביעת תור – הודעה פרטית 🤍'],
+    myth_truth: ['{HOOK}\nשמעת עוד מיתוס על ריסים? כתבי לי בתגובות 👇\n{FACT}\nיש לך שאלה? שלחי הודעה 💌',
+      '{HOOK} 🤔\nכל שאלה – תשאלי אותי בהודעה.\n{FACT}\nולקביעת תור – אותה הודעה ✨'],
+    beat_sync: ['{HOOK} 🔥\nתייגי חברה שצריכה את זה\n{FACT}\nלקביעת תור – שלחי הודעה 💌'],
+    speed_ramp: ['{HOOK} ⏩\nככה זה נראה מאחורי הקלעים.\n{FACT}\nרוצה לשבת על הכיסא? שלחי הודעה 💌'],
+    cinematic: ['{HOOK} 🤍\nרגע של שקט, רק בשבילך.\n{FACT}\nלקביעת תור – הודעה פרטית'],
+  },
   tagsFixed: ['#הארכתריסים', '#ריסים', '#lashextensions'],
-  tagsPool: ['#lashes', '#lashartist', '#eyelashextensions', '#ריסיםמושלמים', '#יופי', '#זמןלעצמי', '#מבטמושלם', '#beauty', '#lashesoninstagram'],
+  tagsPool: ['#lashes', '#lashartist', '#eyelashextensions', '#ריסיםמושלמים', '#יופי', '#זמןלעצמי', '#מבטמושלם', '#beauty', '#lashesoninstagram', '#lashinspo', '#ריסיםבהתאמהאישית'],
   soundTips: [
     'טיפ: באינסטגרם בחרי סאונד טרנדי רגוע ויוקרתי – קצב איטי שמתאים לרגעי התהליך.',
     'טיפ: סאונד פופ קצבי עם דרופ חד יעבוד מעולה ברגע החשיפה של התוצאה.',
@@ -3049,12 +3112,16 @@ const BANK = {
     { title: 'טיפול באווירת ASMR', desc: 'סרטון שקט עם הצלילים המקוריים של הטיפול, בלי מוזיקה.' },
     { title: 'מאחורי הקלעים', desc: 'מה קורה לפני שהלקוחה מגיעה: ניקיון, סידור, הכנה.' },
     { title: 'תשאלו אותי', desc: 'הזמיני שאלות בסטורי וענִי עליהן בריל הבא.' },
+    { title: 'זה או זה', desc: 'שתי תוצאות בסגנון שונה, ותשאלי את העוקבות במה הן בוחרות.' },
+    { title: 'קלוז-אפ סינמטי', desc: 'צלמי את העין מקרוב באור חלון רך, עם תנועה איטית מאוד של הטלפון.' },
+    { title: 'כל הטיפול על מהיר', desc: 'הניחי את הטלפון על חצובה וצלמי את כל הטיפול מאותה זווית.' },
   ],
 };
 const FORBIDDEN_TOKENS = new Set(('מחיר מחירים שקל שקלים ש"ח הנחה הנחות מבצע מבצעים חינם מובטח מובטחת אחריות ' +
   'רפואי רפואית בריא בריאה בריאות טבעיים אמיתיים ריסים_אמיתיים ' +
   'שבוע שבועות שבועיים חודש חודשים חודשיים שנה שנים שנתיים שעה שעות שעתיים דקה דקות ימים יומיים ' +
   'אחד אחת שתיים שניים שלוש שלושה ארבע ארבעה חמש חמישה שש שישה שבע שבעה שמונה תשע עשר עשרה ' +
+  'נזק מזיק מזיקה פוגע פוגעת פוגעים כואב כואבת כאב אלרגיה אלרגי ' +
   'הכי_טוב מספר_1').split(/\s+/).filter(Boolean));
 const ALLOW_TOKENS = new Set('משנה משנים משנות שנייה בשנייה'.split(' '));
 const PREFIX = 'ומהבלשכ'.split('');
@@ -3075,7 +3142,7 @@ const Copy = {
   guardText(str, facts = '', opts = {}) {
     // app-made strings (the fixed countdown hook) are exempt
     let s = this.norm(str);
-    for (const am of COUNTDOWN_HOOK) s = s.split(am).join(' ');
+    for (const am of APP_FIXED) s = s.split(am).join(' ');
     const f = this.norm(facts);
     const bad = [];
     const factTokens = new Set(this.tokens(f));
@@ -3142,8 +3209,11 @@ const Copy = {
     if (/קלאסי|classic/i.test(f)) tags.push('#classiclashes');
     return tags.slice(0, 8);
   },
-  caption(hookLines, facts, rng, tplIdx) {
-    const tpl = tplIdx != null ? BANK.captions[tplIdx] : RNG.pick(rng, BANK.captions);
+  captionTemplates(recipe) { return [...(BANK.captionsBy[recipe] || []), ...BANK.captions]; },
+  caption(hookLines, facts, rng, tplIdx, recipe) {
+    const own = BANK.captionsBy[recipe] || [];
+    // a recipe with its own templates uses them most of the time (they carry the matching comment prompt)
+    const tpl = tplIdx != null ? this.captionTemplates(recipe)[tplIdx] : (own.length && rng() < 0.75 ? RNG.pick(rng, own) : RNG.pick(rng, BANK.captions));
     const hook = hookLines.map((l) => this.norm(l)).join(' ');
     const fact = this.norm(facts);
     let c = tpl.replace('{HOOK}', hook);
@@ -3160,17 +3230,28 @@ const Copy = {
     const pool = fresh.length >= 5 ? fresh : BANK.ideas;
     return RNG.shuffle(rng, pool).slice(0, 5).map((x) => ({ ...x }));
   },
+  angleHooks(angle) {
+    if (angle === 'seasonal') return seasonalHooks(new Date().getMonth() + 1);
+    return (ANGLES[angle] || ANGLES.stop_scroll).hooks;
+  },
   bankHook(angle, rng, recent) {
-    const opts = (ANGLES[angle] || ANGLES.stop_scroll).hooks.filter((h) => !recent.includes(this.normHook(h)));
+    const opts = this.angleHooks(angle).filter((h) => !recent.includes(this.normHook(h)));
     let pool = opts;
     if (!pool.length) pool = Object.values(ANGLES).flatMap((a) => a.hooks).filter((h) => !recent.includes(this.normHook(h)));
-    if (!pool.length) pool = (ANGLES[angle] || ANGLES.stop_scroll).hooks;
+    if (!pool.length) pool = this.angleHooks(angle);
     return [...RNG.pick(rng, pool)];
   },
   bankBeats(req, rng) {
     const used = new Set(), beats = {};
     const pools = {};
+    // myth/truth come as a matching pair
+    if (req.slots.some((sl) => sl.bank === 'myth' || sl.bank === 'truth')) {
+      const m = RNG.pick(rng, BANK.myths);
+      for (const sl of req.slots) { if (sl.bank === 'myth') beats[sl.key] = m.q; if (sl.bank === 'truth') beats[sl.key] = m.a; }
+      beats._tags = [m.tq, m.ta];
+    }
     for (const sl of req.slots) {
+      if (sl.bank === 'myth' || sl.bank === 'truth') continue;
       const src = BANK[sl.bank] || BANK.process;
       if (!pools[sl.bank]) pools[sl.bank] = RNG.shuffle(rng, src);
       let t = pools[sl.bank].find((x) => !used.has(x) && x !== this.norm(req.hookText || ''));
@@ -3183,9 +3264,10 @@ const Copy = {
   fallback(req, rng) {
     const hook = req.fixedHook ? [...req.fixedHook] : this.bankHook(req.angle, rng, req.recentHooks);
     const beats = this.bankBeats({ ...req, hookText: hook.join(' ') }, rng);
+    const tags = beats._tags || null; delete beats._tags;
     return {
-      hook, beats, labels: { ...BANK.labels }, cta: RNG.pick(rng, BANK.cta, BANK.ctaWeights),
-      caption: this.caption(hook, req.facts, rng), hashtags: this.bankTags(rng, req.facts),
+      hook, beats, labels: { ...BANK.labels }, cta: RNG.pick(rng, BANK.cta, BANK.ctaWeights), cardTags: tags,
+      caption: this.caption(hook, req.facts, rng, null, req.recipe), hashtags: this.bankTags(rng, req.facts),
       soundTip: this.soundTipFor(req.mood, req.hasAudio), ideas: this.pickIdeas(rng, req.recentIdeas || []),
       angle: req.angle, source: 'bank',
     };
@@ -3207,6 +3289,7 @@ const Copy = {
     // beats
     const rb = raw.beats && typeof raw.beats === 'object' ? raw.beats : {};
     for (const sl of req.slots) {
+      if (sl.bankOnly) continue;
       const v = rb[sl.key];
       if (typeof v === 'string' && this.validBeat(v, sl.maxWords, req.facts) && this.norm(v) !== this.norm(pack.hook.join(' '))) pack.beats[sl.key] = v.split('\n').map((l) => this.norm(l)).filter(Boolean).join('\n');
       else { errors.push('beat:' + sl.key); fromBank++; }
@@ -3218,9 +3301,9 @@ const Copy = {
       const emo = (lines[0].match(/\p{Extended_Pictographic}/gu) || []).slice(0, 1).join('');
       lines[0] = this.norm(pack.hook.join(' ')) + (emo ? ' ' + emo : '');
       const c2 = lines.join('\n');
-      pack.caption = this.validCaption(c2, req.facts) ? c2 : this.caption(pack.hook, req.facts, rng);
+      pack.caption = this.validCaption(c2, req.facts) ? c2 : this.caption(pack.hook, req.facts, rng, null, req.recipe);
     }
-    else { errors.push('caption'); fromBank++; pack.caption = this.caption(pack.hook, req.facts, rng); }
+    else { errors.push('caption'); fromBank++; pack.caption = this.caption(pack.hook, req.facts, rng, null, req.recipe); }
     const tags = this.cleanTags(raw.hashtags, rng, req.facts);
     if (!Array.isArray(raw.hashtags) || tags.length !== Math.min(8, (raw.hashtags || []).length)) errors.push('hashtags');
     pack.hashtags = tags;
@@ -3363,7 +3446,7 @@ Include every id exactly once: ${IDS}.`;
   },
   async writeCopy(req, sample, images, signal, rng) {
     if (!sample) return null;
-    const SLOTS = req.slots.map((s) => `- ${s.key}: ${s.purpose}, max ${s.maxWords} words`).join('\n');
+    const SLOTS = req.slots.filter((s) => !s.bankOnly).map((s) => `- ${s.key}: ${s.purpose}, max ${s.maxWords} words`).join('\n');
     const prompt = `You write Hebrew marketing copy for "HANI LASHES", an Israeli eyelash-extension artist.
 Audience: Israeli women 20-40 scrolling Instagram Reels / TikTok. Speak to the viewer in feminine second person (את).
 Style: spoken, current Israeli Hebrew – short, punchy, warm, a little cheeky. NOT translated English, NOT formal, NOT ad-speak.
@@ -3425,8 +3508,10 @@ const TSETS = {
   snappy: { cut: 0.45, flash: 0.30, whip: 0.25 },
   glam: { flash: 0.35, zoomThrough: 0.35, cut: 0.30 },
   soft: { crossfade: 0.6, dipToCream: 0.4 },
+  kinetic: { push: 0.35, whip: 0.25, flash: 0.2, cut: 0.2 },
+  cine: { crossfade: 0.45, iris: 0.3, dipToCream: 0.25 },
 };
-const TDUR = { cut: 0, flash: 6, whip: 8, zoomThrough: 8, crossfade: 10, dipToCream: 10 };
+const TDUR = { cut: 0, flash: 6, whip: 8, zoomThrough: 8, crossfade: 10, dipToCream: 10, push: 8, iris: 14 };
 
 const Variety = {
   history() { const h = Store.get(KEY_HISTORY, []); return Array.isArray(h) ? h : []; },
@@ -3442,29 +3527,36 @@ const Variety = {
     if (id === 'ba_reveal') return n.before >= 1 && (n.after >= 1 || n.result >= 1);
     if (id === 'countdown') return n.result + n.after >= 1;
     if (id === 'calm_process') return n.process >= 2;
+    if (id === 'this_or_that') return !!Storyboard.pickPair(A);
+    if (id === 'myth_truth') return n.result + n.after >= 1 && n.process >= 1;
+    if (id === 'beat_sync') return n.result + n.after >= 1 && Storyboard.rapidPool(A, ['process', 'detail', 'result', 'after']).length >= 3;
+    if (id === 'speed_ramp') return n.result + n.after >= 1 && n.process >= 1;
+    if (id === 'cinematic') return n.result + n.after >= 1 && n.process >= 1;
     return false;
   },
+  BASE: { pov: 1, ba_reveal: 1.3, countdown: 0.9, calm_process: 0.7, this_or_that: 1.1, myth_truth: 1, beat_sync: 1.1, speed_ramp: 1, cinematic: 0.9 },
   chooseRecipe(rng, A, user, hist) {
     let toast = null;
     if (user && user !== 'auto') {
       if (this.requires(user, A)) return { id: user };
-      toast = 'לסגנון הזה צריך תמונת לפני ואחרי – בחרתי סגנון אחר';
+      toast = REQ_HE[user] || 'לסגנון הזה חסר חומר – בחרתי סגנון אחר';
     }
-    const ids = ['pov', 'ba_reveal', 'countdown', 'calm_process'];
-    const base = { pov: 1, ba_reveal: 1.4, countdown: 1, calm_process: 0.8 };
-    const last = hist.length ? hist[hist.length - 1].recipe : null;
-    const last3 = hist.slice(-3).map((h) => h.recipe);
+    const ids = Object.keys(RECIPES), base = this.BASE;
+    const avail = ids.filter((i) => this.requires(i, A));
+    // the last four styles are skipped while enough others are available (five presses → five different looks)
+    const recent = hist.slice(avail.length >= 6 ? -4 : avail.length >= 3 ? -2 : -1).map((h) => h.recipe);
+    const last3 = hist.slice(-6).map((h) => h.recipe);
     const w = ids.map((id) => {
-      if (!this.requires(id, A)) return 0;
-      let x = base[id];
-      if (id === last) x *= 0;
-      if (last3.includes(id)) x *= 0.4;
+      if (!avail.includes(id)) return 0;
+      let x = base[id] || 1;
+      if (recent.includes(id)) x *= 0;
+      else if (last3.includes(id)) x *= 0.4;
       return x;
     });
     let id;
     if (w.every((x) => x <= 0)) {
-      const avail = ids.filter((i) => this.requires(i, A));
-      id = avail.length ? avail.sort((a, b) => base[b] - base[a])[0] : 'countdown';
+      const last = hist.length ? hist[hist.length - 1].recipe : null;
+      id = avail.length ? [...avail].sort((a, b) => base[b] - base[a])[0] : 'countdown';
       if (avail.length > 1 && id === last) id = avail.find((x) => x !== last);
     } else id = RNG.pick(rng, ids, w);
     return { id, toast };
@@ -3478,14 +3570,20 @@ const Variety = {
   },
   chooseAngle(rng, recipe, hist) {
     const r = RECIPES[recipe];
-    const recent = hist.slice(-3).map((h) => h.angle);
+    const recent = hist.slice(-5).map((h) => h.angle);
     const pool = r.angles.filter((a) => !recent.includes(a));
     return RNG.pick(rng, pool.length ? pool : r.angles);
   },
   chooseTSet(rng, recipe, hist) {
     const r = RECIPES[recipe];
-    const last = hist.length ? hist[hist.length - 1].tset : null;
-    return RNG.pick(rng, r.tsets, r.tsets.map((t) => (t === last ? 0.3 : 1)));
+    const recent = hist.slice(-2).map((h) => h.tset);
+    return RNG.pick(rng, r.tsets, r.tsets.map((t) => (recent.includes(t) ? 0.25 : 1)));
+  },
+  chooseTPack(rng, recipe, hist) {
+    const r = RECIPES[recipe];
+    const packs = r.tpacks || ['classic'];
+    const recent = hist.slice(-2).map((h) => h.tpack);
+    return RNG.pick(rng, packs, packs.map((t) => (recent.includes(t) ? 0.25 : 1)));
   },
   recentHooks(hist) { return hist.slice(-5).map((h) => h.hook).filter(Boolean); },
   recentIdeas(hist) { return hist.slice(-2).flatMap((h) => h.ideas || []); },
@@ -3654,70 +3752,160 @@ const Music = {
 };
 
 // ===================== 50 RECIPES, LAYOUT, STORYBOARD =====================
-const RECIPE_HE = { pov: 'POV', ba_reveal: 'לפני ← אחרי', countdown: '3 סיבות', calm_process: 'תהליך רגוע' };
+const RECIPE_HE = {
+  pov: 'POV', ba_reveal: 'לפני ← אחרי', countdown: '3 סיבות', calm_process: 'תהליך רגוע',
+  this_or_that: 'זה או זה', myth_truth: 'מיתוס או אמת', beat_sync: 'קצב על הביט', speed_ramp: 'תהליך על מהיר', cinematic: 'קלוז־אפ סינמטי',
+};
+// why a style the user picked could not be made from her footage
+const REQ_HE = {
+  ba_reveal: 'לסגנון הזה צריך תמונת לפני ואחרי – בחרתי סגנון אחר',
+  this_or_that: 'ל"זה או זה" צריך לפחות שתי תוצאות שונות – בחרתי סגנון אחר',
+  calm_process: 'לסגנון הזה צריך לפחות שני סרטוני תהליך – בחרתי סגנון אחר',
+  speed_ramp: 'לסגנון הזה צריך סרטוני תהליך ותוצאה – בחרתי סגנון אחר',
+  beat_sync: 'לסגנון הזה צריך כמה סרטונים – בחרתי סגנון אחר',
+};
 const MOOD_HE = { luxury_lofi: 'יוקרתי רגוע', pop_glam: 'פופ זוהר', afro_house: 'אפרו האוס', silent: 'בלי מוזיקה' };
+// [purpose for the AI, max words per line, bank key, bank only (never AI-written)]
 const SLOT_PURPOSE = {
   p1: ['while lashes are being applied', 5, 'process'], p2: ['more application, calm precision', 5, 'process'],
   detail: ['extreme detail of the lash line', 5, 'detail'], r1: ['the moment the result appears', 5, 'result'],
   hero: ['the final best shot', 5, 'hero'], reason3: ['reason #3 to love lash extensions (no digits)', 4, 'reasons'],
   reason2: ['reason #2 to love lash extensions (no digits)', 4, 'reasons'], reason1: ['the top reason to love lash extensions (no digits)', 4, 'reasons'],
+  speed: ['over a fast-forwarded process montage', 4, 'speed'], slow: ['slow-motion reveal of the result', 4, 'slow'],
+  cine1: ['short elegant cinematic title over the process', 4, 'cine'], cine2: ['short elegant cinematic title over the result', 4, 'cine'],
+  words: ['exactly three single words, one per music beat, e.g. "דיוק. שקט. מבט."', 3, 'words'],
+  comment: ['a question or prompt that invites comments/tags/saves (no digits)', 5, 'comment'],
+  myth: ['myth card', 5, 'myth', true], truth: ['truth card', 5, 'truth', true],
 };
+// cover kicker chip above/on the hook (app-made); null = brand wordmark
+const KICKER = { this_or_that: 'זה או זה', myth_truth: 'מיתוס או אמת', speed_ramp: 'מאחורי הקלעים' };
+// text-animation packs: slot animation → pack animation (empty = the slot's own)
+const TPACKS = {
+  classic: {}, kinetic: { pop: 'splitSlide', wipeRTL: 'letters' }, marker: { wipeRTL: 'marker' },
+  soft: { pop: 'blurIn', wipeRTL: 'blurIn', fade: 'blurIn' }, calm: {}, cine: { pop: 'blurIn', wipeRTL: 'blurIn', fade: 'blurIn', typewriter: 'blurIn' },
+};
+const KB = (from, to) => ({ type: 'kenBurns', from, to });
+const SHIMMER = { type: 'shimmer' };
 const RECIPES = {
   pov: {
-    moods: { pop_glam: 3, afro_house: 2, luxury_lofi: 1 }, angles: ['pov', 'stop_scroll', 'no_filter', 'wake_up'], tsets: ['snappy', 'glam'], style: 'beat',
+    moods: { pop_glam: 3, afro_house: 2, luxury_lofi: 1 }, angles: ['pov', 'stop_scroll', 'no_filter', 'wake_up', 'morning_chaos', 'need_this'], tsets: ['snappy', 'glam', 'kinetic'], tpacks: ['classic', 'kinetic', 'marker'], style: 'beat',
     slots: [
       { key: 'hook', dur: 2.0, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.12 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'p1', dur: 2.0, want: ['process'], hookable: true, speed: [1.6, 1.0], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'flash' },
       { key: 'detail', dur: 1.0, want: ['detail', 'process'], fx: [{ type: 'punchIn', mode: 'hold', peak: 1.35 }], tIn: 'whip' },
-      { key: 'p2', dur: 2.0, want: ['process'], optional: true, speed: [1.5, 1.5], text: { src: 'p2', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'cut' },
+      { key: 'p2', dur: 2.0, want: ['process'], optional: true, speed: [1.5, 1.5], text: { src: 'p2', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'cut|push' },
       { key: 'r1', dur: 3.0, want: ['result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.3 }, { type: 'shake' }], text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
       { key: 'ba', dur: 2.5, kind: 'ba', optional: true, scaleIn: 0.94, tIn: 'zoomThrough' },
-      { key: 'hero', dur: 2.0, want: ['result', 'after'], best: true, fx: [{ type: 'kenBurns', from: 1, to: 1.05 }], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'cut' },
+      { key: 'hero', dur: 2.0, want: ['result', 'after'], best: true, fx: [KB(1, 1.05), SHIMMER], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'cut' },
       { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
     ],
   },
   ba_reveal: {
-    moods: { luxury_lofi: 3, pop_glam: 2 }, angles: ['ba_shock', 'no_filter', 'confidence'], tsets: ['soft', 'glam'], style: 'beat',
+    moods: { luxury_lofi: 3, pop_glam: 2 }, angles: ['ba_shock', 'no_filter', 'confidence', 'reaction'], tsets: ['soft', 'glam'], tpacks: ['classic', 'marker', 'soft'], style: 'beat',
     slots: [
-      { key: 'hook', dur: 1.5, want: ['before'], fx: [{ type: 'kenBurns', from: 1, to: 1.06 }], label: 'before', text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'hook', dur: 1.5, want: ['before'], fx: [KB(1, 1.06)], label: 'before', text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'mont', dur: 2.5, kind: 'montage', want: ['process'], speed: [1.5, 1.5], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|crossfade' },
-      { key: 'reveal', dur: 3.0, want: ['after', 'result'], scaleIn: 0.92, label: 'after', text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
+      { key: 'reveal', dur: 3.0, want: ['after', 'result'], scaleIn: 0.92, label: 'after', fx: [SHIMMER], text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
       { key: 'ba', dur: 3.0, kind: 'ba', baMode: 'reveal', tIn: 'crossfade' },
-      { key: 'hero', dur: 3.0, want: ['result', 'after'], best: true, fx: [{ type: 'kenBurns', from: 1, to: 1.05 }], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'crossfade' },
+      { key: 'hero', dur: 3.0, want: ['result', 'after'], best: true, fx: [KB(1, 1.05)], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'crossfade' },
       { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
     ],
   },
   countdown: {
-    moods: { afro_house: 3, pop_glam: 2 }, angles: ['wake_up', 'confidence', 'stop_scroll'], tsets: ['snappy', 'glam'], style: 'beat', progressBar: true, fixedHook: true,
+    moods: { afro_house: 3, pop_glam: 2 }, angles: ['wake_up', 'confidence', 'stop_scroll', 'low_maint'], tsets: ['snappy', 'glam', 'kinetic'], tpacks: ['classic', 'kinetic'], style: 'beat', progressBar: true, fixedHook: true,
     slots: [
       { key: 'hook', dur: 2.0, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.12 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'reason3', dur: 3.0, want: ['process'], speed: [1.4, 1.4], big: '3', text: { src: 'reason3', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip' },
-      { key: 'reason2', dur: 3.0, want: ['detail', 'result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.3 }], big: '2', text: { src: 'reason2', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip' },
-      { key: 'reason1', dur: 3.5, want: ['result', 'after'], best: true, fx: [{ type: 'kenBurns', from: 1, to: 1.05 }], big: '1', text: { src: 'reason1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'flash' },
+      { key: 'reason2', dur: 3.0, want: ['detail', 'result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.3 }], big: '2', text: { src: 'reason2', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|push' },
+      { key: 'reason1', dur: 3.5, want: ['result', 'after'], best: true, fx: [KB(1, 1.05), SHIMMER], big: '1', text: { src: 'reason1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'flash' },
       { key: 'ba', dur: 2.5, kind: 'ba', optional: true, orHero: true, tIn: 'zoomThrough' },
       { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
     ],
   },
   calm_process: {
-    moods: { luxury_lofi: 1 }, angles: ['calm', 'craft', 'gift'], tsets: ['soft'], style: 'calm',
+    moods: { luxury_lofi: 1 }, angles: ['calm', 'craft', 'gift', 'asmr', 'me_time'], tsets: ['soft', 'cine'], tpacks: ['calm', 'soft'], style: 'calm',
     slots: [
       { key: 'hook', dur: 2.0, want: ['process'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.12 }], text: { src: 'hook', zone: 'top', anim: 'typewriter' }, tIn: 'cut' },
       { key: 'p1', dur: 2.5, want: ['process'], speed: [1.0, 1.0], text: { src: 'p1', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
       { key: 'p2', dur: 2.0, want: ['process'], speed: [1.0, 1.0], tIn: 'crossfade' },
       { key: 'detail', dur: 1.5, want: ['detail', 'process'], fx: [{ type: 'punchIn', mode: 'hold', peak: 1.3 }], text: { src: 'detail', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
-      { key: 'r1', dur: 3.0, want: ['result', 'after'], fx: [{ type: 'kenBurns', from: 1, to: 1.05 }], text: { src: 'r1', zone: 'top', anim: 'fade' }, tIn: 'dipToCream' },
-      { key: 'hero', dur: 2.5, want: ['result', 'after'], best: true, fx: [{ type: 'kenBurns', from: 1.05, to: 1.0 }], text: { src: 'hero', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
+      { key: 'r1', dur: 3.0, want: ['result', 'after'], fx: [KB(1, 1.05)], text: { src: 'r1', zone: 'top', anim: 'fade' }, tIn: 'dipToCream' },
+      { key: 'hero', dur: 2.5, want: ['result', 'after'], best: true, fx: [KB(1.05, 1.0), SHIMMER], text: { src: 'hero', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
+      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
+    ],
+  },
+  // two real results, numbered 1 / 2, viewers vote in the comments
+  this_or_that: {
+    moods: { pop_glam: 2, afro_house: 2, luxury_lofi: 1 }, angles: ['this_or_that'], tsets: ['snappy', 'kinetic'], tpacks: ['classic', 'kinetic', 'marker'], style: 'beat',
+    slots: [
+      { key: 'hook', dur: 2.4, kind: 'pair', badges: true, fx: [KB(1, 1.04)], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'opt1', dur: 2.2, bind: 0, badge: '1', fx: [{ type: 'punchIn', mode: 'accent', peak: 1.2 }, SHIMMER], tIn: 'whip' },
+      { key: 'opt2', dur: 2.2, bind: 1, badge: '2', fx: [{ type: 'punchIn', mode: 'accent', peak: 1.2 }, SHIMMER], tIn: 'whip|push' },
+      { key: 'p1', dur: 2.0, want: ['process'], optional: true, speed: [1.4, 1.4], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'push|flash' },
+      { key: 'vote', dur: 3.4, kind: 'pair', badges: true, fx: [KB(1, 1.04)], commentFixed: TOT_CTA, tIn: 'flash' },
+      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+    ],
+  },
+  // myth card flips away to the footage, the truth card flips in over the result
+  myth_truth: {
+    moods: { pop_glam: 2, luxury_lofi: 2 }, angles: ['myth', 'did_you_know'], tsets: ['soft', 'glam', 'kinetic'], tpacks: ['classic', 'marker', 'soft'], style: 'beat', progressDots: true,
+    slots: [
+      { key: 'hook', dur: 2.0, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.1 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'myth', dur: 3.0, want: ['process'], speed: [1.2, 1.2], card: 'myth', text: { src: 'myth', zone: 'mid', anim: 'flip', lock: true }, tIn: 'push|whip' },
+      { key: 'truth', dur: 3.0, want: ['result', 'after'], best: true, fx: [KB(1, 1.05), SHIMMER], card: 'truth', text: { src: 'truth', zone: 'bottom', anim: 'flip', lock: true }, tIn: 'flash' },
+      { key: 'p1', dur: 2.0, want: ['process', 'detail'], optional: true, speed: [1.4, 1.4], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|push' },
+      { key: 'hero', dur: 2.6, want: ['result', 'after'], fx: [KB(1, 1.05)], comment: { zone: 'top' }, tIn: 'crossfade|flash' },
+      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+    ],
+  },
+  // fast cuts on every music beat, one word per beat, soft flashes and pulses
+  beat_sync: {
+    moods: { pop_glam: 3, afro_house: 3 }, angles: ['stop_scroll', 'event', 'seasonal', 'confidence', 'need_this'], tsets: ['snappy', 'kinetic'], tpacks: ['classic', 'kinetic'], style: 'beat',
+    slots: [
+      { key: 'hook', dur: 1.6, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.1 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'rapid', dur: 4.0, kind: 'rapid', want: ['process', 'detail'], words: true, text: { src: 'words', zone: 'bottom', anim: 'pop', lock: true }, tIn: 'flash' },
+      { key: 'r1', dur: 2.5, want: ['result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.25 }, { type: 'shake' }, SHIMMER], text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
+      { key: 'rapid2', dur: 3.0, kind: 'rapid', want: ['result', 'after', 'detail'], optional: true, tIn: 'whip|push' },
+      { key: 'hero', dur: 2.2, want: ['result', 'after'], best: true, fx: [KB(1, 1.05)], comment: { zone: 'top' }, tIn: 'flash' },
+      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+    ],
+  },
+  // the process fast-forwarded, then the result lands in slow motion
+  speed_ramp: {
+    moods: { pop_glam: 2, afro_house: 2 }, angles: ['low_maint', 'craft', 'asmr', 'morning_chaos', 'stop_scroll'], tsets: ['snappy', 'glam', 'kinetic'], tpacks: ['classic', 'kinetic', 'marker'], style: 'beat', progressDots: true,
+    slots: [
+      { key: 'hook', dur: 1.8, want: ['process'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.1 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'ramp', dur: 4.2, kind: 'montage', want: ['process'], speed: [2.4, 1.6], ff: true, text: { src: 'speed', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|push' },
+      { key: 'slow', dur: 3.2, want: ['result', 'after'], speed: [1.0, 0.75], fx: [KB(1, 1.05), SHIMMER], text: { src: 'slow', zone: 'top', anim: 'fade' }, tIn: 'flash' },
+      { key: 'ba', dur: 2.5, kind: 'ba', optional: true, orHero: true, tIn: 'zoomThrough' },
+      { key: 'hero', dur: 2.0, want: ['result', 'after'], best: true, optional: true, fx: [KB(1, 1.05)], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'crossfade' },
+      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
+    ],
+  },
+  // letterbox bars, slow push-ins, serif titles on the bars, soft transitions
+  cinematic: {
+    moods: { luxury_lofi: 1 }, angles: ['me_time', 'confidence', 'gift', 'calm', 'seasonal', 'event'], tsets: ['cine'], tpacks: ['cine'], style: 'cine', letterbox: true,
+    slots: [
+      { key: 'hook', dur: 2.6, want: ['result', 'after'], hookable: true, fx: [KB(1, 1.05)], text: { src: 'hook', zone: 'top', anim: 'blurIn' }, tIn: 'cut' },
+      { key: 'p1', dur: 3.0, want: ['process'], speed: [0.85, 0.85], fx: [KB(1, 1.05)], text: { src: 'cine1', zone: 'bottom', anim: 'blurIn' }, tIn: 'crossfade|iris' },
+      { key: 'detail', dur: 2.2, want: ['detail', 'process'], speed: [0.8, 0.8], fx: [KB(1, 1.05)], tIn: 'iris|crossfade' },
+      { key: 'r1', dur: 3.0, want: ['result', 'after'], fx: [KB(1, 1.05), SHIMMER], text: { src: 'cine2', zone: 'top', anim: 'blurIn' }, tIn: 'dipToCream|iris' },
+      { key: 'hero', dur: 3.0, want: ['result', 'after'], best: true, fx: [KB(1.05, 1.0)], text: { src: 'hero', zone: 'bottom', anim: 'blurIn' }, tIn: 'crossfade' },
       { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
     ],
   },
 };
 function copySlotsFor(recipeId) {
   const out = [];
+  const add = (k) => {
+    if (out.some((o) => o.key === k)) return;
+    const [purpose, maxWords, bank, bankOnly] = SLOT_PURPOSE[k];
+    out.push({ key: k, purpose, maxWords, bank, ...(bankOnly ? { bankOnly: true } : {}) });
+  };
   for (const sl of RECIPES[recipeId].slots) {
+    if (sl.comment) add('comment');
     if (!sl.text || sl.text.src === 'hook') continue;
-    const k = sl.text.src; if (out.some((o) => o.key === k)) continue;
-    const [purpose, maxWords, bank] = SLOT_PURPOSE[k];
-    out.push({ key: k, purpose, maxWords, bank });
+    add(sl.text.src);
   }
   return out;
 }
@@ -3759,6 +3947,19 @@ const Layout = {
     if (mode === 'reveal') return aA < 1 ? 'ba_wipe' : def; // portrait pairs wipe; landscape pairs stack (fills 9:16 better)
     return rng() < 0.5 ? 'ba_wipe' : def;
   },
+  // two results for "this or that": stacked or side by side (whichever shows them bigger), inside y 470..1530
+  pairLayout(i1, i2) {
+    const a1 = i1.w / i1.h, a2 = i2.w / i2.h, X0 = 60, W = 960, Y0 = 470, H = 1060, G = 20;
+    const ws = Math.min(W, (H - G) / (1 / a1 + 1 / a2)), areaS = ws * ws * (1 / a1 + 1 / a2);
+    const hs = Math.min(H, (W - G) / (a1 + a2)), areaD = hs * hs * (a1 + a2);
+    if (areaS >= areaD) {
+      const h1 = ws / a1, h2 = ws / a2, y0 = Y0 + (H - (h1 + h2 + G)) / 2;
+      return { kind: 'stack', rects: [{ x: r2(540 - ws / 2), y: r2(y0), w: r2(ws), h: r2(h1) }, { x: r2(540 - ws / 2), y: r2(y0 + h1 + G), w: r2(ws), h: r2(h2) }] };
+    }
+    const w1 = hs * a1, w2 = hs * a2, x0 = X0 + (W - (w1 + w2 + G)) / 2, cy = Y0 + H / 2;
+    // RTL: option 1 on the right
+    return { kind: 'side', rects: [{ x: r2(x0 + w2 + G), y: r2(cy - hs / 2), w: r2(w1), h: r2(hs) }, { x: r2(x0), y: r2(cy - hs / 2), w: r2(w2), h: r2(hs) }] };
+  },
   zMax(srcWpx, dwOut) { return Math.min(1.5, 1.25 * srcWpx / Math.max(1, dwOut)); },
   textZones(rect) {
     const top = rect && rect.y - 220 >= 190 ? { y: (220 + rect.y) / 2, scrim: null } : { y: 340, scrim: 'top' };
@@ -3779,6 +3980,17 @@ const TEXT_STYLES = {
   handle: { font: (s) => `700 ${s}px Heebo`, size: 44, lh: 1.1, pill: null, ltr: true },
   wordmark: { font: (s) => `700 ${s}px Heebo`, size: 38, lh: 1.1, pill: null, ltr: true, spacing: 12 },
   num: { font: (s) => `900 ${s}px Heebo`, size: 58, lh: 1.0, pill: { fill: COLORS.gold, r: 50, px: 0, py: 0, fixedW: 100, fixedH: 100 }, ltr: true },
+  badge: { font: (s) => `900 ${s}px Heebo`, size: 70, lh: 1.0, pill: { fill: COLORS.gold, r: 64, px: 0, py: 0, fixedW: 128, fixedH: 128 }, ltr: true },
+  badgeBig: { font: (s) => `900 ${s}px Heebo`, size: 100, lh: 1.0, pill: { fill: COLORS.gold, r: 90, px: 0, py: 0, fixedW: 180, fixedH: 180 }, ltr: true },
+  comment: { font: (s) => `900 ${s}px Heebo`, size: 52, lh: 1.12, pill: { fill: 'rgba(251,242,237,.96)', r: 44, px: 36, py: 20 } },
+  word: { font: (s) => `900 ${s}px Heebo`, size: 124, lh: 1.05, pill: null },
+  card: { font: (s) => `900 ${s}px Heebo`, size: 66, lh: 1.14, pill: { fill: 'rgba(251,242,237,.97)', r: 40, px: 56, py: 52 } },
+  tagMyth: { font: (s) => `700 ${s}px Heebo`, size: 42, lh: 1.1, pill: { fill: COLORS.rose, r: 30, px: 30, py: 10 } },
+  tagTruth: { font: (s) => `700 ${s}px Heebo`, size: 42, lh: 1.1, pill: { fill: COLORS.gold, r: 30, px: 30, py: 10 } },
+  kicker: { font: (s) => `700 ${s}px Heebo`, size: 38, lh: 1.1, pill: { fill: COLORS.rose, r: 28, px: 28, py: 10 } },
+  kickerLtr: { font: (s) => `700 ${s}px Heebo`, size: 32, lh: 1.1, pill: { fill: 'rgba(24,18,16,.72)', r: 26, px: 28, py: 12 }, ltr: true, spacing: 8 },
+  cine: { font: (s) => `900 ${s}px "Frank Ruhl Libre"`, size: 62, lh: 1.18, pill: null },
+  cineHook: { font: (s) => `900 ${s}px "Frank Ruhl Libre"`, size: 78, lh: 1.16, pill: null },
 };
 let measureCtx = null;
 function mctx() { if (!measureCtx) { const c = document.createElement('canvas'); c.width = c.height = 4; measureCtx = c.getContext('2d'); } return measureCtx; }
@@ -3863,6 +4075,37 @@ const Storyboard = {
     runs.sort((x, y) => ov(y) - ov(x) || (y.b - y.a) - (x.b - x.a));
     return runs[0];
   },
+  // two real results from two different files (best-scored first)
+  pickPair(A) {
+    const items = Object.fromEntries(A.items.map((i) => [i.id, i]));
+    const best = {};
+    for (const s of this.usableSegs(A)) {
+      if (s.twin || !['result', 'after'].includes(s.cat)) continue;
+      if (!best[s.itemId] || s.score > best[s.itemId].score) best[s.itemId] = s;
+    }
+    const c = Object.values(best).sort((a, b) => b.score - a.score);
+    if (c.length < 2) return null;
+    void items;
+    return [c[0], c[1]];
+  },
+  // segments for a beat-cut montage, interleaved so neighbouring cuts come from different files
+  rapidPool(A, cats) {
+    const items = Object.fromEntries(A.items.map((i) => [i.id, i]));
+    const segs = this.usableSegs(A).filter((s) => cats.includes(s.cat) && !s.twin).sort((a, b) => b.score - a.score);
+    const by = {};
+    for (const s of segs) (by[s.itemId] = by[s.itemId] || []).push(s);
+    const keys = Object.keys(by).sort((a, b) => (items[b].kind === 'video') - (items[a].kind === 'video') || by[b][0].score - by[a][0].score);
+    const out = [];
+    for (let k = 0; out.length < 12; k++) { let any = false; for (const id of keys) if (by[id][k]) { out.push(by[id][k]); any = true; } if (!any) break; }
+    return out;
+  },
+  // the sharpest open-eye moment of a clip (for frozen frames)
+  bestFrameT(A, s) {
+    const run = this.runFor(A, s, true), smp = A.perItem[s.itemId].samples;
+    let best = null, bv = -1e9;
+    for (const q of smp) { if (q.t < run.a - 1e-6 || q.t > run.b + 1e-6) continue; const v = this.sampleQ(q) + (q.c3 >= TUNING.eyeCatchMin ? 0.2 : 0); if (v > bv) { bv = v; best = q.t; } }
+    return best != null ? best : (smp[s.mid ?? s.smp[0]] || { t: s.start }).t;
+  },
   framing(sl) { return (sl.fx || []).some((f) => f.type === 'punchIn') ? 'punch' : (sl.speed && (sl.speed[0] !== 1 || sl.speed[1] !== 1)) ? 'speed' + sl.speed.join('-') : 'full'; },
 
   build(A, recipeId, P) {
@@ -3913,9 +4156,24 @@ const Storyboard = {
       return null;
     };
     const BORROW = ['result', 'after', 'detail', 'process'];
+    let pairSegs;
     for (const sl of R.slots) {
       const t0 = tN;
       if (sl.kind === 'endcard') { plan.push({ sl, kind: 'endcard', t0, dur: sl.dur }); tN += sl.dur; continue; }
+      if (sl.kind === 'pair' || sl.bind != null) {
+        if (pairSegs === undefined) pairSegs = this.pickPair(A);
+        if (!pairSegs) continue;
+        if (sl.kind === 'pair') { plan.push({ sl, kind: 'pair', t0, dur: sl.dur, segs: pairSegs }); tN += sl.dur; prevItem = pairSegs[1].itemId; continue; }
+        const s = pairSegs[sl.bind];
+        markUse(s, t0, this.framing(sl) + sl.bind);
+        plan.push({ sl, kind: isVid(s) ? 'clip' : 'still', t0, dur: sl.dur, segs: [s] }); tN += sl.dur; prevItem = s.itemId; continue;
+      }
+      if (sl.kind === 'rapid') {
+        let pool = this.rapidPool(A, sl.want);
+        if (pool.length < 3) pool = this.rapidPool(A, BORROW);
+        if (pool.length < 2) continue;
+        plan.push({ sl, kind: 'rapid', t0, dur: sl.dur, segs: pool }); tN += sl.dur; prevItem = pool[pool.length - 1].itemId; continue;
+      }
       if (sl.kind === 'ba') {
         const bef = usable.filter((s) => s.cat === 'before').sort((a, b) => (isVid(a) - isVid(b)) || b.score - a.score)[0];
         const aft = usable.filter((s) => s.cat === 'after').sort((a, b) => (isVid(a) - isVid(b)) || b.score - a.score)[0]
@@ -3964,6 +4222,9 @@ const Storyboard = {
         p.runs = p.segs.map((s) => this.runFor(A, s, false));
         const sp = p.sl.speed || [1, 1]; const avg = (sp[0] + sp[1]) / 2;
         p.cap = Math.min(...p.runs.map((r) => r.b - r.a)) * p.segs.length / (avg * Math.min(1, 0.75 / Math.min(sp[0], sp[1])));
+      } else if (p.kind === 'rapid') {
+        p.runs = p.segs.map((s) => (isVid(s) ? this.runFor(A, s, ['result', 'after'].includes(s.cat)) : null));
+        p.cap = Infinity;
       } else p.cap = Infinity;
     }
     // ---- 3. target T ----
@@ -4000,7 +4261,7 @@ const Storyboard = {
     const total = () => layout[layout.length - 1].t1;
     const goal = Math.max(15, T);
     // extend hero/result slots (then any) toward the goal
-    const prio = ['hero', 'r1', 'reveal', 'reason1', 'ba', 'reason2', 'p1', 'mont', 'p2', 'reason3', 'detail'];
+    const prio = ['hero', 'r1', 'reveal', 'reason1', 'truth', 'slow', 'vote', 'ba', 'reason2', 'p1', 'mont', 'ramp', 'rapid', 'myth', 'opt1', 'opt2', 'p2', 'reason3', 'detail', 'rapid2'];
     for (let guard = 0; guard < 40 && total() < goal - 0.05; guard++) {
       let grown = false;
       for (const key of prio) {
@@ -4048,7 +4309,48 @@ const Storyboard = {
         });
         beat.labels = { before: { x: L.before.x + 24, y: Math.max(230, L.before.y + 24) }, after: { x: L.after.x + 24, y: Math.max(230, L.after.y + 24) } };
         if (p.kind === 'ba_wipe') beat.wipe = { f0: f0, f1: f0 + Math.round(1.6 * FPS) };
+        // the same gentle push-in on both photos, so a split screen does not read as a frozen video
+        else beat.fx.push({ type: 'kenBurns', from: 1, to: 1.04, f0, f1 });
         if (p.sl.scaleIn) beat.fx.push({ type: 'scaleIn', target: 'after', from: p.sl.scaleIn, f0, f1: f0 + 8 });
+      } else if (p.kind === 'pair') {
+        beat.kind = 'pair'; beat.layout = 'ba';
+        const L = Layout.pairLayout(items[p.segs[0].itemId], items[p.segs[1].itemId]);
+        beat.pair = L.kind;
+        beat.sources = p.segs.map((s, k) => {
+          const it = items[s.itemId], r = L.rects[k];
+          const tt = isVid(s) ? this.bestFrameT(A, s) : 0;
+          return { itemId: s.itemId, segId: s.id, srcStart: tt, srcEnd: tt, speed: { from: 0, to: 0 }, rect: r, mode: 'card', role: 'opt' + (k + 1), zMax: r3(Layout.zMax(it.w, r.w * scaleOut)), freeze: isVid(s), focus: s.focus || null };
+        });
+        for (const fx of p.sl.fx || []) if (fx.type === 'kenBurns') beat.fx.push({ type: 'kenBurns', from: fx.from, to: fx.to, f0, f1 });
+        beat.fx.push({ type: 'scaleIn', target: 'opt2', from: 0.9, f0: f0 + 3, f1: f0 + 11 });
+      } else if (p.kind === 'rapid') {
+        // one cut per music beat (at least 9 frames each)
+        const cuts = [f0];
+        for (const bt of grid.beats) { const fr = Math.round(bt * FPS); if (fr - cuts[cuts.length - 1] >= 9 && f1 - fr >= 9) cuts.push(fr); }
+        const occ = {};
+        for (let k = 0; k < cuts.length; k++) {
+          const ri = k % p.segs.length, s = p.segs[ri], it = items[s.itemId];
+          const lay = Layout.layoutFor(it.w, it.h);
+          const sf0 = cuts[k], sf1 = k + 1 < cuts.length ? cuts[k + 1] : f1, Dk = (sf1 - sf0) / FPS;
+          const ref = { itemId: s.itemId, segId: s.id, srcStart: 0, srcEnd: 0, speed: { from: 1, to: 1 }, rect: lay.rect, mode: lay.mode, crop: lay.crop,
+            zMax: r3(Layout.zMax(lay.mode === 'full' ? it.w * lay.crop.w : it.w, lay.rect.w * scaleOut)), focus: s.focus || null, f0: sf0, f1: sf1 };
+          if (isVid(s)) {
+            const run = p.runs[ri], runLen = run.b - run.a;
+            const sp = Dk > runLen ? Math.max(0.75, runLen / Dk) : 1;
+            const len = Math.min(runLen, Dk * sp);
+            const j = occ[s.id] = (occ[s.id] ?? -1) + 1;
+            // a later visit of the same clip shows a different moment of it
+            const pos = [0.5, 0.1, 0.9, 0.3, 0.7][j % 5];
+            ref.srcStart = r3(run.a + Math.max(0, runLen - len) * pos); ref.srcEnd = r3(Math.min(run.b, ref.srcStart + len));
+            ref.speed = { from: r3(sp), to: r3(sp) };
+            if (Dk * sp > runLen + 1e-3) { const hold = Math.round((Dk * sp - runLen) / sp * FPS); if (hold) ref.hold = hold; }
+          }
+          beat.sources.push(ref);
+        }
+        beat.layout = beat.sources[0].mode;
+        beat.cuts = cuts;
+        beat.fx.push({ type: 'pulse', frames: cuts });
+        beat.flashes = cuts.filter((_, k) => k % 2 === 1);
       } else {
         const srcs = p.kind === 'montage' ? p.segs : [p.segs[0]];
         const nSub = srcs.length;
@@ -4115,28 +4417,40 @@ const Storyboard = {
           }
         }
         // a photo on screen for seconds with no motion reads as a frozen video: give it a gentle Ken Burns (≤4 %)
-        if (p.kind === 'still' && !beat.fx.some((x) => x.type === 'kenBurns' || x.type === 'punchIn')) beat.fx.push({ type: 'kenBurns', from: 1, to: 1.04, f0, f1 });
+        if (p.kind === 'still' && !beat.fx.some((x) => x.type === 'kenBurns' || (x.type === 'punchIn' && x.mode !== 'accent'))) beat.fx.push({ type: 'kenBurns', from: 1, to: 1.04, f0, f1 });
         if (p.sl.scaleIn) beat.fx.push({ type: 'scaleIn', target: 'main', from: p.sl.scaleIn, f0, f1: f0 + 8 });
         if (p.sl.big) beat.fx.push({ type: 'shake', frames: [f0 + 2], dir: r3(rng() * Math.PI * 2) });
         if (p.sl.label) beat.labels = { [p.sl.label]: { x: beat.sources[0].rect.x + 24, y: Math.max(230, beat.sources[0].rect.y + 24) } };
+        if (p.sl.ff) beat.fx.push({ type: 'ff' });
       }
+      // light sweep along the gold frame (the hook gets one already under way on frame 0: the cover)
+      if (p.kind !== 'endcard' && (i === 0 || (p.sl.fx || []).some((x) => x.type === 'shimmer'))) beat.fx.push({ type: 'shimmer', f0: i === 0 ? f0 - 9 : f0 + 4, dur: 28 });
       beat.texts = [];
       beat._sl = p.sl;
       beats.push(beat);
     }
     // ---- 6. texts ----
-    const style = R.style === 'calm' ? 'calm' : 'beat';
+    const style = R.style === 'calm' ? 'calm' : R.style === 'cine' ? 'cine' : 'beat';
+    const hookStyle = style === 'calm' ? 'calmHook' : style === 'cine' ? 'cineHook' : 'hook';
+    const tpack = TPACKS[P.tpack] || {};
     const copy = P.copy;
     const minOn = (str) => Math.max(1.0, 0.35 + 0.06 * str.length);
+    const beatFrames = (b) => grid.beats.map((x) => Math.round(x * FPS)).filter((x) => x >= b.f0 && x < b.f1);
+    const clampY = (y, h) => clamp(y, SAFE.y0 + h / 2, SAFE.y1 - h / 2);
     for (let i = 0; i < beats.length; i++) {
       const b = beats[i], sl = b._sl;
       const mainRect = b.layout === 'ba' ? null : (b.sources[0] && b.sources[0].mode === 'card' ? b.sources[0].rect : b.sources[0] ? { x: 0, y: 0, w: 1080, h: 1920 } : null);
       const zones = Layout.textZones(mainRect && b.sources[0].mode === 'card' ? mainRect : null);
+      if (b.kind === 'pair') {
+        const top = Math.min(...b.sources.map((x) => x.rect.y)), bot = Math.max(...b.sources.map((x) => x.rect.y + x.rect.h));
+        if (top - 220 >= 190) zones.top = { y: (220 + top) / 2, scrim: null };
+        if (1540 - bot >= 150) zones.bottom = { y: (bot + 1540) / 2, scrim: null };
+      }
       if (b.labels) {
         for (const role of Object.keys(b.labels)) {
           const str = role === 'before' ? copy.labels.before : copy.labels.after;
           const L = TextLayout.layout(str, 'label', 400);
-          b.texts.push({ role: 'label', which: role, text: str, zone: 'abs', x: r2(b.labels[role].x + L.w / 2), y: r2(b.labels[role].y + L.h / 2), maxW: 400, style: 'label', anim: 'fade', f0: b.f0 + (role === 'after' && b.kind !== 'clip' && b.kind !== 'still' ? 0 : 0), f1: b.f1, lay: L });
+          b.texts.push({ role: 'label', which: role, text: str, zone: 'abs', x: r2(b.labels[role].x + L.w / 2), y: r2(b.labels[role].y + L.h / 2), maxW: 400, style: 'label', anim: 'fade', f0: b.f0, f1: b.f1, lay: L });
         }
       }
       if (b.kind === 'endcard') {
@@ -4154,23 +4468,55 @@ const Storyboard = {
         b.texts.push({ role: 'chip', text: 'HANI LASHES', zone: 'abs', x: 540, y: wy, maxW: 700, style: 'wordmark', anim: 'none', f0: b.f0 + 18, f1: b.f1, lay: LW });
         continue;
       }
+      // app-made number badges (this-or-that): on the frame corner, right side first (RTL)
+      if (sl.badges || sl.badge) {
+        const list = sl.badges ? b.sources.map((x, k) => [String(k + 1), x.rect, 'badge']) : [[sl.badge, b.sources[0].rect, 'badgeBig']];
+        for (const [txt, r, st] of list) {
+          const L = TextLayout.layout(txt, st, 200), R0 = L.w / 2;
+          const x = clamp(r.x + r.w - R0 * 0.55, 60 + R0, 1020 - R0), y = Math.max(200 + R0, r.y + R0 * 0.55);
+          b.texts.push({ role: 'badge', text: txt, zone: 'abs', x: r2(x), y: r2(y), maxW: 200, style: st, anim: 'pop', f0: i === 0 ? 0 : b.f0 + 2, f1: b.f1, lay: L, app: true, pulse: beatFrames(b) });
+        }
+      }
       if (sl.big) {
         const L = TextLayout.layout(sl.big, 'big', 600);
         b.texts.push({ role: 'big', text: sl.big, zone: 'mid', x: 540, y: 880, maxW: 600, style: 'big', anim: 'pop', f0: b.f0, f1: Math.min(b.f1, b.f0 + Math.round(0.6 * FPS)), lay: L, app: true });
+      }
+      // comment-bait pill (bank) or the fixed this-or-that prompt
+      if (sl.comment || sl.commentFixed) {
+        const str = sl.commentFixed || copy.beats.comment;
+        if (str) {
+          const L = TextLayout.layout(str, 'comment', SAFE.maxW - 40);
+          const z = zones[(sl.comment && sl.comment.zone) || 'top'];
+          b.texts.push({ role: 'comment', text: Copy.norm(str), lines: L.lines, zone: 'abs', x: SAFE.cx, y: r2(clampY(z.y, L.h)), maxW: SAFE.maxW - 40, style: 'comment', anim: 'pop', f0: b.f0 + 4, f1: b.f1 - 2, lay: L, scrim: z.scrim, pulse: beatFrames(b), app: !!sl.commentFixed });
+        }
+      }
+      // one word per music cut
+      if (sl.words && b.cuts && copy.beats.words) {
+        const words = Copy.words(copy.beats.words);
+        const m = b.cuts.length, n = words.length;
+        const z = zones.bottom;
+        for (let k = 0; k < n; k++) {
+          const c0 = Math.floor(k * m / n), c1 = Math.floor((k + 1) * m / n);
+          const wf0 = b.cuts[c0] + 1, wf1 = (c1 < m ? b.cuts[c1] : b.f1) - 1;
+          if (wf1 - wf0 < 8) continue;
+          const L = TextLayout.layout(words[k], 'word', SAFE.maxW);
+          b.texts.push({ role: 'word', text: words[k], lines: L.lines, zone: 'bottom', x: SAFE.cx, y: r2(clampY(z.y, L.h)), maxW: SAFE.maxW, style: 'word', anim: 'pop', f0: wf0, f1: wf1, lay: L, scrim: z.scrim });
+        }
+        continue;
       }
       if (!sl.text) continue;
       const isHook = sl.text.src === 'hook';
       const str = isHook ? copy.hook : copy.beats[sl.text.src];
       if (!str || (Array.isArray(str) && !str.length)) continue;
-      const stId = isHook ? (style === 'calm' ? 'calmHook' : 'hook') : style;
-      const L = TextLayout.layout(str, stId, SAFE.maxW);
+      const stId = sl.card ? 'card' : isHook ? hookStyle : style;
+      const L = TextLayout.layout(str, stId, sl.card ? 760 : SAFE.maxW);
       const plain = Array.isArray(str) ? str.join(' ') : str;
       let zoneName = sl.text.zone;
       // focus rule on result/after beats
       const src0 = b.sources[0];
-      const isRes = b.layout !== 'ba' && src0 && ['result', 'after'].includes((A.segments.find((s) => s.id === src0.segId) || {}).cat);
-      const blockRect = (zn) => { const z = zones[zn]; let y = clamp(z.y, SAFE.y0 + L.h / 2, SAFE.y1 - L.h / 2); return { x: SAFE.cx - L.w / 2, y: y - L.h / 2, w: L.w, h: L.h, cy: y, scrim: z.scrim }; };
-      if (isRes && src0.focus) {
+      const isRes = b.layout !== 'ba' && src0 && ['result', 'after'].includes((A.segments.find((x) => x.id === src0.segId) || {}).cat);
+      const blockRect = (zn) => { const z = zones[zn]; let y = clampY(z.y, L.h); return { x: SAFE.cx - L.w / 2, y: y - L.h / 2, w: L.w, h: L.h, cy: y, scrim: z.scrim }; };
+      if (isRes && src0.focus && zoneName !== 'mid') {
         const fr = { x: src0.rect.x + src0.focus.x * src0.rect.w, y: src0.rect.y + src0.focus.y * src0.rect.h, w: src0.focus.w * src0.rect.w, h: src0.focus.h * src0.rect.h };
         if (src0.mode === 'full' && src0.crop) { fr.x = (src0.focus.x - src0.crop.x) / src0.crop.w * 1080; fr.y = (src0.focus.y - src0.crop.y) / src0.crop.h * 1920; fr.w = src0.focus.w / src0.crop.w * 1080; fr.h = src0.focus.h / src0.crop.h * 1920; }
         const ovl = (r) => { const ix = Math.max(0, Math.min(r.x + r.w, fr.x + fr.w) - Math.max(r.x, fr.x)); const iy = Math.max(0, Math.min(r.y + r.h, fr.y + fr.h) - Math.max(r.y, fr.y)); return ix * iy / Math.max(1, fr.w * fr.h); };
@@ -4181,14 +4527,41 @@ const Storyboard = {
       const br = blockRect(zoneName);
       let tf0 = isHook ? 0 : b.f0 + 2;
       let tf1 = isHook ? Math.max(b.f1 - 4, Math.round(1.8 * FPS)) : b.f1 - 4;
+      // the myth card flips away and leaves the footage for the rest of the beat
+      if (sl.card === 'myth') tf1 = b.f0 + Math.round(0.72 * (b.f1 - b.f0));
       const need = Math.round(minOn(plain) * FPS);
       if (tf1 - tf0 < need) {
         const nxt = beats[i + 1];
         if (nxt && nxt.kind !== 'endcard' && !(nxt._sl.text && nxt._sl.text.zone === zoneName)) tf1 = Math.min(nxt.f1 - 4, tf0 + need);
         if (tf1 - tf0 < need) { Log.warn('text_dropped_short', b.key); continue; }
       }
-      const tb = { role: isHook ? 'hook' : 'beat', text: plain, lines: L.lines, zone: zoneName, x: SAFE.cx, y: r2(br.cy), maxW: SAFE.maxW, style: stId, anim: sl.text.anim, f0: tf0, f1: tf1, lay: L, scrim: br.scrim };
+      const anim = sl.text.lock ? sl.text.anim : (tpack[sl.text.anim] || sl.text.anim);
+      const tb = { role: isHook ? 'hook' : 'beat', text: plain, lines: L.lines, zone: zoneName, x: SAFE.cx, y: r2(br.cy), maxW: sl.card ? 760 : SAFE.maxW, style: stId, anim, f0: tf0, f1: tf1, lay: L, scrim: br.scrim };
+      if (sl.card) tb.flipOut = true;
+      if (isHook) tb.cover = true;
       b.texts.push(tb);
+      if (sl.card) {
+        const tags = copy.cardTags || ['מיתוס', 'אמת'];
+        const tg = sl.card === 'myth' ? tags[0] : tags[1];
+        const LT = TextLayout.layout(tg, sl.card === 'myth' ? 'tagMyth' : 'tagTruth', 400);
+        b.texts.push({ role: 'tag', text: tg, zone: 'abs', x: r2(tb.x + L.w / 2 - LT.w / 2 - 36), y: r2(tb.y - L.h / 2), maxW: 400, style: sl.card === 'myth' ? 'tagMyth' : 'tagTruth', anim: 'flip', flipOut: true, f0: tf0 + 3, f1: tf1, lay: LT, app: true });
+      }
+      if (isHook) {
+        // cover kicker chip: on the top edge of the framed clip, else just above the hook
+        const kText = KICKER[recipeId] && !Copy.normHook(copy.hook).includes(KICKER[recipeId]) ? KICKER[recipeId] : 'HANI LASHES';
+        const kStyle = kText === 'HANI LASHES' ? 'kickerLtr' : 'kicker';
+        const LK = TextLayout.layout(kText, kStyle, 600);
+        // on the bottom edge of the framed clip when the hook is on top (and vice versa), clear of the hook block
+        const rs = b.kind === 'pair' ? b.sources.map((x) => x.rect) : (src0 && src0.mode === 'card' ? [src0.rect] : null);
+        let ky;
+        if (rs) {
+          const top = Math.min(...rs.map((r) => r.y)), bot = Math.max(...rs.map((r) => r.y + r.h));
+          ky = tb.y < (top + bot) / 2 ? bot : top;
+          if (Math.abs(ky - tb.y) < L.h / 2 + LK.h / 2 + 8) ky = tb.y < (top + bot) / 2 ? top + LK.h : bot - LK.h;
+        } else ky = tb.y < 960 ? tb.y + L.h / 2 + 22 + LK.h / 2 : tb.y - L.h / 2 - 22 - LK.h / 2;
+        ky = clamp(ky, 200, 1560);
+        b.texts.push({ role: 'kicker', text: kText, zone: 'abs', x: 540, y: r2(ky), maxW: 600, style: kStyle, anim: 'none', f0: 0, f1: tf1, lay: LK, app: true });
+      }
       if (sl.big && !isHook) {
         // countdown: a gold numbered circle stays beside the reason pill (RTL: to its right) for as long as the reason is on screen
         const LN = TextLayout.layout(sl.big, 'num', 100), D = LN.w, gap = 14;
@@ -4201,11 +4574,23 @@ const Storyboard = {
         b.texts.push({ role: 'num', text: sl.big, zone: 'abs', x: r2(nx), y: r2(ny), maxW: 100, style: 'num', anim: 'fade', f0: tf0, f1: tf1, lay: LN });
       }
     }
+    // cinematic letterbox: bars as tall as the framed clips allow (never over the footage)
+    let letterbox = null;
+    if (R.letterbox) {
+      const foot = beats.filter((b) => b.kind !== 'endcard');
+      if (foot.every((b) => b.sources.every((x) => x.mode === 'card'))) {
+        const top = Math.min(...foot.flatMap((b) => b.sources.map((x) => x.rect.y))) - 28;
+        const bot = Math.max(...foot.flatMap((b) => b.sources.map((x) => x.rect.y + x.rect.h))) + 28;
+        const T0 = clamp(top, 0, 430), B0 = clamp(bot, 1490, 1920);
+        if (T0 >= 150 && 1920 - B0 >= 150) letterbox = { top: r2(T0), bottom: r2(B0) };
+      }
+    }
+    const dots = R.progressDots ? beats.filter((b) => b.kind !== 'endcard').map((b) => b.f0) : null;
     for (const b of beats) delete b._sl;
     const frames = beats[beats.length - 1].f1;
     const sb = {
       version: 2, seed: P.seed, recipe: recipeId, mood: P.mood, tset: P.tset, angle: P.angle, fps: 30, W: P.W, H: P.H,
-      duration: r3(frames / FPS), frames, beats, grid, copy, target: T, progressBar: !!R.progressBar,
+      duration: r3(frames / FPS), frames, beats, grid, copy, target: T, progressBar: !!R.progressBar, tpack: P.tpack || null, letterbox, dots,
     };
     return sb;
   },
@@ -4225,6 +4610,11 @@ const Text = {
     if (st.pill) {
       pill = mk(); const px = pill.getContext('2d');
       px.fillStyle = st.pill.fill; roundRectPath(px, pill.width / 2 - L.w / 2, pill.height / 2 - L.h / 2, L.w, L.h, st.pill.r); px.fill();
+      if (block.style === 'comment') {
+        // speech-bubble tail (bottom right: the RTL reading start)
+        const bx = pill.width / 2 + L.w / 2, by = pill.height / 2 + L.h / 2;
+        px.beginPath(); px.moveTo(bx - 92, by - 2); px.lineTo(bx - 44, by - 2); px.lineTo(bx - 50, by + 26); px.closePath(); px.fill();
+      }
     }
     const c = mk();
     const x = c.getContext('2d');
@@ -4234,7 +4624,11 @@ const Text = {
     if ('letterSpacing' in x) x.letterSpacing = st.spacing ? st.spacing + 'px' : '0px';
     const n = L.lines.length;
     const lineInfo = [];
-    const fill = { calm: COLORS.ink, calmHook: COLORS.ink, handle: COLORS.rose, label: COLORS.ink, wordmark: COLORS.ink, big: COLORS.gold, num: COLORS.ink }[block.style] || COLORS.cream;
+    const fill = { calm: COLORS.ink, calmHook: COLORS.ink, handle: COLORS.rose, label: COLORS.ink, wordmark: COLORS.ink, big: COLORS.gold, num: COLORS.ink,
+      badge: COLORS.ink, badgeBig: COLORS.ink, comment: COLORS.ink, card: COLORS.ink, tagTruth: COLORS.ink }[block.style] || COLORS.cream;
+    const SHADOWED = ['hook', 'word', 'cine', 'cineHook'];
+    // cover hook: the last line sits on a highlighter band, so the blush accent word is used only on a separate first line
+    const accent = block.style === 'hook' && !(block.cover && n === 1);
     for (let i = 0; i < n; i++) {
       const raw = L.lines[i];
       const line = st.ltr ? raw : bidiFix(raw);
@@ -4242,11 +4636,11 @@ const Text = {
       const lw = x.measureText(line).width;
       lineInfo.push({ y: ly - cy, w: lw, raw });
       x.save();
-      if (block.style === 'hook') { x.shadowColor = 'rgba(24,18,16,.55)'; x.shadowBlur = 18; x.shadowOffsetY = 2; }
+      if (SHADOWED.includes(block.style)) { x.shadowColor = 'rgba(24,18,16,.55)'; x.shadowBlur = 18; x.shadowOffsetY = 2; }
       if (block.style === 'big') { x.lineWidth = 12; x.strokeStyle = COLORS.ink; x.lineJoin = 'round'; x.strokeText(line, cx, ly); }
       if (block.style === 'wordmark') x.globalAlpha = 0.8;
       const words = raw.split(' ');
-      if (block.style === 'hook' && i === 0 && words.length >= 2) {
+      if (accent && i === 0 && words.length >= 2) {
         // the last (logical) word of line 1 in blush; in RTL it is the left-most run
         const lastW = words[words.length - 1], preS = bidiFix(words.slice(0, -1).join(' '));
         x.textAlign = 'right'; x.fillStyle = COLORS.cream; x.fillText(preS, cx + lw / 2, ly);
@@ -4254,28 +4648,65 @@ const Text = {
       } else { x.fillStyle = fill; x.fillText(line, cx, ly); }
       x.restore();
     }
+    if (block.style === 'cine' || block.style === 'cineHook') {
+      // thin gold rules above and below the serif title
+      x.strokeStyle = COLORS.gold; x.lineWidth = 2; x.globalAlpha = 0.9;
+      for (const yy of [cy - L.h / 2 - 16, cy + L.h / 2 + 16]) { x.beginPath(); x.moveTo(cx - 60, yy); x.lineTo(cx + 60, yy); x.stroke(); }
+      x.globalAlpha = 1;
+    }
     pr = { canvas: c, pill, m, L, lines: lineInfo, font: st.font(L.size) };
     this.cache.set(block, pr);
     return pr;
+  },
+  blurOf(pr) {
+    if (pr.blurC) return pr.blurC;
+    const W = pr.canvas.width, H = pr.canvas.height;
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W / 9)); c.height = Math.max(1, Math.round(H / 9));
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    if (pr.pill) x.drawImage(pr.pill, 0, 0, c.width, c.height);
+    x.drawImage(pr.canvas, 0, 0, c.width, c.height);
+    pr.blurC = c;
+    return c;
+  },
+  // highlighter band behind the last line, growing right → left
+  drawMarker(ctx, pr, block, p) {
+    if (p <= 0) return;
+    const ln = pr.lines[pr.lines.length - 1], lh = pr.L.lineH;
+    const w = (ln.w + 24) * p, right = ln.w / 2 + 12;
+    ctx.save();
+    ctx.fillStyle = ['calm', 'calmHook'].includes(block.style) ? 'rgba(226,168,160,.78)' : 'rgba(190,110,112,.92)';
+    roundRectPath(ctx, right - w, ln.y - lh * 0.02, w, lh * 0.42, lh * 0.12); ctx.fill();
+    ctx.restore();
   },
   // draws block at frame f; returns bbox (1080 space) or null
   draw(ctx, block, f) {
     if (f < block.f0 || f >= block.f1) return null;
     const pr = this.prepare(block);
     const local = f - block.f0, remain = block.f1 - f;
-    let alpha = 1, scale = 1, dy = 0, clip = null;
+    let alpha = 1, scale = 1, sy = 1, dy = 0, clip = null, blurMix = 0, split = null, markP = 0, letters = null;
     const W = pr.canvas.width, H = pr.canvas.height;
     // the opening hook must be fully readable on frame 0 (thumbnail / scroll-stopper): no entrance animation
-    const a = block.role === 'hook' && block.f0 === 0 ? 'none' : block.anim;
+    const a = (block.role === 'hook' || block.role === 'kicker' || block.role === 'badge') && block.f0 === 0 ? 'none' : block.anim;
     if (a === 'pop') {
       const p = local / 8;
       if (p < 1) { scale = p < 0.62 ? lerp(0.6, 1.08, Ease.outCubic(p / 0.62)) : lerp(1.08, 1.0, (p - 0.62) / 0.38); alpha = clamp(p * 2.5, 0, 1); }
     } else if (a === 'fade') alpha = clamp(local / 8, 0, 1);
     else if (a === 'wipeRTL') clip = { type: 'wipe', p: Ease.outCubic(clamp(local / 10, 0, 1)) };
     else if (a === 'typewriter') { clip = { type: 'type', chars: Math.floor(local / FPS * 22) + 1 }; alpha = clamp(local / 6, 0, 1); }
+    else if (a === 'letters') letters = local / FPS * 30 + 1;
+    else if (a === 'blurIn') { const e = Ease.outCubic(clamp(local / 12, 0, 1)); blurMix = 1 - e; scale = lerp(1.06, 1, e); alpha = clamp(local / 4, 0, 1); }
+    else if (a === 'splitSlide') split = Ease.outCubic(clamp(local / 10, 0, 1));
+    else if (a === 'marker') { alpha = clamp(local / 6, 0, 1); markP = Ease.inOutCubic(clamp((local - 4) / 12, 0, 1)); }
+    else if (a === 'flip') sy = local < 8 ? Math.max(0.001, Ease.outBack(local / 8)) : 1;
+    if (block.flipOut && remain < 8) sy = Math.max(0.001, Ease.outCubic(remain / 8));
+    if (block.cover && ['hook', 'calmHook'].includes(block.style)) markP = 1;
+    if (block.pulse && block.pulse.length && local >= 8) {
+      let last = -1e9; for (const pf of block.pulse) if (pf <= f && pf > last) last = pf;
+      const k = f - last; if (k >= 0 && k < 8) scale *= 1 + 0.06 * Math.pow(1 - k / 8, 2);
+    }
     if (block.role === 'cta') { const p = clamp(local / 10, 0, 1); alpha = Ease.outCubic(p); dy = 30 * (1 - Ease.outCubic(p)); }
     if (block.role === 'handle' || block.role === 'chip') alpha = clamp(local / 10, 0, 1);
-    if (!['cta', 'handle', 'chip'].includes(block.role)) alpha *= clamp(remain / 4, 0, 1);
+    if (!['cta', 'handle', 'chip'].includes(block.role) && !block.flipOut) alpha *= clamp(remain / 4, 0, 1);
     if (alpha <= 0.001) return null;
     if (block.scrim) {
       ctx.save(); ctx.globalAlpha = alpha;
@@ -4286,9 +4717,12 @@ const Text = {
     ctx.save();
     ctx.globalAlpha *= alpha;
     ctx.translate(block.x, block.y + dy);
-    ctx.scale(scale, scale);
+    ctx.scale(scale, scale * sy);
     if (clip && clip.type === 'wipe') { ctx.beginPath(); const w = W * clip.p; ctx.rect(W / 2 - w, -H / 2, w, H); ctx.clip(); }
-    if (pr.pill) ctx.drawImage(pr.pill, -W / 2, -H / 2);
+    const base = ctx.globalAlpha;
+    if (pr.pill) { ctx.globalAlpha = base * (split != null ? split : 1 - blurMix); ctx.drawImage(pr.pill, -W / 2, -H / 2); ctx.globalAlpha = base; }
+    this.drawMarker(ctx, pr, block, markP);
+    const band = (ln, pad) => [ln.y - pr.L.lineH / 2 - pad, pr.L.lineH + 2 * pad];
     if (clip && clip.type === 'type') {
       // typewriter: reveal line by line from the right edge (RTL) by the measured prefix width
       ctx.beginPath();
@@ -4301,8 +4735,41 @@ const Text = {
         ctx.rect(ln.w / 2 + 8 - pw - 8, ln.y - pr.L.lineH / 2 - 6, pw + 8, pr.L.lineH + 12);
       }
       ctx.clip();
-    }
-    ctx.drawImage(pr.canvas, -W / 2, -H / 2);
+      ctx.drawImage(pr.canvas, -W / 2, -H / 2);
+    } else if (letters != null) {
+      // RTL letter-by-letter: settled letters solid, the newest one fading and rising into place
+      const x = mctx(); x.font = pr.font; x.direction = 'rtl';
+      if ('letterSpacing' in x) x.letterSpacing = '0px';
+      let left = letters;
+      for (const ln of pr.lines) {
+        const n = ln.raw.length, k = Math.min(n, left); left -= n + 1;
+        if (k <= 0) break;
+        const k0 = Math.floor(k), fr = k - k0;
+        const pw0 = k0 >= n ? ln.w + 16 : k0 > 0 ? x.measureText(bidiFix(ln.raw.slice(0, k0))).width : 0;
+        const [y0, hh] = band(ln, 16);
+        if (pw0 > 0) { ctx.save(); ctx.beginPath(); ctx.rect(ln.w / 2 - pw0, y0, pw0 + 16, hh); ctx.clip(); ctx.drawImage(pr.canvas, -W / 2, -H / 2); ctx.restore(); }
+        if (k0 < n && fr > 0) {
+          const pw1 = x.measureText(bidiFix(ln.raw.slice(0, k0 + 1))).width;
+          ctx.save(); ctx.beginPath(); ctx.rect(ln.w / 2 - pw1, y0, pw1 - pw0, hh); ctx.clip();
+          ctx.globalAlpha = base * fr; ctx.drawImage(pr.canvas, -W / 2, -H / 2 + 14 * (1 - fr)); ctx.restore();
+        }
+      }
+    } else if (split != null) {
+      // lines slide in from alternating sides
+      pr.lines.forEach((ln, i) => {
+        const [y0, hh] = band(ln, 14);
+        const sy0 = clamp(H / 2 + y0, 0, H - 1), sh = Math.min(hh, H - sy0);
+        const dx = (i % 2 === 0 ? 1 : -1) * 170 * (1 - split);
+        ctx.globalAlpha = base * split;
+        ctx.drawImage(pr.canvas, 0, sy0, W, sh, -W / 2 + dx, -H / 2 + sy0, W, sh);
+      });
+      ctx.globalAlpha = base;
+    } else if (blurMix > 0.001) {
+      const bc = this.blurOf(pr);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.globalAlpha = base * blurMix; ctx.drawImage(bc, -W / 2, -H / 2, W, H);
+      ctx.globalAlpha = base * (1 - blurMix); ctx.drawImage(pr.canvas, -W / 2, -H / 2);
+    } else ctx.drawImage(pr.canvas, -W / 2, -H / 2);
     ctx.restore();
     return [r2(block.x - pr.L.w / 2), r2(block.y + dy - pr.L.h / 2), pr.L.w, pr.L.h];
   },
@@ -4373,7 +4840,7 @@ const Guard = {
     if (!req.fixedHook && !Copy.validHook(pack.hook, f)) pack.hook = Copy.bankHook(req.angle, rng, req.recentHooks);
     for (const sl of req.slots) if (!pack.beats[sl.key] || !Copy.validBeat(pack.beats[sl.key], sl.maxWords, f)) pack.beats[sl.key] = Copy.bankBeats({ ...req, slots: [sl] }, rng)[sl.key];
     if (!Copy.validCta(pack.cta, f)) pack.cta = BANK.cta[0];
-    if (!Copy.validCaption(pack.caption, f)) pack.caption = Copy.caption(pack.hook, f, rng);
+    if (!Copy.validCaption(pack.caption, f)) pack.caption = Copy.caption(pack.hook, f, rng, null, req.recipe);
     return pack;
   },
 };
@@ -4508,6 +4975,12 @@ const Compositor = {
       const p = clamp((f - fx.f0) / Math.max(1, fx.f1 - fx.f0), 0, 1); const s = lerp(fx.from, 1, Ease.outCubic(p));
       if (s !== 1) { r = { x: r.x + r.w * (1 - s) / 2, y: r.y + r.h * (1 - s) / 2, w: r.w * s, h: r.h * s }; if (!fxKind) fxKind = 'scaleIn'; }
     }
+    if (ref.mode === 'card') for (const fx of beat.fx || []) if (fx.type === 'pulse') {
+      // beat-synced bump of the framed card (the whole clip stays visible)
+      let last = -1e9; for (const pf of fx.frames) if (pf <= f && pf > last) last = pf;
+      const k = f - last;
+      if (k >= 0 && k < 7) { const s = 1 + 0.022 * Math.pow(1 - k / 7, 2); r = { x: r.x - r.w * (s - 1) / 2, y: r.y - r.h * (s - 1) / 2, w: r.w * s, h: r.h * s }; if (!fxKind) fxKind = 'scaleIn'; }
+    }
     const [shx, shy] = o.noShake ? [0, 0] : this.shakeAt(beat, f);
     r.x += shx + (o.offX || 0); r.y += shy;
     const d = { layer: ref.mode, mode: ref.mode, srcW: fr.w, srcH: fr.h, sx, sy, sw, sh, dx: r.x, dy: r.y, dw: r.w, dh: r.h, fx: z > 1.0001 ? fxKind : (fxKind === 'scaleIn' ? 'scaleIn' : null), z, zMax: ref.zMax, crop };
@@ -4533,6 +5006,16 @@ const Compositor = {
       ctx.lineWidth = 3; ctx.strokeStyle = COLORS.gold; ctx.stroke();
       roundRectPath(ctx, r.x + 3.5, r.y + 3.5, r.w - 7, r.h - 7, 36 * k - 3.5);
       ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.stroke();
+      for (const fx of beat.fx || []) if (fx.type === 'shimmer') {
+        // light sweep travelling along the gold frame, right → left
+        const p = (f - fx.f0) / fx.dur;
+        if (p <= 0 || p >= 1) continue;
+        const g = ctx.createLinearGradient(r.x + r.w * 1.25, r.y, r.x - r.w * 0.25, r.y + r.h);
+        const c0 = 'rgba(255,246,228,0)', c1 = 'rgba(255,246,228,.95)';
+        g.addColorStop(clamp(p - 0.1, 0, 1), c0); g.addColorStop(p, c1); g.addColorStop(clamp(p + 0.1, 0, 1), c0);
+        roundRectPath(ctx, r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3, 36 * k - 1.5);
+        ctx.lineWidth = 6; ctx.strokeStyle = g; ctx.stroke();
+      }
       ctx.restore();
     } else {
       for (let g = ghosts; g >= 0; g--) {
@@ -4635,7 +5118,47 @@ const Compositor = {
     } else if (type === 'whip') {
       if (p < 0.5) layers = await this.drawBeat(ctx, out, f, { offX: 300 * Ease.inOutCubic(p * 2), ghost: true });
       else layers = await this.drawBeat(ctx, inn, f, { offX: -300 * (1 - Ease.inOutCubic((p - 0.5) * 2)), ghost: true });
+    } else if (type === 'push') {
+      // vertical push: the old shot leaves upward, the new one comes up from below
+      const e = Ease.inOutCubic(p);
+      ctx.save(); ctx.translate(0, -1920 * e); layers = await this.drawBeat(ctx, out, f, { noShake: true }); ctx.restore();
+      ctx.save(); ctx.translate(0, 1920 * (1 - e)); layers = layers.concat(await this.drawBeat(ctx, inn, f, { noShake: true, layerTag: '#P' })); ctx.restore();
+    } else if (type === 'iris') {
+      // circular reveal from the centre of the frame, with a thin gold ring on its edge
+      const e = Ease.outCubic(p), R = 1150 * e;
+      layers = await this.drawBeat(ctx, out, f);
+      if (R > 1) {
+        ctx.save(); ctx.beginPath(); ctx.arc(540, 880, R, 0, Math.PI * 2); ctx.clip();
+        layers = layers.concat(await this.drawBeat(ctx, inn, f, { layerTag: '#I' }));
+        ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.arc(540, 880, R, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = COLORS.gold; ctx.globalAlpha = 1 - e * e; ctx.stroke(); ctx.restore();
+      }
     } else layers = await this.drawBeat(ctx, cur, f);
+    // fast-forward sign on sped-up beats
+    const ffBeat = !type && (cur.fx || []).some((x) => x.type === 'ff') ? cur : null;
+    if (ffBeat) {
+      const ref = ffBeat.sources.find((x) => (x.f0 == null || (f >= x.f0 && f < x.f1))) || ffBeat.sources[0];
+      const r = ref.mode === 'card' ? ref.rect : { x: 60, y: 240, w: 960 };
+      const x0 = r.x + 44, y0 = r.y + 40, sz = 34;
+      ctx.save(); ctx.globalAlpha = (f - ffBeat.f0) % 20 < 14 ? 0.95 : 0.55;
+      ctx.shadowColor = 'rgba(24,18,16,.5)'; ctx.shadowBlur = 10; ctx.fillStyle = COLORS.cream;
+      for (const ox of [0, sz * 0.9]) { ctx.beginPath(); ctx.moveTo(x0 + ox, y0); ctx.lineTo(x0 + ox + sz, y0 + sz / 2 + 2); ctx.lineTo(x0 + ox, y0 + sz + 4); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+    // cinematic letterbox (never over the footage; leaves with the end card)
+    if (sb.letterbox) {
+      let la = 1;
+      if (cur.kind === 'endcard' && !type) la = 0;
+      else if (inn && inn.kind === 'endcard') la = 1 - p;
+      else if (cur.kind === 'endcard') la = 0;
+      if (la > 0.001) {
+        const { top, bottom } = sb.letterbox;
+        ctx.save(); ctx.globalAlpha = la; ctx.fillStyle = 'rgba(24,18,16,.94)';
+        ctx.fillRect(0, 0, 1080, top); ctx.fillRect(0, bottom, 1080, 1920 - bottom);
+        ctx.fillStyle = 'rgba(205,168,110,.55)'; ctx.fillRect(0, top - 2, 1080, 2); ctx.fillRect(0, bottom, 1080, 2);
+        ctx.restore();
+      }
+    }
     // texts (+ scrims) of every beat that is visible now
     const texts = [];
     for (const b of beats) for (const tb of b.texts || []) {
@@ -4656,7 +5179,23 @@ const Compositor = {
       ctx.save(); ctx.globalAlpha = clamp(a, 0, 0.85); ctx.fillStyle = '#FFF8F3'; ctx.fillRect(0, 0, 1080, 1920); ctx.restore(); fx.push('flash');
     }
     if (type) fx.push(type);
+    for (const b of beats) for (const fr of b.flashes || []) if (f >= fr && f < fr + 2) {
+      ctx.save(); ctx.globalAlpha = 0.38 * (1 - (f - fr) / 2); ctx.fillStyle = '#FFF8F3'; ctx.fillRect(0, 0, 1080, 1920); ctx.restore(); fx.push('beatFlash');
+    }
     if (sb.progressBar) { ctx.fillStyle = COLORS.gold; ctx.fillRect(0, 0, 1080 * (f + 1) / sb.frames, 6); fx.push('progressBar'); }
+    if (sb.dots && cur.kind !== 'endcard') {
+      // progress dots: one per section, the current one a wide gold pill (RTL: first on the right)
+      const n = sb.dots.length; let k = 0; for (let j = 0; j < n; j++) if (f >= sb.dots[j]) k = j;
+      const gap = 30, wide = 34, tot = (n - 1) * gap + wide; let x = 540 + tot / 2;
+      ctx.save(); ctx.shadowColor = 'rgba(24,18,16,.45)'; ctx.shadowBlur = 6;
+      for (let j = 0; j < n; j++) {
+        const w = j === k ? wide : 12;
+        ctx.fillStyle = j === k ? COLORS.gold : j < k ? 'rgba(251,242,237,.95)' : 'rgba(251,242,237,.55)';
+        roundRectPath(ctx, x - w, 194, w, 12, 6); ctx.fill();
+        x -= w + gap - 12;
+      }
+      ctx.restore(); fx.push('dots');
+    }
     if (this.logOn && (f % 15 === 0 || beats.some((b) => f === b.f0 || f === b.f1 - 1))) {
       this.drawLog.push({ f, t: r3(f / FPS), beat: cur.key, layers, text: texts, fx });
     }
@@ -4957,7 +5496,7 @@ const UI = {
       else { st.className = 'out'; st.textContent = 'לא נכנס · ' + DROP_HE[ai.status === 'dropped' ? ai.dropReason : (it.status === 'dropped' ? it.dropReason : 'not_needed')]; }
       tx.append(nm, st); li.appendChild(tx); ul.appendChild(li);
     }
-    $('debug').textContent = `${sb.seed} · ${sb.recipe} · ${sb.mood} · ${sb.tset} · ${res.meta.videoCodec} · ${res.meta.ms}ms · copy:${copy.source}`;
+    $('debug').textContent = `${sb.seed} · ${sb.recipe} · ${sb.mood} · ${sb.tset} · ${sb.tpack} · ${res.meta.videoCodec} · ${res.meta.ms}ms · copy:${copy.source}`;
     this.show('result');
   },
 };
@@ -5038,6 +5577,7 @@ const Pipeline = {
       let mood = Variety.chooseMood(rngV, recipe, OPTS.mood, hist);
       let angle = Variety.chooseAngle(rngV, recipe, hist);
       let tset = Variety.chooseTSet(rngV, recipe, hist);
+      let tpack = Variety.chooseTPack(rngV, recipe, hist);
       let req = mkReq(recipe, mood, angle);
       let rawCopy = null;
       if (sample) {
@@ -5054,7 +5594,7 @@ const Pipeline = {
           S.aiCls = cls.results;
           S.resultStrips = Object.entries(cls.strips).filter(([id]) => { const sg = A.segments.find((s) => s.id === id); return sg && (sg.cat === 'result' || sg.cat === 'after'); }).map(([, b]) => b).slice(0, 2);
           Categorize.mergeAI(A, cls.results);
-          if (!Variety.requires(recipe, A)) { recipe = Variety.chooseRecipe(rngV, A, 'auto', hist).id; mood = Variety.chooseMood(rngV, recipe, OPTS.mood, hist); angle = Variety.chooseAngle(rngV, recipe, hist); tset = Variety.chooseTSet(rngV, recipe, hist); req = mkReq(recipe, mood, angle); }
+          if (!Variety.requires(recipe, A)) { recipe = Variety.chooseRecipe(rngV, A, 'auto', hist).id; mood = Variety.chooseMood(rngV, recipe, OPTS.mood, hist); angle = Variety.chooseAngle(rngV, recipe, hist); tset = Variety.chooseTSet(rngV, recipe, hist); tpack = Variety.chooseTPack(rngV, recipe, hist); req = mkReq(recipe, mood, angle); }
         }
         rawCopy = cp;
         // no visual classification (AI failed, refused, no image support): fall back to the basic rule so
@@ -5083,7 +5623,7 @@ const Pipeline = {
       const mplan = Music.plan(mood, rngM);
       if (reuseSB && S.lastSB && S.lastSB.copy) { sb = JSON.parse(JSON.stringify(S.lastSB)); sb.W = W; sb.H = H; copy = sb.copy; }
       else {
-        sb = Storyboard.build(A, recipe, { rng: rngS, copy, mood, tset, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
+        sb = Storyboard.build(A, recipe, { rng: rngS, copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
         const w2 = Guard.checkStoryboard(sb, A); w2.forEach((w) => Log.warn('storyboard', w));
       }
       let audio = null;
@@ -5113,7 +5653,7 @@ const Pipeline = {
       UI.steps(3, 'done', '100%');
       S.lastBlobs = { main: res.main, silent: res.silent };
       S.lastSB = sb; S.lastCopy = copy; S.lastResult = res.meta;
-      if (!reuseSB) Variety.pushHistory({ ts: Date.now(), recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, hook: Copy.normHook(copy.hook), ideas: copy.ideas.map((i) => i.title) });
+      if (!reuseSB) Variety.pushHistory({ ts: Date.now(), recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, tpack: sb.tpack, hook: Copy.normHook(copy.hook), ideas: copy.ideas.map((i) => i.title) });
       // transparency lists
       const usedCount = {};
       for (const b of sb.beats) for (const s of b.sources) usedCount[s.itemId] = (usedCount[s.itemId] || 0) + 1;
@@ -5149,6 +5689,28 @@ const Pipeline = {
   showRetry(msg) { $('retryMsg').textContent = msg; $('retryBox').hidden = false; },
 };
 
+// every offline string the app can put on screen or in a caption, through the same guard as AI copy
+function bankAudit() {
+  const bad = [], hooks = Object.values(ANGLES).flatMap((a) => a.hooks); let checked = 0;
+  const chk = (ok, s) => { checked++; if (!ok) bad.push(Array.isArray(s) ? s.join(' / ') : s); };
+  for (const h of hooks) chk(Copy.validHook(h, '') && h.every((l) => Copy.words(l).length <= 6), h);
+  for (const k of Object.keys(SLOT_PURPOSE)) {
+    const [, maxW, bank] = SLOT_PURPOSE[k];
+    const list = bank === 'myth' ? BANK.myths.map((m) => m.q) : bank === 'truth' ? BANK.myths.map((m) => m.a) : BANK[bank];
+    for (const s of list) chk(Copy.validBeat(s, maxW, ''), s);
+  }
+  for (const m of BANK.myths) { chk(Copy.guardText(m.tq).ok, m.tq); chk(Copy.guardText(m.ta).ok, m.ta); }
+  for (const s of BANK.cta) chk(Copy.validCta(s, ''), s);
+  for (const s of Object.values(BANK.labels)) chk(Copy.guardText(s).ok, s);
+  chk(Copy.guardText(TOT_CTA).ok, TOT_CTA); chk(Copy.guardText(END_CTA).ok, END_CTA);
+  for (const k of Object.values(KICKER)) chk(Copy.guardText(k).ok, k);
+  for (const rid of Object.keys(RECIPES)) {
+    const tpls = Copy.captionTemplates(rid);
+    for (let i = 0; i < tpls.length; i++) for (const h of RECIPES[rid].fixedHook ? [COUNTDOWN_HOOK] : hooks) { const c = Copy.caption(h, '', null, i, rid); chk(Copy.validCaption(c, ''), c); }
+  }
+  return { hooks: hooks.length, angles: Object.keys(ANGLES).length, checked, bad };
+}
+
 // ---------------- unit tests ----------------
 async function unitTests() {
   const out = [];
@@ -5172,13 +5734,7 @@ async function unitTests() {
   T('copy guard accepts', () => { const r = [Copy.validHook(['POV: הגעת עייפה'], ''), Copy.guardText('היום על הכיסא').ok, Copy.guardText('זה משנה הכול').ok, Copy.guardText('סט 3 מלא', 'סט 3').ok, Copy.validCaption('3 סיבות שתתאהבי בזה ✨\nשלחי הודעה', ''), !Copy.guardText('3 ימים').ok]; return { pass: r.every(Boolean), detail: JSON.stringify(r) }; });
   T('every bank string passes the guard', () => {
     const bad = [];
-    for (const a of Object.values(ANGLES)) for (const h of a.hooks) if (!Copy.validHook(h, '')) bad.push(h.join(' '));
-    for (const k of ['process', 'detail', 'result', 'hero']) for (const s of BANK[k]) if (!Copy.validBeat(s, 5, '')) bad.push(s);
-    for (const s of BANK.reasons) if (!Copy.validBeat(s, 4, '')) bad.push(s);
-    for (const s of BANK.cta) if (!Copy.validCta(s, '')) bad.push(s);
-    for (const s of Object.values(BANK.labels)) if (!Copy.guardText(s).ok) bad.push(s);
-    for (let i = 0; i < BANK.captions.length; i++) for (const h of Object.values(ANGLES).flatMap((a) => a.hooks)) { const c = Copy.caption(h, '', null, i); if (!Copy.validCaption(c, '')) bad.push(c); }
-    return { pass: bad.length === 0, detail: bad.join(' | ') };
+    const r = bankAudit(); return { pass: r.bad.length === 0, detail: r.bad.join(' | ') || `${r.checked} strings ok` };
   });
   T('snap 120bpm 1.9s from 2.0 → 4.0', () => {
     const g = Music.grid({ bpm: 120 }, 2.0, 10);
@@ -5282,6 +5838,7 @@ window.__haniTest = {
     return S.lastSB;
   },
   history() { return Variety.history(); },
+  bankAudit() { return bankAudit(); },
   unit() { return readyPromise.then(unitTests); },
   state() { return S.screen; },
 };

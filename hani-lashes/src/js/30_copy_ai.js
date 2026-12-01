@@ -1,25 +1,67 @@
 // ===================== 30 COPY BANK, GUARD, AI =====================
 const ANGLES = {
-  stop_scroll: { desc: 'stop the scroll, look at this detail', hooks: [['רגע, אל תגללי'], ['תעצרי רגע.', 'תסתכלי על זה'], ['שנייה,', 'תסתכלי על הריסים']] },
-  no_filter: { desc: 'zero filters, real result', hooks: [['אפס פילטרים.', 'רק ריסים.'], ['זה לא פילטר.'], ['בלי פילטר,', 'ככה זה נראה']] },
-  pov: { desc: 'POV format', hooks: [['POV: קמת ככה', 'בבוקר'], ['POV: ביקשת מבט', 'וקיבלת וואו'], ['POV: סוף סוף', 'משהו בשבילך']] },
-  wake_up: { desc: 'waking up already ready', hooks: [['קמה בבוקר.', 'כבר מוכנה.'], ['בלי מסקרה.', 'בלי מאמץ.']] },
-  ba_shock: { desc: 'surprise of before vs after', hooks: [['חכי לסוף'], ['רגע לפני…', 'ותראי אחרי'], ['אותה עין.', 'רק אחרי.']] },
-  calm: { desc: 'calm, satisfying precision', hooks: [['ריס אחרי ריס'], ['רגע של שקט', 'לעיניים שלך']] },
-  confidence: { desc: 'confidence, eyes that speak', hooks: [['המבט שלך,', 'רק יותר'], ['עיניים שמדברות', 'לבד']] },
-  event: { desc: 'getting ready for an event/wedding', hooks: [['יש לך אירוע?', 'תתחילי מהעיניים'], ['כלה? אורחת?', 'המבט מוכן']] },
-  craft: { desc: 'precision and craftsmanship', hooks: [['ככה נראה', 'דיוק'], ['עבודת יד.', 'ריס אחרי ריס.']] },
-  gift: { desc: 'a gift to yourself', hooks: [['המתנה שאת', 'נותנת לעצמך']] },
+  stop_scroll: { desc: 'stop the scroll, look at this detail', hooks: [['רגע, אל תגללי'], ['תעצרי רגע.', 'תסתכלי על זה'], ['שנייה,', 'תסתכלי על הריסים'], ['אל תגללי', 'לפני שראית את זה'], ['עצרי.', 'זה בשבילך'], ['רק שנייה', 'מהזמן שלך']] },
+  no_filter: { desc: 'zero filters, real result', hooks: [['אפס פילטרים.', 'רק ריסים.'], ['זה לא פילטר.'], ['בלי פילטר,', 'ככה זה נראה'], ['זה לא פילטר,', 'זה ריסים'], ['מה שרואים', 'זה מה שיש']] },
+  pov: { desc: 'POV format', hooks: [['POV: קמת ככה', 'בבוקר'], ['POV: ביקשת מבט', 'וקיבלת וואו'], ['POV: סוף סוף', 'משהו בשבילך'], ['POV: מצאת את', 'המבט שלך'], ['POV: קמת', 'ולא צריך מסקרה'], ['POV: יצאת מהבית', 'מוכנה']] },
+  wake_up: { desc: 'waking up already ready', hooks: [['קמה בבוקר.', 'כבר מוכנה.'], ['בלי מסקרה.', 'בלי מאמץ.'], ['קמה ככה.', 'כל בוקר.'], ['מתעוררת', 'כבר עם מבט'], ['פותחת עיניים', 'ומוכנה לצאת']] },
+  ba_shock: { desc: 'surprise of before vs after', hooks: [['חכי לסוף'], ['רגע לפני…', 'ותראי אחרי'], ['אותה עין.', 'רק אחרי.'], ['לפני? אחרי?', 'תחליטי לבד'], ['ההבדל', 'מדבר בעד עצמו']] },
+  calm: { desc: 'calm, satisfying precision', hooks: [['ריס אחרי ריס'], ['רגע של שקט', 'לעיניים שלך'], ['תנשמי.', 'זה הרגע שלך'], ['שקט. דיוק.', 'ריסים.']] },
+  confidence: { desc: 'confidence, eyes that speak', hooks: [['המבט שלך,', 'רק יותר'], ['עיניים שמדברות', 'לבד'], ['כשהמבט מוכן,', 'הכול מרגיש אחרת'], ['ביטחון', 'מתחיל במבט']] },
+  event: { desc: 'getting ready for an event/wedding', hooks: [['יש לך אירוע?', 'תתחילי מהעיניים'], ['כלה? אורחת?', 'המבט מוכן'], ['חתונה בדרך?', 'המבט כבר מסודר'], ['אירוע בקרוב?', 'תני לעיניים לדבר']] },
+  craft: { desc: 'precision and craftsmanship', hooks: [['ככה נראה', 'דיוק'], ['עבודת יד.', 'ריס אחרי ריס.'], ['תראי כמה', 'עדינות יש פה'], ['זה לא קסם,', 'זה עבודת יד']] },
+  gift: { desc: 'a gift to yourself', hooks: [['המתנה שאת', 'נותנת לעצמך'], ['מגיע לך', 'רגע בשבילך'], ['תפנקי את עצמך.', 'באמת.']] },
+  me_time: { desc: 'busy mom / me-time, a rare moment just for her', hooks: [['אמא? מגיע לך', 'רגע לעצמך'], ['את דואגת לכולם.', 'עכשיו תורך.'], ['הזמן היחיד', 'שהוא רק שלך'], ['בין הגן לעבודה,', 'רגע בשבילך'], ['שוכבת, עוצמת עיניים,', 'ונחה']] },
+  need_this: { desc: '"tell me you don\'t need this" challenge', hooks: [['תגידי שאת', 'לא צריכה את זה'], ['אל תגידי לי', 'שלא בא לך'], ['רק אני רוצה', 'לקום ככה?'], ['מי עוד', 'צריכה את זה?'], ['תייגי מישהי', 'שצריכה את זה']] },
+  morning_chaos: { desc: 'relatable morning chaos, the look is already done', hooks: [['בוקר. ילדים. פקקים.', 'והמבט? מוכן.'], ['אין לך זמן', 'למסקרה בבוקר?'], ['מאחרת? לפחות', 'המבט כבר מוכן'], ['הבוקר שלך', 'רק נהיה פשוט יותר']] },
+  low_maint: { desc: 'low maintenance, time saving', hooks: [['פחות זמן מול המראה,', 'יותר זמן לך'], ['שוכחת', 'מהמסקרה'], ['מבט מוכן', 'בלי לעשות כלום'], ['הדרך הקצרה', 'למבט מוכן']] },
+  reaction: { desc: 'the moment the client sees herself (no quotes)', hooks: [['חכי לרגע', 'שהיא פותחת עיניים'], ['פותחת עיניים', 'ו… וואו'], ['תסתכלי על', 'הרגע של הפתיחה'], ['והרגע שהיא', 'רואה את עצמה']] },
+  did_you_know: { desc: 'things you did not know about lash extensions', hooks: [['רגע, ידעת', 'את זה?'], ['מה שלא סיפרו לך', 'על ריסים'], ['שאלה שכולן', 'שואלות אותי'], ['בואי נעשה סדר', 'בריסים']] },
+  myth: { desc: 'myth or truth about lash extensions', hooks: [['מיתוס או אמת?'], ['שמעת את זה', 'גם את?'], ['בואי נפרק', 'מיתוס'], ['נכון או לא?', 'תכף נראה']] },
+  this_or_that: { desc: 'two looks, ask viewers to pick one in the comments', hooks: [['איזה מבט', 'את בוחרת?'], ['קשה לבחור,', 'נכון?'], ['איזה מבט', 'הכי את?'], ['תבחרי לי', 'בתגובות'], ['זה או זה?', 'תכתבי בתגובות']] },
+  asmr: { desc: 'satisfying, ASMR-like process', hooks: [['הכי מרגיע', 'שתראי היום'], ['סיפוק', 'ריס אחרי ריס'], ['אי אפשר', 'להפסיק להסתכל'], ['רגע של סיפוק', 'לעיניים']] },
+  seasonal: { desc: 'seasonal moment (holidays, summer, winter)', hooks: [] },
 };
+// seasonal hooks are offered only in their months (1-12); the rest of the year the generic ones
+const SEASONAL = [
+  { months: null, hooks: [['עונת האירועים', 'כבר כאן'], ['לפני האירוע הבא,', 'מסדרים את המבט']] },
+  { months: [5, 6, 7, 8], hooks: [['קיץ, ים,', 'ובלי מסקרה'], ['לפני החופש', 'מסדרים את המבט']] },
+  { months: [8, 9, 10], hooks: [['החגים מגיעים.', 'המבט מוכן?'], ['חג חדש,', 'מבט חדש']] },
+  { months: [11, 12, 1, 2], hooks: [['חורף בחוץ,', 'מבט חם בפנים'], ['חנוכה מגיעה,', 'והמבט?']] },
+  { months: [2, 3, 4], hooks: [['פסח מגיע,', 'המבט מוכן?'], ['אביב בחוץ,', 'מבט חדש']] },
+];
+ANGLES.seasonal.hooks = SEASONAL.flatMap((x) => x.hooks);
+function seasonalHooks(month) { return SEASONAL.filter((x) => !x.months || x.months.includes(month)).flatMap((x) => x.hooks); }
 const COUNTDOWN_HOOK = ['3 סיבות', 'שתתאהבי בזה'];
+// this-or-that: the 1/2 badges and this comment prompt are app-made (exempt from the digit rule like the countdown hook)
+const TOT_TAG = '1 או 2';
+const TOT_CTA = 'כתבי בתגובות: 1 או 2';
+const APP_FIXED = [...COUNTDOWN_HOOK, TOT_CTA, TOT_TAG];
 // end-card pill: fixed, client-approved wording (hook/caption CTAs may vary elsewhere)
 const END_CTA = 'שלחי הודעה לקביעת תור';
 const BANK = {
-  process: ['ריס אחרי ריס', 'דיוק בכל תנועה', 'רגע של שקט', 'עבודה עדינה', 'בלי למהר'],
-  detail: ['כל פרט חשוב', 'תסתכלי מקרוב', 'הקו המושלם'],
-  result: ['והתוצאה…', 'מבט חדש', 'מלא. עדין. שלך.', 'פשוט תסתכלי', 'זה המבט'],
-  hero: ['עכשיו את מוכנה', 'המבט שחיכית לו', 'קמה ויוצאת'],
-  reasons: ['קמה מוכנה', 'בלי מסקרה', 'מבט פתוח', 'מרגישה בטוחה', 'זמן לעצמך', 'בלי מאמץ בבוקר'],
+  process: ['ריס אחרי ריס', 'דיוק בכל תנועה', 'רגע של שקט', 'עבודה עדינה', 'בלי למהר', 'ככה נבנה מבט', 'כל ריס במקום', 'סבלנות של פינצטה'],
+  detail: ['כל פרט חשוב', 'תסתכלי מקרוב', 'הקו המושלם', 'רואה את הדיוק?', 'הפרטים הקטנים'],
+  result: ['והתוצאה…', 'מבט חדש', 'מלא. עדין. שלך.', 'פשוט תסתכלי', 'זה המבט', 'והנה הוא', 'עכשיו תסתכלי'],
+  hero: ['עכשיו את מוכנה', 'המבט שחיכית לו', 'קמה ויוצאת', 'זה המבט שלך', 'יוצאת ככה מהבית'],
+  reasons: ['קמה מוכנה', 'בלי מסקרה', 'מבט פתוח', 'מרגישה בטוחה', 'זמן לעצמך', 'בלי מאמץ בבוקר', 'פחות זמן מול המראה'],
+  speed: ['ככה זה נבנה', 'התהליך על מהיר', 'בהילוך מהיר', 'כל התהליך, בקצרה', 'מהר מהר…'],
+  slow: ['ועכשיו… לאט', 'והנה התוצאה', 'רגע, תסתכלי', 'לאט לאט…'],
+  cine: ['יופי שקט', 'המבט שלך', 'עדינות במבט', 'פרט אחרי פרט', 'רגע של יוקרה', 'מבט שנשאר איתך'],
+  // one word per music beat in the beat-sync montage
+  words: ['ריס אחרי ריס', 'דיוק. שקט. מבט.', 'עדין. מלא. שלך.', 'קמה. מוכנה. יוצאת.', 'פינצטה. ריס. וואו.', 'בלי מסקרה בכלל', 'מבט חדש לגמרי'],
+  // comment-bait pill shown before the end card in some recipes
+  comment: ['מסכימה? כתבי בתגובות', 'תייגי חברה שצריכה את זה', 'שמרי את זה לפעם הבאה', 'איזה מבט הכי את?', 'כתבי לי מה דעתך'],
+  // myth/truth cards (bank only: never AI-written, so no health or result claims can slip in)
+  myths: [
+    { q: 'זה תמיד נראה מוגזם', a: 'את בוחרת כמה עדין', tq: 'מיתוס', ta: 'אמת' },
+    { q: 'זה רק לכלות', a: 'גם ליום רגיל לגמרי', tq: 'מיתוס', ta: 'אמת' },
+    { q: 'זה רק למי\nשאוהבת להתאפר', a: 'דווקא למי שלא\nרוצה להתאפר', tq: 'מיתוס', ta: 'אמת' },
+    { q: 'צריך מסקרה\nגם ככה', a: 'תסתכלי בעצמך', tq: 'מיתוס', ta: 'אמת' },
+    { q: 'זה לא בשבילי', a: 'זה בדיוק בשבילך', tq: 'מיתוס', ta: 'אמת' },
+    { q: 'זה הורס\nאת הריסים?', a: 'שאלי אותי בהודעה,\nאסביר לך הכול', tq: 'שאלה', ta: 'תשובה' },
+    { q: 'איך שומרים\nעל הריסים?', a: 'שלחי הודעה,\nאסביר לך הכול', tq: 'שאלה', ta: 'תשובה' },
+    { q: 'כל הסטים\nנראים אותו דבר', a: 'תסתכלי מקרוב', tq: 'מיתוס', ta: 'אמת' },
+  ],
   cta: ['שלחי הודעה לקביעת תור', "כתבי לי 'ריסים' בהודעה", 'התור הבא שלך מחכה', 'לתיאום – הודעה פרטית'],
   ctaWeights: [4, 1, 1, 1],
   labels: { before: 'לפני', after: 'אחרי' },
@@ -28,9 +70,25 @@ const BANK = {
     '{HOOK}\nיש רגעים שהם רק שלך.\n{FACT}\nלקביעת תור – בהודעה פרטית 🤍',
     '{HOOK}\nמבט שמתעורר איתך כל בוקר.\n{FACT}\nשלחי הודעה ונמצא לך תור ✨',
     "{HOOK}\nריס אחרי ריס, והמבט הזה.\n{FACT}\nכתבי לי 'ריסים' בהודעה 💌",
+    '{HOOK} 👀\nמה דעתך? כתבי לי בתגובות\n{FACT}\nלקביעת תור – שלחי הודעה 💌',
+    '{HOOK}\nתייגי חברה שצריכה לראות את זה 🤍\n{FACT}\nלתיאום – הודעה פרטית',
+    '{HOOK} ✨\nשמרי את הסרטון לפעם הבאה שתתלבטי.\n{FACT}\nשלחי הודעה ונקבע 💌',
+    '{HOOK}\nבלי פילטרים, רק עבודה עדינה.\n{FACT}\nרוצה גם? כתבי לי בהודעה ✨',
+    '{HOOK} 🤍\nזמן לעצמך, ומבט שמתעורר איתך.\n{FACT}\nהתור הבא שלך מחכה – שלחי הודעה',
+    '{HOOK}\nכל ריס במקום שלו.\n{FACT}\nלקביעת תור – הודעה פרטית 💌',
   ],
+  // recipe-specific caption templates (preferred for that recipe)
+  captionsBy: {
+    this_or_that: ['{HOOK}\nאיזה מבט הכי שלך – 1 או 2? כתבי בתגובות 👇\n{FACT}\nואם בא לך את שניהם – שלחי הודעה 💌',
+      '{HOOK} 👀\n1 או 2? סקרנית מה תבחרי\n{FACT}\nלקביעת תור – הודעה פרטית 🤍'],
+    myth_truth: ['{HOOK}\nשמעת עוד מיתוס על ריסים? כתבי לי בתגובות 👇\n{FACT}\nיש לך שאלה? שלחי הודעה 💌',
+      '{HOOK} 🤔\nכל שאלה – תשאלי אותי בהודעה.\n{FACT}\nולקביעת תור – אותה הודעה ✨'],
+    beat_sync: ['{HOOK} 🔥\nתייגי חברה שצריכה את זה\n{FACT}\nלקביעת תור – שלחי הודעה 💌'],
+    speed_ramp: ['{HOOK} ⏩\nככה זה נראה מאחורי הקלעים.\n{FACT}\nרוצה לשבת על הכיסא? שלחי הודעה 💌'],
+    cinematic: ['{HOOK} 🤍\nרגע של שקט, רק בשבילך.\n{FACT}\nלקביעת תור – הודעה פרטית'],
+  },
   tagsFixed: ['#הארכתריסים', '#ריסים', '#lashextensions'],
-  tagsPool: ['#lashes', '#lashartist', '#eyelashextensions', '#ריסיםמושלמים', '#יופי', '#זמןלעצמי', '#מבטמושלם', '#beauty', '#lashesoninstagram'],
+  tagsPool: ['#lashes', '#lashartist', '#eyelashextensions', '#ריסיםמושלמים', '#יופי', '#זמןלעצמי', '#מבטמושלם', '#beauty', '#lashesoninstagram', '#lashinspo', '#ריסיםבהתאמהאישית'],
   soundTips: [
     'טיפ: באינסטגרם בחרי סאונד טרנדי רגוע ויוקרתי – קצב איטי שמתאים לרגעי התהליך.',
     'טיפ: סאונד פופ קצבי עם דרופ חד יעבוד מעולה ברגע החשיפה של התוצאה.',
@@ -53,12 +111,16 @@ const BANK = {
     { title: 'טיפול באווירת ASMR', desc: 'סרטון שקט עם הצלילים המקוריים של הטיפול, בלי מוזיקה.' },
     { title: 'מאחורי הקלעים', desc: 'מה קורה לפני שהלקוחה מגיעה: ניקיון, סידור, הכנה.' },
     { title: 'תשאלו אותי', desc: 'הזמיני שאלות בסטורי וענִי עליהן בריל הבא.' },
+    { title: 'זה או זה', desc: 'שתי תוצאות בסגנון שונה, ותשאלי את העוקבות במה הן בוחרות.' },
+    { title: 'קלוז-אפ סינמטי', desc: 'צלמי את העין מקרוב באור חלון רך, עם תנועה איטית מאוד של הטלפון.' },
+    { title: 'כל הטיפול על מהיר', desc: 'הניחי את הטלפון על חצובה וצלמי את כל הטיפול מאותה זווית.' },
   ],
 };
 const FORBIDDEN_TOKENS = new Set(('מחיר מחירים שקל שקלים ש"ח הנחה הנחות מבצע מבצעים חינם מובטח מובטחת אחריות ' +
   'רפואי רפואית בריא בריאה בריאות טבעיים אמיתיים ריסים_אמיתיים ' +
   'שבוע שבועות שבועיים חודש חודשים חודשיים שנה שנים שנתיים שעה שעות שעתיים דקה דקות ימים יומיים ' +
   'אחד אחת שתיים שניים שלוש שלושה ארבע ארבעה חמש חמישה שש שישה שבע שבעה שמונה תשע עשר עשרה ' +
+  'נזק מזיק מזיקה פוגע פוגעת פוגעים כואב כואבת כאב אלרגיה אלרגי ' +
   'הכי_טוב מספר_1').split(/\s+/).filter(Boolean));
 const ALLOW_TOKENS = new Set('משנה משנים משנות שנייה בשנייה'.split(' '));
 const PREFIX = 'ומהבלשכ'.split('');
@@ -79,7 +141,7 @@ const Copy = {
   guardText(str, facts = '', opts = {}) {
     // app-made strings (the fixed countdown hook) are exempt
     let s = this.norm(str);
-    for (const am of COUNTDOWN_HOOK) s = s.split(am).join(' ');
+    for (const am of APP_FIXED) s = s.split(am).join(' ');
     const f = this.norm(facts);
     const bad = [];
     const factTokens = new Set(this.tokens(f));
@@ -146,8 +208,11 @@ const Copy = {
     if (/קלאסי|classic/i.test(f)) tags.push('#classiclashes');
     return tags.slice(0, 8);
   },
-  caption(hookLines, facts, rng, tplIdx) {
-    const tpl = tplIdx != null ? BANK.captions[tplIdx] : RNG.pick(rng, BANK.captions);
+  captionTemplates(recipe) { return [...(BANK.captionsBy[recipe] || []), ...BANK.captions]; },
+  caption(hookLines, facts, rng, tplIdx, recipe) {
+    const own = BANK.captionsBy[recipe] || [];
+    // a recipe with its own templates uses them most of the time (they carry the matching comment prompt)
+    const tpl = tplIdx != null ? this.captionTemplates(recipe)[tplIdx] : (own.length && rng() < 0.75 ? RNG.pick(rng, own) : RNG.pick(rng, BANK.captions));
     const hook = hookLines.map((l) => this.norm(l)).join(' ');
     const fact = this.norm(facts);
     let c = tpl.replace('{HOOK}', hook);
@@ -164,17 +229,28 @@ const Copy = {
     const pool = fresh.length >= 5 ? fresh : BANK.ideas;
     return RNG.shuffle(rng, pool).slice(0, 5).map((x) => ({ ...x }));
   },
+  angleHooks(angle) {
+    if (angle === 'seasonal') return seasonalHooks(new Date().getMonth() + 1);
+    return (ANGLES[angle] || ANGLES.stop_scroll).hooks;
+  },
   bankHook(angle, rng, recent) {
-    const opts = (ANGLES[angle] || ANGLES.stop_scroll).hooks.filter((h) => !recent.includes(this.normHook(h)));
+    const opts = this.angleHooks(angle).filter((h) => !recent.includes(this.normHook(h)));
     let pool = opts;
     if (!pool.length) pool = Object.values(ANGLES).flatMap((a) => a.hooks).filter((h) => !recent.includes(this.normHook(h)));
-    if (!pool.length) pool = (ANGLES[angle] || ANGLES.stop_scroll).hooks;
+    if (!pool.length) pool = this.angleHooks(angle);
     return [...RNG.pick(rng, pool)];
   },
   bankBeats(req, rng) {
     const used = new Set(), beats = {};
     const pools = {};
+    // myth/truth come as a matching pair
+    if (req.slots.some((sl) => sl.bank === 'myth' || sl.bank === 'truth')) {
+      const m = RNG.pick(rng, BANK.myths);
+      for (const sl of req.slots) { if (sl.bank === 'myth') beats[sl.key] = m.q; if (sl.bank === 'truth') beats[sl.key] = m.a; }
+      beats._tags = [m.tq, m.ta];
+    }
     for (const sl of req.slots) {
+      if (sl.bank === 'myth' || sl.bank === 'truth') continue;
       const src = BANK[sl.bank] || BANK.process;
       if (!pools[sl.bank]) pools[sl.bank] = RNG.shuffle(rng, src);
       let t = pools[sl.bank].find((x) => !used.has(x) && x !== this.norm(req.hookText || ''));
@@ -187,9 +263,10 @@ const Copy = {
   fallback(req, rng) {
     const hook = req.fixedHook ? [...req.fixedHook] : this.bankHook(req.angle, rng, req.recentHooks);
     const beats = this.bankBeats({ ...req, hookText: hook.join(' ') }, rng);
+    const tags = beats._tags || null; delete beats._tags;
     return {
-      hook, beats, labels: { ...BANK.labels }, cta: RNG.pick(rng, BANK.cta, BANK.ctaWeights),
-      caption: this.caption(hook, req.facts, rng), hashtags: this.bankTags(rng, req.facts),
+      hook, beats, labels: { ...BANK.labels }, cta: RNG.pick(rng, BANK.cta, BANK.ctaWeights), cardTags: tags,
+      caption: this.caption(hook, req.facts, rng, null, req.recipe), hashtags: this.bankTags(rng, req.facts),
       soundTip: this.soundTipFor(req.mood, req.hasAudio), ideas: this.pickIdeas(rng, req.recentIdeas || []),
       angle: req.angle, source: 'bank',
     };
@@ -211,6 +288,7 @@ const Copy = {
     // beats
     const rb = raw.beats && typeof raw.beats === 'object' ? raw.beats : {};
     for (const sl of req.slots) {
+      if (sl.bankOnly) continue;
       const v = rb[sl.key];
       if (typeof v === 'string' && this.validBeat(v, sl.maxWords, req.facts) && this.norm(v) !== this.norm(pack.hook.join(' '))) pack.beats[sl.key] = v.split('\n').map((l) => this.norm(l)).filter(Boolean).join('\n');
       else { errors.push('beat:' + sl.key); fromBank++; }
@@ -222,9 +300,9 @@ const Copy = {
       const emo = (lines[0].match(/\p{Extended_Pictographic}/gu) || []).slice(0, 1).join('');
       lines[0] = this.norm(pack.hook.join(' ')) + (emo ? ' ' + emo : '');
       const c2 = lines.join('\n');
-      pack.caption = this.validCaption(c2, req.facts) ? c2 : this.caption(pack.hook, req.facts, rng);
+      pack.caption = this.validCaption(c2, req.facts) ? c2 : this.caption(pack.hook, req.facts, rng, null, req.recipe);
     }
-    else { errors.push('caption'); fromBank++; pack.caption = this.caption(pack.hook, req.facts, rng); }
+    else { errors.push('caption'); fromBank++; pack.caption = this.caption(pack.hook, req.facts, rng, null, req.recipe); }
     const tags = this.cleanTags(raw.hashtags, rng, req.facts);
     if (!Array.isArray(raw.hashtags) || tags.length !== Math.min(8, (raw.hashtags || []).length)) errors.push('hashtags');
     pack.hashtags = tags;
@@ -367,7 +445,7 @@ Include every id exactly once: ${IDS}.`;
   },
   async writeCopy(req, sample, images, signal, rng) {
     if (!sample) return null;
-    const SLOTS = req.slots.map((s) => `- ${s.key}: ${s.purpose}, max ${s.maxWords} words`).join('\n');
+    const SLOTS = req.slots.filter((s) => !s.bankOnly).map((s) => `- ${s.key}: ${s.purpose}, max ${s.maxWords} words`).join('\n');
     const prompt = `You write Hebrew marketing copy for "HANI LASHES", an Israeli eyelash-extension artist.
 Audience: Israeli women 20-40 scrolling Instagram Reels / TikTok. Speak to the viewer in feminine second person (את).
 Style: spoken, current Israeli Hebrew – short, punchy, warm, a little cheeky. NOT translated English, NOT formal, NOT ad-speak.

@@ -1,68 +1,158 @@
 // ===================== 50 RECIPES, LAYOUT, STORYBOARD =====================
-const RECIPE_HE = { pov: 'POV', ba_reveal: 'לפני ← אחרי', countdown: '3 סיבות', calm_process: 'תהליך רגוע' };
+const RECIPE_HE = {
+  pov: 'POV', ba_reveal: 'לפני ← אחרי', countdown: '3 סיבות', calm_process: 'תהליך רגוע',
+  this_or_that: 'זה או זה', myth_truth: 'מיתוס או אמת', beat_sync: 'קצב על הביט', speed_ramp: 'תהליך על מהיר', cinematic: 'קלוז־אפ סינמטי',
+};
+// why a style the user picked could not be made from her footage
+const REQ_HE = {
+  ba_reveal: 'לסגנון הזה צריך תמונת לפני ואחרי – בחרתי סגנון אחר',
+  this_or_that: 'ל"זה או זה" צריך לפחות שתי תוצאות שונות – בחרתי סגנון אחר',
+  calm_process: 'לסגנון הזה צריך לפחות שני סרטוני תהליך – בחרתי סגנון אחר',
+  speed_ramp: 'לסגנון הזה צריך סרטוני תהליך ותוצאה – בחרתי סגנון אחר',
+  beat_sync: 'לסגנון הזה צריך כמה סרטונים – בחרתי סגנון אחר',
+};
 const MOOD_HE = { luxury_lofi: 'יוקרתי רגוע', pop_glam: 'פופ זוהר', afro_house: 'אפרו האוס', silent: 'בלי מוזיקה' };
+// [purpose for the AI, max words per line, bank key, bank only (never AI-written)]
 const SLOT_PURPOSE = {
   p1: ['while lashes are being applied', 5, 'process'], p2: ['more application, calm precision', 5, 'process'],
   detail: ['extreme detail of the lash line', 5, 'detail'], r1: ['the moment the result appears', 5, 'result'],
   hero: ['the final best shot', 5, 'hero'], reason3: ['reason #3 to love lash extensions (no digits)', 4, 'reasons'],
   reason2: ['reason #2 to love lash extensions (no digits)', 4, 'reasons'], reason1: ['the top reason to love lash extensions (no digits)', 4, 'reasons'],
+  speed: ['over a fast-forwarded process montage', 4, 'speed'], slow: ['slow-motion reveal of the result', 4, 'slow'],
+  cine1: ['short elegant cinematic title over the process', 4, 'cine'], cine2: ['short elegant cinematic title over the result', 4, 'cine'],
+  words: ['exactly three single words, one per music beat, e.g. "דיוק. שקט. מבט."', 3, 'words'],
+  comment: ['a question or prompt that invites comments/tags/saves (no digits)', 5, 'comment'],
+  myth: ['myth card', 5, 'myth', true], truth: ['truth card', 5, 'truth', true],
 };
+// cover kicker chip above/on the hook (app-made); null = brand wordmark
+const KICKER = { this_or_that: 'זה או זה', myth_truth: 'מיתוס או אמת', speed_ramp: 'מאחורי הקלעים' };
+// text-animation packs: slot animation → pack animation (empty = the slot's own)
+const TPACKS = {
+  classic: {}, kinetic: { pop: 'splitSlide', wipeRTL: 'letters' }, marker: { wipeRTL: 'marker' },
+  soft: { pop: 'blurIn', wipeRTL: 'blurIn', fade: 'blurIn' }, calm: {}, cine: { pop: 'blurIn', wipeRTL: 'blurIn', fade: 'blurIn', typewriter: 'blurIn' },
+};
+const KB = (from, to) => ({ type: 'kenBurns', from, to });
+const SHIMMER = { type: 'shimmer' };
 const RECIPES = {
   pov: {
-    moods: { pop_glam: 3, afro_house: 2, luxury_lofi: 1 }, angles: ['pov', 'stop_scroll', 'no_filter', 'wake_up'], tsets: ['snappy', 'glam'], style: 'beat',
+    moods: { pop_glam: 3, afro_house: 2, luxury_lofi: 1 }, angles: ['pov', 'stop_scroll', 'no_filter', 'wake_up', 'morning_chaos', 'need_this'], tsets: ['snappy', 'glam', 'kinetic'], tpacks: ['classic', 'kinetic', 'marker'], style: 'beat',
     slots: [
       { key: 'hook', dur: 2.0, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.12 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'p1', dur: 2.0, want: ['process'], hookable: true, speed: [1.6, 1.0], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'flash' },
       { key: 'detail', dur: 1.0, want: ['detail', 'process'], fx: [{ type: 'punchIn', mode: 'hold', peak: 1.35 }], tIn: 'whip' },
-      { key: 'p2', dur: 2.0, want: ['process'], optional: true, speed: [1.5, 1.5], text: { src: 'p2', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'cut' },
+      { key: 'p2', dur: 2.0, want: ['process'], optional: true, speed: [1.5, 1.5], text: { src: 'p2', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'cut|push' },
       { key: 'r1', dur: 3.0, want: ['result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.3 }, { type: 'shake' }], text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
       { key: 'ba', dur: 2.5, kind: 'ba', optional: true, scaleIn: 0.94, tIn: 'zoomThrough' },
-      { key: 'hero', dur: 2.0, want: ['result', 'after'], best: true, fx: [{ type: 'kenBurns', from: 1, to: 1.05 }], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'cut' },
+      { key: 'hero', dur: 2.0, want: ['result', 'after'], best: true, fx: [KB(1, 1.05), SHIMMER], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'cut' },
       { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
     ],
   },
   ba_reveal: {
-    moods: { luxury_lofi: 3, pop_glam: 2 }, angles: ['ba_shock', 'no_filter', 'confidence'], tsets: ['soft', 'glam'], style: 'beat',
+    moods: { luxury_lofi: 3, pop_glam: 2 }, angles: ['ba_shock', 'no_filter', 'confidence', 'reaction'], tsets: ['soft', 'glam'], tpacks: ['classic', 'marker', 'soft'], style: 'beat',
     slots: [
-      { key: 'hook', dur: 1.5, want: ['before'], fx: [{ type: 'kenBurns', from: 1, to: 1.06 }], label: 'before', text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'hook', dur: 1.5, want: ['before'], fx: [KB(1, 1.06)], label: 'before', text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'mont', dur: 2.5, kind: 'montage', want: ['process'], speed: [1.5, 1.5], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|crossfade' },
-      { key: 'reveal', dur: 3.0, want: ['after', 'result'], scaleIn: 0.92, label: 'after', text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
+      { key: 'reveal', dur: 3.0, want: ['after', 'result'], scaleIn: 0.92, label: 'after', fx: [SHIMMER], text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
       { key: 'ba', dur: 3.0, kind: 'ba', baMode: 'reveal', tIn: 'crossfade' },
-      { key: 'hero', dur: 3.0, want: ['result', 'after'], best: true, fx: [{ type: 'kenBurns', from: 1, to: 1.05 }], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'crossfade' },
+      { key: 'hero', dur: 3.0, want: ['result', 'after'], best: true, fx: [KB(1, 1.05)], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'crossfade' },
       { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
     ],
   },
   countdown: {
-    moods: { afro_house: 3, pop_glam: 2 }, angles: ['wake_up', 'confidence', 'stop_scroll'], tsets: ['snappy', 'glam'], style: 'beat', progressBar: true, fixedHook: true,
+    moods: { afro_house: 3, pop_glam: 2 }, angles: ['wake_up', 'confidence', 'stop_scroll', 'low_maint'], tsets: ['snappy', 'glam', 'kinetic'], tpacks: ['classic', 'kinetic'], style: 'beat', progressBar: true, fixedHook: true,
     slots: [
       { key: 'hook', dur: 2.0, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.12 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'reason3', dur: 3.0, want: ['process'], speed: [1.4, 1.4], big: '3', text: { src: 'reason3', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip' },
-      { key: 'reason2', dur: 3.0, want: ['detail', 'result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.3 }], big: '2', text: { src: 'reason2', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip' },
-      { key: 'reason1', dur: 3.5, want: ['result', 'after'], best: true, fx: [{ type: 'kenBurns', from: 1, to: 1.05 }], big: '1', text: { src: 'reason1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'flash' },
+      { key: 'reason2', dur: 3.0, want: ['detail', 'result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.3 }], big: '2', text: { src: 'reason2', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|push' },
+      { key: 'reason1', dur: 3.5, want: ['result', 'after'], best: true, fx: [KB(1, 1.05), SHIMMER], big: '1', text: { src: 'reason1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'flash' },
       { key: 'ba', dur: 2.5, kind: 'ba', optional: true, orHero: true, tIn: 'zoomThrough' },
       { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
     ],
   },
   calm_process: {
-    moods: { luxury_lofi: 1 }, angles: ['calm', 'craft', 'gift'], tsets: ['soft'], style: 'calm',
+    moods: { luxury_lofi: 1 }, angles: ['calm', 'craft', 'gift', 'asmr', 'me_time'], tsets: ['soft', 'cine'], tpacks: ['calm', 'soft'], style: 'calm',
     slots: [
       { key: 'hook', dur: 2.0, want: ['process'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.12 }], text: { src: 'hook', zone: 'top', anim: 'typewriter' }, tIn: 'cut' },
       { key: 'p1', dur: 2.5, want: ['process'], speed: [1.0, 1.0], text: { src: 'p1', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
       { key: 'p2', dur: 2.0, want: ['process'], speed: [1.0, 1.0], tIn: 'crossfade' },
       { key: 'detail', dur: 1.5, want: ['detail', 'process'], fx: [{ type: 'punchIn', mode: 'hold', peak: 1.3 }], text: { src: 'detail', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
-      { key: 'r1', dur: 3.0, want: ['result', 'after'], fx: [{ type: 'kenBurns', from: 1, to: 1.05 }], text: { src: 'r1', zone: 'top', anim: 'fade' }, tIn: 'dipToCream' },
-      { key: 'hero', dur: 2.5, want: ['result', 'after'], best: true, fx: [{ type: 'kenBurns', from: 1.05, to: 1.0 }], text: { src: 'hero', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
+      { key: 'r1', dur: 3.0, want: ['result', 'after'], fx: [KB(1, 1.05)], text: { src: 'r1', zone: 'top', anim: 'fade' }, tIn: 'dipToCream' },
+      { key: 'hero', dur: 2.5, want: ['result', 'after'], best: true, fx: [KB(1.05, 1.0), SHIMMER], text: { src: 'hero', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
+      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
+    ],
+  },
+  // two real results, numbered 1 / 2, viewers vote in the comments
+  this_or_that: {
+    moods: { pop_glam: 2, afro_house: 2, luxury_lofi: 1 }, angles: ['this_or_that'], tsets: ['snappy', 'kinetic'], tpacks: ['classic', 'kinetic', 'marker'], style: 'beat',
+    slots: [
+      { key: 'hook', dur: 2.4, kind: 'pair', badges: true, fx: [KB(1, 1.04)], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'opt1', dur: 2.2, bind: 0, badge: '1', fx: [{ type: 'punchIn', mode: 'accent', peak: 1.2 }, SHIMMER], tIn: 'whip' },
+      { key: 'opt2', dur: 2.2, bind: 1, badge: '2', fx: [{ type: 'punchIn', mode: 'accent', peak: 1.2 }, SHIMMER], tIn: 'whip|push' },
+      { key: 'p1', dur: 2.0, want: ['process'], optional: true, speed: [1.4, 1.4], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'push|flash' },
+      { key: 'vote', dur: 3.4, kind: 'pair', badges: true, fx: [KB(1, 1.04)], commentFixed: TOT_CTA, tIn: 'flash' },
+      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+    ],
+  },
+  // myth card flips away to the footage, the truth card flips in over the result
+  myth_truth: {
+    moods: { pop_glam: 2, luxury_lofi: 2 }, angles: ['myth', 'did_you_know'], tsets: ['soft', 'glam', 'kinetic'], tpacks: ['classic', 'marker', 'soft'], style: 'beat', progressDots: true,
+    slots: [
+      { key: 'hook', dur: 2.0, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.1 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'myth', dur: 3.0, want: ['process'], speed: [1.2, 1.2], card: 'myth', text: { src: 'myth', zone: 'mid', anim: 'flip', lock: true }, tIn: 'push|whip' },
+      { key: 'truth', dur: 3.0, want: ['result', 'after'], best: true, fx: [KB(1, 1.05), SHIMMER], card: 'truth', text: { src: 'truth', zone: 'bottom', anim: 'flip', lock: true }, tIn: 'flash' },
+      { key: 'p1', dur: 2.0, want: ['process', 'detail'], optional: true, speed: [1.4, 1.4], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|push' },
+      { key: 'hero', dur: 2.6, want: ['result', 'after'], fx: [KB(1, 1.05)], comment: { zone: 'top' }, tIn: 'crossfade|flash' },
+      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+    ],
+  },
+  // fast cuts on every music beat, one word per beat, soft flashes and pulses
+  beat_sync: {
+    moods: { pop_glam: 3, afro_house: 3 }, angles: ['stop_scroll', 'event', 'seasonal', 'confidence', 'need_this'], tsets: ['snappy', 'kinetic'], tpacks: ['classic', 'kinetic'], style: 'beat',
+    slots: [
+      { key: 'hook', dur: 1.6, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.1 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'rapid', dur: 4.0, kind: 'rapid', want: ['process', 'detail'], words: true, text: { src: 'words', zone: 'bottom', anim: 'pop', lock: true }, tIn: 'flash' },
+      { key: 'r1', dur: 2.5, want: ['result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.25 }, { type: 'shake' }, SHIMMER], text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
+      { key: 'rapid2', dur: 3.0, kind: 'rapid', want: ['result', 'after', 'detail'], optional: true, tIn: 'whip|push' },
+      { key: 'hero', dur: 2.2, want: ['result', 'after'], best: true, fx: [KB(1, 1.05)], comment: { zone: 'top' }, tIn: 'flash' },
+      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+    ],
+  },
+  // the process fast-forwarded, then the result lands in slow motion
+  speed_ramp: {
+    moods: { pop_glam: 2, afro_house: 2 }, angles: ['low_maint', 'craft', 'asmr', 'morning_chaos', 'stop_scroll'], tsets: ['snappy', 'glam', 'kinetic'], tpacks: ['classic', 'kinetic', 'marker'], style: 'beat', progressDots: true,
+    slots: [
+      { key: 'hook', dur: 1.8, want: ['process'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.1 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'ramp', dur: 4.2, kind: 'montage', want: ['process'], speed: [2.4, 1.6], ff: true, text: { src: 'speed', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|push' },
+      { key: 'slow', dur: 3.2, want: ['result', 'after'], speed: [1.0, 0.75], fx: [KB(1, 1.05), SHIMMER], text: { src: 'slow', zone: 'top', anim: 'fade' }, tIn: 'flash' },
+      { key: 'ba', dur: 2.5, kind: 'ba', optional: true, orHero: true, tIn: 'zoomThrough' },
+      { key: 'hero', dur: 2.0, want: ['result', 'after'], best: true, optional: true, fx: [KB(1, 1.05)], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'crossfade' },
+      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
+    ],
+  },
+  // letterbox bars, slow push-ins, serif titles on the bars, soft transitions
+  cinematic: {
+    moods: { luxury_lofi: 1 }, angles: ['me_time', 'confidence', 'gift', 'calm', 'seasonal', 'event'], tsets: ['cine'], tpacks: ['cine'], style: 'cine', letterbox: true,
+    slots: [
+      { key: 'hook', dur: 2.6, want: ['result', 'after'], hookable: true, fx: [KB(1, 1.05)], text: { src: 'hook', zone: 'top', anim: 'blurIn' }, tIn: 'cut' },
+      { key: 'p1', dur: 3.0, want: ['process'], speed: [0.85, 0.85], fx: [KB(1, 1.05)], text: { src: 'cine1', zone: 'bottom', anim: 'blurIn' }, tIn: 'crossfade|iris' },
+      { key: 'detail', dur: 2.2, want: ['detail', 'process'], speed: [0.8, 0.8], fx: [KB(1, 1.05)], tIn: 'iris|crossfade' },
+      { key: 'r1', dur: 3.0, want: ['result', 'after'], fx: [KB(1, 1.05), SHIMMER], text: { src: 'cine2', zone: 'top', anim: 'blurIn' }, tIn: 'dipToCream|iris' },
+      { key: 'hero', dur: 3.0, want: ['result', 'after'], best: true, fx: [KB(1.05, 1.0)], text: { src: 'hero', zone: 'bottom', anim: 'blurIn' }, tIn: 'crossfade' },
       { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
     ],
   },
 };
 function copySlotsFor(recipeId) {
   const out = [];
+  const add = (k) => {
+    if (out.some((o) => o.key === k)) return;
+    const [purpose, maxWords, bank, bankOnly] = SLOT_PURPOSE[k];
+    out.push({ key: k, purpose, maxWords, bank, ...(bankOnly ? { bankOnly: true } : {}) });
+  };
   for (const sl of RECIPES[recipeId].slots) {
+    if (sl.comment) add('comment');
     if (!sl.text || sl.text.src === 'hook') continue;
-    const k = sl.text.src; if (out.some((o) => o.key === k)) continue;
-    const [purpose, maxWords, bank] = SLOT_PURPOSE[k];
-    out.push({ key: k, purpose, maxWords, bank });
+    add(sl.text.src);
   }
   return out;
 }
@@ -104,6 +194,19 @@ const Layout = {
     if (mode === 'reveal') return aA < 1 ? 'ba_wipe' : def; // portrait pairs wipe; landscape pairs stack (fills 9:16 better)
     return rng() < 0.5 ? 'ba_wipe' : def;
   },
+  // two results for "this or that": stacked or side by side (whichever shows them bigger), inside y 470..1530
+  pairLayout(i1, i2) {
+    const a1 = i1.w / i1.h, a2 = i2.w / i2.h, X0 = 60, W = 960, Y0 = 470, H = 1060, G = 20;
+    const ws = Math.min(W, (H - G) / (1 / a1 + 1 / a2)), areaS = ws * ws * (1 / a1 + 1 / a2);
+    const hs = Math.min(H, (W - G) / (a1 + a2)), areaD = hs * hs * (a1 + a2);
+    if (areaS >= areaD) {
+      const h1 = ws / a1, h2 = ws / a2, y0 = Y0 + (H - (h1 + h2 + G)) / 2;
+      return { kind: 'stack', rects: [{ x: r2(540 - ws / 2), y: r2(y0), w: r2(ws), h: r2(h1) }, { x: r2(540 - ws / 2), y: r2(y0 + h1 + G), w: r2(ws), h: r2(h2) }] };
+    }
+    const w1 = hs * a1, w2 = hs * a2, x0 = X0 + (W - (w1 + w2 + G)) / 2, cy = Y0 + H / 2;
+    // RTL: option 1 on the right
+    return { kind: 'side', rects: [{ x: r2(x0 + w2 + G), y: r2(cy - hs / 2), w: r2(w1), h: r2(hs) }, { x: r2(x0), y: r2(cy - hs / 2), w: r2(w2), h: r2(hs) }] };
+  },
   zMax(srcWpx, dwOut) { return Math.min(1.5, 1.25 * srcWpx / Math.max(1, dwOut)); },
   textZones(rect) {
     const top = rect && rect.y - 220 >= 190 ? { y: (220 + rect.y) / 2, scrim: null } : { y: 340, scrim: 'top' };
@@ -124,6 +227,17 @@ const TEXT_STYLES = {
   handle: { font: (s) => `700 ${s}px Heebo`, size: 44, lh: 1.1, pill: null, ltr: true },
   wordmark: { font: (s) => `700 ${s}px Heebo`, size: 38, lh: 1.1, pill: null, ltr: true, spacing: 12 },
   num: { font: (s) => `900 ${s}px Heebo`, size: 58, lh: 1.0, pill: { fill: COLORS.gold, r: 50, px: 0, py: 0, fixedW: 100, fixedH: 100 }, ltr: true },
+  badge: { font: (s) => `900 ${s}px Heebo`, size: 70, lh: 1.0, pill: { fill: COLORS.gold, r: 64, px: 0, py: 0, fixedW: 128, fixedH: 128 }, ltr: true },
+  badgeBig: { font: (s) => `900 ${s}px Heebo`, size: 100, lh: 1.0, pill: { fill: COLORS.gold, r: 90, px: 0, py: 0, fixedW: 180, fixedH: 180 }, ltr: true },
+  comment: { font: (s) => `900 ${s}px Heebo`, size: 52, lh: 1.12, pill: { fill: 'rgba(251,242,237,.96)', r: 44, px: 36, py: 20 } },
+  word: { font: (s) => `900 ${s}px Heebo`, size: 124, lh: 1.05, pill: null },
+  card: { font: (s) => `900 ${s}px Heebo`, size: 66, lh: 1.14, pill: { fill: 'rgba(251,242,237,.97)', r: 40, px: 56, py: 52 } },
+  tagMyth: { font: (s) => `700 ${s}px Heebo`, size: 42, lh: 1.1, pill: { fill: COLORS.rose, r: 30, px: 30, py: 10 } },
+  tagTruth: { font: (s) => `700 ${s}px Heebo`, size: 42, lh: 1.1, pill: { fill: COLORS.gold, r: 30, px: 30, py: 10 } },
+  kicker: { font: (s) => `700 ${s}px Heebo`, size: 38, lh: 1.1, pill: { fill: COLORS.rose, r: 28, px: 28, py: 10 } },
+  kickerLtr: { font: (s) => `700 ${s}px Heebo`, size: 32, lh: 1.1, pill: { fill: 'rgba(24,18,16,.72)', r: 26, px: 28, py: 12 }, ltr: true, spacing: 8 },
+  cine: { font: (s) => `900 ${s}px "Frank Ruhl Libre"`, size: 62, lh: 1.18, pill: null },
+  cineHook: { font: (s) => `900 ${s}px "Frank Ruhl Libre"`, size: 78, lh: 1.16, pill: null },
 };
 let measureCtx = null;
 function mctx() { if (!measureCtx) { const c = document.createElement('canvas'); c.width = c.height = 4; measureCtx = c.getContext('2d'); } return measureCtx; }
@@ -208,6 +322,37 @@ const Storyboard = {
     runs.sort((x, y) => ov(y) - ov(x) || (y.b - y.a) - (x.b - x.a));
     return runs[0];
   },
+  // two real results from two different files (best-scored first)
+  pickPair(A) {
+    const items = Object.fromEntries(A.items.map((i) => [i.id, i]));
+    const best = {};
+    for (const s of this.usableSegs(A)) {
+      if (s.twin || !['result', 'after'].includes(s.cat)) continue;
+      if (!best[s.itemId] || s.score > best[s.itemId].score) best[s.itemId] = s;
+    }
+    const c = Object.values(best).sort((a, b) => b.score - a.score);
+    if (c.length < 2) return null;
+    void items;
+    return [c[0], c[1]];
+  },
+  // segments for a beat-cut montage, interleaved so neighbouring cuts come from different files
+  rapidPool(A, cats) {
+    const items = Object.fromEntries(A.items.map((i) => [i.id, i]));
+    const segs = this.usableSegs(A).filter((s) => cats.includes(s.cat) && !s.twin).sort((a, b) => b.score - a.score);
+    const by = {};
+    for (const s of segs) (by[s.itemId] = by[s.itemId] || []).push(s);
+    const keys = Object.keys(by).sort((a, b) => (items[b].kind === 'video') - (items[a].kind === 'video') || by[b][0].score - by[a][0].score);
+    const out = [];
+    for (let k = 0; out.length < 12; k++) { let any = false; for (const id of keys) if (by[id][k]) { out.push(by[id][k]); any = true; } if (!any) break; }
+    return out;
+  },
+  // the sharpest open-eye moment of a clip (for frozen frames)
+  bestFrameT(A, s) {
+    const run = this.runFor(A, s, true), smp = A.perItem[s.itemId].samples;
+    let best = null, bv = -1e9;
+    for (const q of smp) { if (q.t < run.a - 1e-6 || q.t > run.b + 1e-6) continue; const v = this.sampleQ(q) + (q.c3 >= TUNING.eyeCatchMin ? 0.2 : 0); if (v > bv) { bv = v; best = q.t; } }
+    return best != null ? best : (smp[s.mid ?? s.smp[0]] || { t: s.start }).t;
+  },
   framing(sl) { return (sl.fx || []).some((f) => f.type === 'punchIn') ? 'punch' : (sl.speed && (sl.speed[0] !== 1 || sl.speed[1] !== 1)) ? 'speed' + sl.speed.join('-') : 'full'; },
 
   build(A, recipeId, P) {
@@ -258,9 +403,24 @@ const Storyboard = {
       return null;
     };
     const BORROW = ['result', 'after', 'detail', 'process'];
+    let pairSegs;
     for (const sl of R.slots) {
       const t0 = tN;
       if (sl.kind === 'endcard') { plan.push({ sl, kind: 'endcard', t0, dur: sl.dur }); tN += sl.dur; continue; }
+      if (sl.kind === 'pair' || sl.bind != null) {
+        if (pairSegs === undefined) pairSegs = this.pickPair(A);
+        if (!pairSegs) continue;
+        if (sl.kind === 'pair') { plan.push({ sl, kind: 'pair', t0, dur: sl.dur, segs: pairSegs }); tN += sl.dur; prevItem = pairSegs[1].itemId; continue; }
+        const s = pairSegs[sl.bind];
+        markUse(s, t0, this.framing(sl) + sl.bind);
+        plan.push({ sl, kind: isVid(s) ? 'clip' : 'still', t0, dur: sl.dur, segs: [s] }); tN += sl.dur; prevItem = s.itemId; continue;
+      }
+      if (sl.kind === 'rapid') {
+        let pool = this.rapidPool(A, sl.want);
+        if (pool.length < 3) pool = this.rapidPool(A, BORROW);
+        if (pool.length < 2) continue;
+        plan.push({ sl, kind: 'rapid', t0, dur: sl.dur, segs: pool }); tN += sl.dur; prevItem = pool[pool.length - 1].itemId; continue;
+      }
       if (sl.kind === 'ba') {
         const bef = usable.filter((s) => s.cat === 'before').sort((a, b) => (isVid(a) - isVid(b)) || b.score - a.score)[0];
         const aft = usable.filter((s) => s.cat === 'after').sort((a, b) => (isVid(a) - isVid(b)) || b.score - a.score)[0]
@@ -309,6 +469,9 @@ const Storyboard = {
         p.runs = p.segs.map((s) => this.runFor(A, s, false));
         const sp = p.sl.speed || [1, 1]; const avg = (sp[0] + sp[1]) / 2;
         p.cap = Math.min(...p.runs.map((r) => r.b - r.a)) * p.segs.length / (avg * Math.min(1, 0.75 / Math.min(sp[0], sp[1])));
+      } else if (p.kind === 'rapid') {
+        p.runs = p.segs.map((s) => (isVid(s) ? this.runFor(A, s, ['result', 'after'].includes(s.cat)) : null));
+        p.cap = Infinity;
       } else p.cap = Infinity;
     }
     // ---- 3. target T ----
@@ -345,7 +508,7 @@ const Storyboard = {
     const total = () => layout[layout.length - 1].t1;
     const goal = Math.max(15, T);
     // extend hero/result slots (then any) toward the goal
-    const prio = ['hero', 'r1', 'reveal', 'reason1', 'ba', 'reason2', 'p1', 'mont', 'p2', 'reason3', 'detail'];
+    const prio = ['hero', 'r1', 'reveal', 'reason1', 'truth', 'slow', 'vote', 'ba', 'reason2', 'p1', 'mont', 'ramp', 'rapid', 'myth', 'opt1', 'opt2', 'p2', 'reason3', 'detail', 'rapid2'];
     for (let guard = 0; guard < 40 && total() < goal - 0.05; guard++) {
       let grown = false;
       for (const key of prio) {
@@ -393,7 +556,48 @@ const Storyboard = {
         });
         beat.labels = { before: { x: L.before.x + 24, y: Math.max(230, L.before.y + 24) }, after: { x: L.after.x + 24, y: Math.max(230, L.after.y + 24) } };
         if (p.kind === 'ba_wipe') beat.wipe = { f0: f0, f1: f0 + Math.round(1.6 * FPS) };
+        // the same gentle push-in on both photos, so a split screen does not read as a frozen video
+        else beat.fx.push({ type: 'kenBurns', from: 1, to: 1.04, f0, f1 });
         if (p.sl.scaleIn) beat.fx.push({ type: 'scaleIn', target: 'after', from: p.sl.scaleIn, f0, f1: f0 + 8 });
+      } else if (p.kind === 'pair') {
+        beat.kind = 'pair'; beat.layout = 'ba';
+        const L = Layout.pairLayout(items[p.segs[0].itemId], items[p.segs[1].itemId]);
+        beat.pair = L.kind;
+        beat.sources = p.segs.map((s, k) => {
+          const it = items[s.itemId], r = L.rects[k];
+          const tt = isVid(s) ? this.bestFrameT(A, s) : 0;
+          return { itemId: s.itemId, segId: s.id, srcStart: tt, srcEnd: tt, speed: { from: 0, to: 0 }, rect: r, mode: 'card', role: 'opt' + (k + 1), zMax: r3(Layout.zMax(it.w, r.w * scaleOut)), freeze: isVid(s), focus: s.focus || null };
+        });
+        for (const fx of p.sl.fx || []) if (fx.type === 'kenBurns') beat.fx.push({ type: 'kenBurns', from: fx.from, to: fx.to, f0, f1 });
+        beat.fx.push({ type: 'scaleIn', target: 'opt2', from: 0.9, f0: f0 + 3, f1: f0 + 11 });
+      } else if (p.kind === 'rapid') {
+        // one cut per music beat (at least 9 frames each)
+        const cuts = [f0];
+        for (const bt of grid.beats) { const fr = Math.round(bt * FPS); if (fr - cuts[cuts.length - 1] >= 9 && f1 - fr >= 9) cuts.push(fr); }
+        const occ = {};
+        for (let k = 0; k < cuts.length; k++) {
+          const ri = k % p.segs.length, s = p.segs[ri], it = items[s.itemId];
+          const lay = Layout.layoutFor(it.w, it.h);
+          const sf0 = cuts[k], sf1 = k + 1 < cuts.length ? cuts[k + 1] : f1, Dk = (sf1 - sf0) / FPS;
+          const ref = { itemId: s.itemId, segId: s.id, srcStart: 0, srcEnd: 0, speed: { from: 1, to: 1 }, rect: lay.rect, mode: lay.mode, crop: lay.crop,
+            zMax: r3(Layout.zMax(lay.mode === 'full' ? it.w * lay.crop.w : it.w, lay.rect.w * scaleOut)), focus: s.focus || null, f0: sf0, f1: sf1 };
+          if (isVid(s)) {
+            const run = p.runs[ri], runLen = run.b - run.a;
+            const sp = Dk > runLen ? Math.max(0.75, runLen / Dk) : 1;
+            const len = Math.min(runLen, Dk * sp);
+            const j = occ[s.id] = (occ[s.id] ?? -1) + 1;
+            // a later visit of the same clip shows a different moment of it
+            const pos = [0.5, 0.1, 0.9, 0.3, 0.7][j % 5];
+            ref.srcStart = r3(run.a + Math.max(0, runLen - len) * pos); ref.srcEnd = r3(Math.min(run.b, ref.srcStart + len));
+            ref.speed = { from: r3(sp), to: r3(sp) };
+            if (Dk * sp > runLen + 1e-3) { const hold = Math.round((Dk * sp - runLen) / sp * FPS); if (hold) ref.hold = hold; }
+          }
+          beat.sources.push(ref);
+        }
+        beat.layout = beat.sources[0].mode;
+        beat.cuts = cuts;
+        beat.fx.push({ type: 'pulse', frames: cuts });
+        beat.flashes = cuts.filter((_, k) => k % 2 === 1);
       } else {
         const srcs = p.kind === 'montage' ? p.segs : [p.segs[0]];
         const nSub = srcs.length;
@@ -460,28 +664,40 @@ const Storyboard = {
           }
         }
         // a photo on screen for seconds with no motion reads as a frozen video: give it a gentle Ken Burns (≤4 %)
-        if (p.kind === 'still' && !beat.fx.some((x) => x.type === 'kenBurns' || x.type === 'punchIn')) beat.fx.push({ type: 'kenBurns', from: 1, to: 1.04, f0, f1 });
+        if (p.kind === 'still' && !beat.fx.some((x) => x.type === 'kenBurns' || (x.type === 'punchIn' && x.mode !== 'accent'))) beat.fx.push({ type: 'kenBurns', from: 1, to: 1.04, f0, f1 });
         if (p.sl.scaleIn) beat.fx.push({ type: 'scaleIn', target: 'main', from: p.sl.scaleIn, f0, f1: f0 + 8 });
         if (p.sl.big) beat.fx.push({ type: 'shake', frames: [f0 + 2], dir: r3(rng() * Math.PI * 2) });
         if (p.sl.label) beat.labels = { [p.sl.label]: { x: beat.sources[0].rect.x + 24, y: Math.max(230, beat.sources[0].rect.y + 24) } };
+        if (p.sl.ff) beat.fx.push({ type: 'ff' });
       }
+      // light sweep along the gold frame (the hook gets one already under way on frame 0: the cover)
+      if (p.kind !== 'endcard' && (i === 0 || (p.sl.fx || []).some((x) => x.type === 'shimmer'))) beat.fx.push({ type: 'shimmer', f0: i === 0 ? f0 - 9 : f0 + 4, dur: 28 });
       beat.texts = [];
       beat._sl = p.sl;
       beats.push(beat);
     }
     // ---- 6. texts ----
-    const style = R.style === 'calm' ? 'calm' : 'beat';
+    const style = R.style === 'calm' ? 'calm' : R.style === 'cine' ? 'cine' : 'beat';
+    const hookStyle = style === 'calm' ? 'calmHook' : style === 'cine' ? 'cineHook' : 'hook';
+    const tpack = TPACKS[P.tpack] || {};
     const copy = P.copy;
     const minOn = (str) => Math.max(1.0, 0.35 + 0.06 * str.length);
+    const beatFrames = (b) => grid.beats.map((x) => Math.round(x * FPS)).filter((x) => x >= b.f0 && x < b.f1);
+    const clampY = (y, h) => clamp(y, SAFE.y0 + h / 2, SAFE.y1 - h / 2);
     for (let i = 0; i < beats.length; i++) {
       const b = beats[i], sl = b._sl;
       const mainRect = b.layout === 'ba' ? null : (b.sources[0] && b.sources[0].mode === 'card' ? b.sources[0].rect : b.sources[0] ? { x: 0, y: 0, w: 1080, h: 1920 } : null);
       const zones = Layout.textZones(mainRect && b.sources[0].mode === 'card' ? mainRect : null);
+      if (b.kind === 'pair') {
+        const top = Math.min(...b.sources.map((x) => x.rect.y)), bot = Math.max(...b.sources.map((x) => x.rect.y + x.rect.h));
+        if (top - 220 >= 190) zones.top = { y: (220 + top) / 2, scrim: null };
+        if (1540 - bot >= 150) zones.bottom = { y: (bot + 1540) / 2, scrim: null };
+      }
       if (b.labels) {
         for (const role of Object.keys(b.labels)) {
           const str = role === 'before' ? copy.labels.before : copy.labels.after;
           const L = TextLayout.layout(str, 'label', 400);
-          b.texts.push({ role: 'label', which: role, text: str, zone: 'abs', x: r2(b.labels[role].x + L.w / 2), y: r2(b.labels[role].y + L.h / 2), maxW: 400, style: 'label', anim: 'fade', f0: b.f0 + (role === 'after' && b.kind !== 'clip' && b.kind !== 'still' ? 0 : 0), f1: b.f1, lay: L });
+          b.texts.push({ role: 'label', which: role, text: str, zone: 'abs', x: r2(b.labels[role].x + L.w / 2), y: r2(b.labels[role].y + L.h / 2), maxW: 400, style: 'label', anim: 'fade', f0: b.f0, f1: b.f1, lay: L });
         }
       }
       if (b.kind === 'endcard') {
@@ -499,23 +715,55 @@ const Storyboard = {
         b.texts.push({ role: 'chip', text: 'HANI LASHES', zone: 'abs', x: 540, y: wy, maxW: 700, style: 'wordmark', anim: 'none', f0: b.f0 + 18, f1: b.f1, lay: LW });
         continue;
       }
+      // app-made number badges (this-or-that): on the frame corner, right side first (RTL)
+      if (sl.badges || sl.badge) {
+        const list = sl.badges ? b.sources.map((x, k) => [String(k + 1), x.rect, 'badge']) : [[sl.badge, b.sources[0].rect, 'badgeBig']];
+        for (const [txt, r, st] of list) {
+          const L = TextLayout.layout(txt, st, 200), R0 = L.w / 2;
+          const x = clamp(r.x + r.w - R0 * 0.55, 60 + R0, 1020 - R0), y = Math.max(200 + R0, r.y + R0 * 0.55);
+          b.texts.push({ role: 'badge', text: txt, zone: 'abs', x: r2(x), y: r2(y), maxW: 200, style: st, anim: 'pop', f0: i === 0 ? 0 : b.f0 + 2, f1: b.f1, lay: L, app: true, pulse: beatFrames(b) });
+        }
+      }
       if (sl.big) {
         const L = TextLayout.layout(sl.big, 'big', 600);
         b.texts.push({ role: 'big', text: sl.big, zone: 'mid', x: 540, y: 880, maxW: 600, style: 'big', anim: 'pop', f0: b.f0, f1: Math.min(b.f1, b.f0 + Math.round(0.6 * FPS)), lay: L, app: true });
+      }
+      // comment-bait pill (bank) or the fixed this-or-that prompt
+      if (sl.comment || sl.commentFixed) {
+        const str = sl.commentFixed || copy.beats.comment;
+        if (str) {
+          const L = TextLayout.layout(str, 'comment', SAFE.maxW - 40);
+          const z = zones[(sl.comment && sl.comment.zone) || 'top'];
+          b.texts.push({ role: 'comment', text: Copy.norm(str), lines: L.lines, zone: 'abs', x: SAFE.cx, y: r2(clampY(z.y, L.h)), maxW: SAFE.maxW - 40, style: 'comment', anim: 'pop', f0: b.f0 + 4, f1: b.f1 - 2, lay: L, scrim: z.scrim, pulse: beatFrames(b), app: !!sl.commentFixed });
+        }
+      }
+      // one word per music cut
+      if (sl.words && b.cuts && copy.beats.words) {
+        const words = Copy.words(copy.beats.words);
+        const m = b.cuts.length, n = words.length;
+        const z = zones.bottom;
+        for (let k = 0; k < n; k++) {
+          const c0 = Math.floor(k * m / n), c1 = Math.floor((k + 1) * m / n);
+          const wf0 = b.cuts[c0] + 1, wf1 = (c1 < m ? b.cuts[c1] : b.f1) - 1;
+          if (wf1 - wf0 < 8) continue;
+          const L = TextLayout.layout(words[k], 'word', SAFE.maxW);
+          b.texts.push({ role: 'word', text: words[k], lines: L.lines, zone: 'bottom', x: SAFE.cx, y: r2(clampY(z.y, L.h)), maxW: SAFE.maxW, style: 'word', anim: 'pop', f0: wf0, f1: wf1, lay: L, scrim: z.scrim });
+        }
+        continue;
       }
       if (!sl.text) continue;
       const isHook = sl.text.src === 'hook';
       const str = isHook ? copy.hook : copy.beats[sl.text.src];
       if (!str || (Array.isArray(str) && !str.length)) continue;
-      const stId = isHook ? (style === 'calm' ? 'calmHook' : 'hook') : style;
-      const L = TextLayout.layout(str, stId, SAFE.maxW);
+      const stId = sl.card ? 'card' : isHook ? hookStyle : style;
+      const L = TextLayout.layout(str, stId, sl.card ? 760 : SAFE.maxW);
       const plain = Array.isArray(str) ? str.join(' ') : str;
       let zoneName = sl.text.zone;
       // focus rule on result/after beats
       const src0 = b.sources[0];
-      const isRes = b.layout !== 'ba' && src0 && ['result', 'after'].includes((A.segments.find((s) => s.id === src0.segId) || {}).cat);
-      const blockRect = (zn) => { const z = zones[zn]; let y = clamp(z.y, SAFE.y0 + L.h / 2, SAFE.y1 - L.h / 2); return { x: SAFE.cx - L.w / 2, y: y - L.h / 2, w: L.w, h: L.h, cy: y, scrim: z.scrim }; };
-      if (isRes && src0.focus) {
+      const isRes = b.layout !== 'ba' && src0 && ['result', 'after'].includes((A.segments.find((x) => x.id === src0.segId) || {}).cat);
+      const blockRect = (zn) => { const z = zones[zn]; let y = clampY(z.y, L.h); return { x: SAFE.cx - L.w / 2, y: y - L.h / 2, w: L.w, h: L.h, cy: y, scrim: z.scrim }; };
+      if (isRes && src0.focus && zoneName !== 'mid') {
         const fr = { x: src0.rect.x + src0.focus.x * src0.rect.w, y: src0.rect.y + src0.focus.y * src0.rect.h, w: src0.focus.w * src0.rect.w, h: src0.focus.h * src0.rect.h };
         if (src0.mode === 'full' && src0.crop) { fr.x = (src0.focus.x - src0.crop.x) / src0.crop.w * 1080; fr.y = (src0.focus.y - src0.crop.y) / src0.crop.h * 1920; fr.w = src0.focus.w / src0.crop.w * 1080; fr.h = src0.focus.h / src0.crop.h * 1920; }
         const ovl = (r) => { const ix = Math.max(0, Math.min(r.x + r.w, fr.x + fr.w) - Math.max(r.x, fr.x)); const iy = Math.max(0, Math.min(r.y + r.h, fr.y + fr.h) - Math.max(r.y, fr.y)); return ix * iy / Math.max(1, fr.w * fr.h); };
@@ -526,14 +774,41 @@ const Storyboard = {
       const br = blockRect(zoneName);
       let tf0 = isHook ? 0 : b.f0 + 2;
       let tf1 = isHook ? Math.max(b.f1 - 4, Math.round(1.8 * FPS)) : b.f1 - 4;
+      // the myth card flips away and leaves the footage for the rest of the beat
+      if (sl.card === 'myth') tf1 = b.f0 + Math.round(0.72 * (b.f1 - b.f0));
       const need = Math.round(minOn(plain) * FPS);
       if (tf1 - tf0 < need) {
         const nxt = beats[i + 1];
         if (nxt && nxt.kind !== 'endcard' && !(nxt._sl.text && nxt._sl.text.zone === zoneName)) tf1 = Math.min(nxt.f1 - 4, tf0 + need);
         if (tf1 - tf0 < need) { Log.warn('text_dropped_short', b.key); continue; }
       }
-      const tb = { role: isHook ? 'hook' : 'beat', text: plain, lines: L.lines, zone: zoneName, x: SAFE.cx, y: r2(br.cy), maxW: SAFE.maxW, style: stId, anim: sl.text.anim, f0: tf0, f1: tf1, lay: L, scrim: br.scrim };
+      const anim = sl.text.lock ? sl.text.anim : (tpack[sl.text.anim] || sl.text.anim);
+      const tb = { role: isHook ? 'hook' : 'beat', text: plain, lines: L.lines, zone: zoneName, x: SAFE.cx, y: r2(br.cy), maxW: sl.card ? 760 : SAFE.maxW, style: stId, anim, f0: tf0, f1: tf1, lay: L, scrim: br.scrim };
+      if (sl.card) tb.flipOut = true;
+      if (isHook) tb.cover = true;
       b.texts.push(tb);
+      if (sl.card) {
+        const tags = copy.cardTags || ['מיתוס', 'אמת'];
+        const tg = sl.card === 'myth' ? tags[0] : tags[1];
+        const LT = TextLayout.layout(tg, sl.card === 'myth' ? 'tagMyth' : 'tagTruth', 400);
+        b.texts.push({ role: 'tag', text: tg, zone: 'abs', x: r2(tb.x + L.w / 2 - LT.w / 2 - 36), y: r2(tb.y - L.h / 2), maxW: 400, style: sl.card === 'myth' ? 'tagMyth' : 'tagTruth', anim: 'flip', flipOut: true, f0: tf0 + 3, f1: tf1, lay: LT, app: true });
+      }
+      if (isHook) {
+        // cover kicker chip: on the top edge of the framed clip, else just above the hook
+        const kText = KICKER[recipeId] && !Copy.normHook(copy.hook).includes(KICKER[recipeId]) ? KICKER[recipeId] : 'HANI LASHES';
+        const kStyle = kText === 'HANI LASHES' ? 'kickerLtr' : 'kicker';
+        const LK = TextLayout.layout(kText, kStyle, 600);
+        // on the bottom edge of the framed clip when the hook is on top (and vice versa), clear of the hook block
+        const rs = b.kind === 'pair' ? b.sources.map((x) => x.rect) : (src0 && src0.mode === 'card' ? [src0.rect] : null);
+        let ky;
+        if (rs) {
+          const top = Math.min(...rs.map((r) => r.y)), bot = Math.max(...rs.map((r) => r.y + r.h));
+          ky = tb.y < (top + bot) / 2 ? bot : top;
+          if (Math.abs(ky - tb.y) < L.h / 2 + LK.h / 2 + 8) ky = tb.y < (top + bot) / 2 ? top + LK.h : bot - LK.h;
+        } else ky = tb.y < 960 ? tb.y + L.h / 2 + 22 + LK.h / 2 : tb.y - L.h / 2 - 22 - LK.h / 2;
+        ky = clamp(ky, 200, 1560);
+        b.texts.push({ role: 'kicker', text: kText, zone: 'abs', x: 540, y: r2(ky), maxW: 600, style: kStyle, anim: 'none', f0: 0, f1: tf1, lay: LK, app: true });
+      }
       if (sl.big && !isHook) {
         // countdown: a gold numbered circle stays beside the reason pill (RTL: to its right) for as long as the reason is on screen
         const LN = TextLayout.layout(sl.big, 'num', 100), D = LN.w, gap = 14;
@@ -546,11 +821,23 @@ const Storyboard = {
         b.texts.push({ role: 'num', text: sl.big, zone: 'abs', x: r2(nx), y: r2(ny), maxW: 100, style: 'num', anim: 'fade', f0: tf0, f1: tf1, lay: LN });
       }
     }
+    // cinematic letterbox: bars as tall as the framed clips allow (never over the footage)
+    let letterbox = null;
+    if (R.letterbox) {
+      const foot = beats.filter((b) => b.kind !== 'endcard');
+      if (foot.every((b) => b.sources.every((x) => x.mode === 'card'))) {
+        const top = Math.min(...foot.flatMap((b) => b.sources.map((x) => x.rect.y))) - 28;
+        const bot = Math.max(...foot.flatMap((b) => b.sources.map((x) => x.rect.y + x.rect.h))) + 28;
+        const T0 = clamp(top, 0, 430), B0 = clamp(bot, 1490, 1920);
+        if (T0 >= 150 && 1920 - B0 >= 150) letterbox = { top: r2(T0), bottom: r2(B0) };
+      }
+    }
+    const dots = R.progressDots ? beats.filter((b) => b.kind !== 'endcard').map((b) => b.f0) : null;
     for (const b of beats) delete b._sl;
     const frames = beats[beats.length - 1].f1;
     const sb = {
       version: 2, seed: P.seed, recipe: recipeId, mood: P.mood, tset: P.tset, angle: P.angle, fps: 30, W: P.W, H: P.H,
-      duration: r3(frames / FPS), frames, beats, grid, copy, target: T, progressBar: !!R.progressBar,
+      duration: r3(frames / FPS), frames, beats, grid, copy, target: T, progressBar: !!R.progressBar, tpack: P.tpack || null, letterbox, dots,
     };
     return sb;
   },

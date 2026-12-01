@@ -12,6 +12,11 @@ const Text = {
     if (st.pill) {
       pill = mk(); const px = pill.getContext('2d');
       px.fillStyle = st.pill.fill; roundRectPath(px, pill.width / 2 - L.w / 2, pill.height / 2 - L.h / 2, L.w, L.h, st.pill.r); px.fill();
+      if (block.style === 'comment') {
+        // speech-bubble tail (bottom right: the RTL reading start)
+        const bx = pill.width / 2 + L.w / 2, by = pill.height / 2 + L.h / 2;
+        px.beginPath(); px.moveTo(bx - 92, by - 2); px.lineTo(bx - 44, by - 2); px.lineTo(bx - 50, by + 26); px.closePath(); px.fill();
+      }
     }
     const c = mk();
     const x = c.getContext('2d');
@@ -21,7 +26,11 @@ const Text = {
     if ('letterSpacing' in x) x.letterSpacing = st.spacing ? st.spacing + 'px' : '0px';
     const n = L.lines.length;
     const lineInfo = [];
-    const fill = { calm: COLORS.ink, calmHook: COLORS.ink, handle: COLORS.rose, label: COLORS.ink, wordmark: COLORS.ink, big: COLORS.gold, num: COLORS.ink }[block.style] || COLORS.cream;
+    const fill = { calm: COLORS.ink, calmHook: COLORS.ink, handle: COLORS.rose, label: COLORS.ink, wordmark: COLORS.ink, big: COLORS.gold, num: COLORS.ink,
+      badge: COLORS.ink, badgeBig: COLORS.ink, comment: COLORS.ink, card: COLORS.ink, tagTruth: COLORS.ink }[block.style] || COLORS.cream;
+    const SHADOWED = ['hook', 'word', 'cine', 'cineHook'];
+    // cover hook: the last line sits on a highlighter band, so the blush accent word is used only on a separate first line
+    const accent = block.style === 'hook' && !(block.cover && n === 1);
     for (let i = 0; i < n; i++) {
       const raw = L.lines[i];
       const line = st.ltr ? raw : bidiFix(raw);
@@ -29,11 +38,11 @@ const Text = {
       const lw = x.measureText(line).width;
       lineInfo.push({ y: ly - cy, w: lw, raw });
       x.save();
-      if (block.style === 'hook') { x.shadowColor = 'rgba(24,18,16,.55)'; x.shadowBlur = 18; x.shadowOffsetY = 2; }
+      if (SHADOWED.includes(block.style)) { x.shadowColor = 'rgba(24,18,16,.55)'; x.shadowBlur = 18; x.shadowOffsetY = 2; }
       if (block.style === 'big') { x.lineWidth = 12; x.strokeStyle = COLORS.ink; x.lineJoin = 'round'; x.strokeText(line, cx, ly); }
       if (block.style === 'wordmark') x.globalAlpha = 0.8;
       const words = raw.split(' ');
-      if (block.style === 'hook' && i === 0 && words.length >= 2) {
+      if (accent && i === 0 && words.length >= 2) {
         // the last (logical) word of line 1 in blush; in RTL it is the left-most run
         const lastW = words[words.length - 1], preS = bidiFix(words.slice(0, -1).join(' '));
         x.textAlign = 'right'; x.fillStyle = COLORS.cream; x.fillText(preS, cx + lw / 2, ly);
@@ -41,28 +50,65 @@ const Text = {
       } else { x.fillStyle = fill; x.fillText(line, cx, ly); }
       x.restore();
     }
+    if (block.style === 'cine' || block.style === 'cineHook') {
+      // thin gold rules above and below the serif title
+      x.strokeStyle = COLORS.gold; x.lineWidth = 2; x.globalAlpha = 0.9;
+      for (const yy of [cy - L.h / 2 - 16, cy + L.h / 2 + 16]) { x.beginPath(); x.moveTo(cx - 60, yy); x.lineTo(cx + 60, yy); x.stroke(); }
+      x.globalAlpha = 1;
+    }
     pr = { canvas: c, pill, m, L, lines: lineInfo, font: st.font(L.size) };
     this.cache.set(block, pr);
     return pr;
+  },
+  blurOf(pr) {
+    if (pr.blurC) return pr.blurC;
+    const W = pr.canvas.width, H = pr.canvas.height;
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W / 9)); c.height = Math.max(1, Math.round(H / 9));
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    if (pr.pill) x.drawImage(pr.pill, 0, 0, c.width, c.height);
+    x.drawImage(pr.canvas, 0, 0, c.width, c.height);
+    pr.blurC = c;
+    return c;
+  },
+  // highlighter band behind the last line, growing right → left
+  drawMarker(ctx, pr, block, p) {
+    if (p <= 0) return;
+    const ln = pr.lines[pr.lines.length - 1], lh = pr.L.lineH;
+    const w = (ln.w + 24) * p, right = ln.w / 2 + 12;
+    ctx.save();
+    ctx.fillStyle = ['calm', 'calmHook'].includes(block.style) ? 'rgba(226,168,160,.78)' : 'rgba(190,110,112,.92)';
+    roundRectPath(ctx, right - w, ln.y - lh * 0.02, w, lh * 0.42, lh * 0.12); ctx.fill();
+    ctx.restore();
   },
   // draws block at frame f; returns bbox (1080 space) or null
   draw(ctx, block, f) {
     if (f < block.f0 || f >= block.f1) return null;
     const pr = this.prepare(block);
     const local = f - block.f0, remain = block.f1 - f;
-    let alpha = 1, scale = 1, dy = 0, clip = null;
+    let alpha = 1, scale = 1, sy = 1, dy = 0, clip = null, blurMix = 0, split = null, markP = 0, letters = null;
     const W = pr.canvas.width, H = pr.canvas.height;
     // the opening hook must be fully readable on frame 0 (thumbnail / scroll-stopper): no entrance animation
-    const a = block.role === 'hook' && block.f0 === 0 ? 'none' : block.anim;
+    const a = (block.role === 'hook' || block.role === 'kicker' || block.role === 'badge') && block.f0 === 0 ? 'none' : block.anim;
     if (a === 'pop') {
       const p = local / 8;
       if (p < 1) { scale = p < 0.62 ? lerp(0.6, 1.08, Ease.outCubic(p / 0.62)) : lerp(1.08, 1.0, (p - 0.62) / 0.38); alpha = clamp(p * 2.5, 0, 1); }
     } else if (a === 'fade') alpha = clamp(local / 8, 0, 1);
     else if (a === 'wipeRTL') clip = { type: 'wipe', p: Ease.outCubic(clamp(local / 10, 0, 1)) };
     else if (a === 'typewriter') { clip = { type: 'type', chars: Math.floor(local / FPS * 22) + 1 }; alpha = clamp(local / 6, 0, 1); }
+    else if (a === 'letters') letters = local / FPS * 30 + 1;
+    else if (a === 'blurIn') { const e = Ease.outCubic(clamp(local / 12, 0, 1)); blurMix = 1 - e; scale = lerp(1.06, 1, e); alpha = clamp(local / 4, 0, 1); }
+    else if (a === 'splitSlide') split = Ease.outCubic(clamp(local / 10, 0, 1));
+    else if (a === 'marker') { alpha = clamp(local / 6, 0, 1); markP = Ease.inOutCubic(clamp((local - 4) / 12, 0, 1)); }
+    else if (a === 'flip') sy = local < 8 ? Math.max(0.001, Ease.outBack(local / 8)) : 1;
+    if (block.flipOut && remain < 8) sy = Math.max(0.001, Ease.outCubic(remain / 8));
+    if (block.cover && ['hook', 'calmHook'].includes(block.style)) markP = 1;
+    if (block.pulse && block.pulse.length && local >= 8) {
+      let last = -1e9; for (const pf of block.pulse) if (pf <= f && pf > last) last = pf;
+      const k = f - last; if (k >= 0 && k < 8) scale *= 1 + 0.06 * Math.pow(1 - k / 8, 2);
+    }
     if (block.role === 'cta') { const p = clamp(local / 10, 0, 1); alpha = Ease.outCubic(p); dy = 30 * (1 - Ease.outCubic(p)); }
     if (block.role === 'handle' || block.role === 'chip') alpha = clamp(local / 10, 0, 1);
-    if (!['cta', 'handle', 'chip'].includes(block.role)) alpha *= clamp(remain / 4, 0, 1);
+    if (!['cta', 'handle', 'chip'].includes(block.role) && !block.flipOut) alpha *= clamp(remain / 4, 0, 1);
     if (alpha <= 0.001) return null;
     if (block.scrim) {
       ctx.save(); ctx.globalAlpha = alpha;
@@ -73,9 +119,12 @@ const Text = {
     ctx.save();
     ctx.globalAlpha *= alpha;
     ctx.translate(block.x, block.y + dy);
-    ctx.scale(scale, scale);
+    ctx.scale(scale, scale * sy);
     if (clip && clip.type === 'wipe') { ctx.beginPath(); const w = W * clip.p; ctx.rect(W / 2 - w, -H / 2, w, H); ctx.clip(); }
-    if (pr.pill) ctx.drawImage(pr.pill, -W / 2, -H / 2);
+    const base = ctx.globalAlpha;
+    if (pr.pill) { ctx.globalAlpha = base * (split != null ? split : 1 - blurMix); ctx.drawImage(pr.pill, -W / 2, -H / 2); ctx.globalAlpha = base; }
+    this.drawMarker(ctx, pr, block, markP);
+    const band = (ln, pad) => [ln.y - pr.L.lineH / 2 - pad, pr.L.lineH + 2 * pad];
     if (clip && clip.type === 'type') {
       // typewriter: reveal line by line from the right edge (RTL) by the measured prefix width
       ctx.beginPath();
@@ -88,8 +137,41 @@ const Text = {
         ctx.rect(ln.w / 2 + 8 - pw - 8, ln.y - pr.L.lineH / 2 - 6, pw + 8, pr.L.lineH + 12);
       }
       ctx.clip();
-    }
-    ctx.drawImage(pr.canvas, -W / 2, -H / 2);
+      ctx.drawImage(pr.canvas, -W / 2, -H / 2);
+    } else if (letters != null) {
+      // RTL letter-by-letter: settled letters solid, the newest one fading and rising into place
+      const x = mctx(); x.font = pr.font; x.direction = 'rtl';
+      if ('letterSpacing' in x) x.letterSpacing = '0px';
+      let left = letters;
+      for (const ln of pr.lines) {
+        const n = ln.raw.length, k = Math.min(n, left); left -= n + 1;
+        if (k <= 0) break;
+        const k0 = Math.floor(k), fr = k - k0;
+        const pw0 = k0 >= n ? ln.w + 16 : k0 > 0 ? x.measureText(bidiFix(ln.raw.slice(0, k0))).width : 0;
+        const [y0, hh] = band(ln, 16);
+        if (pw0 > 0) { ctx.save(); ctx.beginPath(); ctx.rect(ln.w / 2 - pw0, y0, pw0 + 16, hh); ctx.clip(); ctx.drawImage(pr.canvas, -W / 2, -H / 2); ctx.restore(); }
+        if (k0 < n && fr > 0) {
+          const pw1 = x.measureText(bidiFix(ln.raw.slice(0, k0 + 1))).width;
+          ctx.save(); ctx.beginPath(); ctx.rect(ln.w / 2 - pw1, y0, pw1 - pw0, hh); ctx.clip();
+          ctx.globalAlpha = base * fr; ctx.drawImage(pr.canvas, -W / 2, -H / 2 + 14 * (1 - fr)); ctx.restore();
+        }
+      }
+    } else if (split != null) {
+      // lines slide in from alternating sides
+      pr.lines.forEach((ln, i) => {
+        const [y0, hh] = band(ln, 14);
+        const sy0 = clamp(H / 2 + y0, 0, H - 1), sh = Math.min(hh, H - sy0);
+        const dx = (i % 2 === 0 ? 1 : -1) * 170 * (1 - split);
+        ctx.globalAlpha = base * split;
+        ctx.drawImage(pr.canvas, 0, sy0, W, sh, -W / 2 + dx, -H / 2 + sy0, W, sh);
+      });
+      ctx.globalAlpha = base;
+    } else if (blurMix > 0.001) {
+      const bc = this.blurOf(pr);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.globalAlpha = base * blurMix; ctx.drawImage(bc, -W / 2, -H / 2, W, H);
+      ctx.globalAlpha = base * (1 - blurMix); ctx.drawImage(pr.canvas, -W / 2, -H / 2);
+    } else ctx.drawImage(pr.canvas, -W / 2, -H / 2);
     ctx.restore();
     return [r2(block.x - pr.L.w / 2), r2(block.y + dy - pr.L.h / 2), pr.L.w, pr.L.h];
   },
@@ -160,7 +242,7 @@ const Guard = {
     if (!req.fixedHook && !Copy.validHook(pack.hook, f)) pack.hook = Copy.bankHook(req.angle, rng, req.recentHooks);
     for (const sl of req.slots) if (!pack.beats[sl.key] || !Copy.validBeat(pack.beats[sl.key], sl.maxWords, f)) pack.beats[sl.key] = Copy.bankBeats({ ...req, slots: [sl] }, rng)[sl.key];
     if (!Copy.validCta(pack.cta, f)) pack.cta = BANK.cta[0];
-    if (!Copy.validCaption(pack.caption, f)) pack.caption = Copy.caption(pack.hook, f, rng);
+    if (!Copy.validCaption(pack.caption, f)) pack.caption = Copy.caption(pack.hook, f, rng, null, req.recipe);
     return pack;
   },
 };
@@ -295,6 +377,12 @@ const Compositor = {
       const p = clamp((f - fx.f0) / Math.max(1, fx.f1 - fx.f0), 0, 1); const s = lerp(fx.from, 1, Ease.outCubic(p));
       if (s !== 1) { r = { x: r.x + r.w * (1 - s) / 2, y: r.y + r.h * (1 - s) / 2, w: r.w * s, h: r.h * s }; if (!fxKind) fxKind = 'scaleIn'; }
     }
+    if (ref.mode === 'card') for (const fx of beat.fx || []) if (fx.type === 'pulse') {
+      // beat-synced bump of the framed card (the whole clip stays visible)
+      let last = -1e9; for (const pf of fx.frames) if (pf <= f && pf > last) last = pf;
+      const k = f - last;
+      if (k >= 0 && k < 7) { const s = 1 + 0.022 * Math.pow(1 - k / 7, 2); r = { x: r.x - r.w * (s - 1) / 2, y: r.y - r.h * (s - 1) / 2, w: r.w * s, h: r.h * s }; if (!fxKind) fxKind = 'scaleIn'; }
+    }
     const [shx, shy] = o.noShake ? [0, 0] : this.shakeAt(beat, f);
     r.x += shx + (o.offX || 0); r.y += shy;
     const d = { layer: ref.mode, mode: ref.mode, srcW: fr.w, srcH: fr.h, sx, sy, sw, sh, dx: r.x, dy: r.y, dw: r.w, dh: r.h, fx: z > 1.0001 ? fxKind : (fxKind === 'scaleIn' ? 'scaleIn' : null), z, zMax: ref.zMax, crop };
@@ -320,6 +408,16 @@ const Compositor = {
       ctx.lineWidth = 3; ctx.strokeStyle = COLORS.gold; ctx.stroke();
       roundRectPath(ctx, r.x + 3.5, r.y + 3.5, r.w - 7, r.h - 7, 36 * k - 3.5);
       ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.stroke();
+      for (const fx of beat.fx || []) if (fx.type === 'shimmer') {
+        // light sweep travelling along the gold frame, right → left
+        const p = (f - fx.f0) / fx.dur;
+        if (p <= 0 || p >= 1) continue;
+        const g = ctx.createLinearGradient(r.x + r.w * 1.25, r.y, r.x - r.w * 0.25, r.y + r.h);
+        const c0 = 'rgba(255,246,228,0)', c1 = 'rgba(255,246,228,.95)';
+        g.addColorStop(clamp(p - 0.1, 0, 1), c0); g.addColorStop(p, c1); g.addColorStop(clamp(p + 0.1, 0, 1), c0);
+        roundRectPath(ctx, r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3, 36 * k - 1.5);
+        ctx.lineWidth = 6; ctx.strokeStyle = g; ctx.stroke();
+      }
       ctx.restore();
     } else {
       for (let g = ghosts; g >= 0; g--) {
@@ -422,7 +520,47 @@ const Compositor = {
     } else if (type === 'whip') {
       if (p < 0.5) layers = await this.drawBeat(ctx, out, f, { offX: 300 * Ease.inOutCubic(p * 2), ghost: true });
       else layers = await this.drawBeat(ctx, inn, f, { offX: -300 * (1 - Ease.inOutCubic((p - 0.5) * 2)), ghost: true });
+    } else if (type === 'push') {
+      // vertical push: the old shot leaves upward, the new one comes up from below
+      const e = Ease.inOutCubic(p);
+      ctx.save(); ctx.translate(0, -1920 * e); layers = await this.drawBeat(ctx, out, f, { noShake: true }); ctx.restore();
+      ctx.save(); ctx.translate(0, 1920 * (1 - e)); layers = layers.concat(await this.drawBeat(ctx, inn, f, { noShake: true, layerTag: '#P' })); ctx.restore();
+    } else if (type === 'iris') {
+      // circular reveal from the centre of the frame, with a thin gold ring on its edge
+      const e = Ease.outCubic(p), R = 1150 * e;
+      layers = await this.drawBeat(ctx, out, f);
+      if (R > 1) {
+        ctx.save(); ctx.beginPath(); ctx.arc(540, 880, R, 0, Math.PI * 2); ctx.clip();
+        layers = layers.concat(await this.drawBeat(ctx, inn, f, { layerTag: '#I' }));
+        ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.arc(540, 880, R, 0, Math.PI * 2); ctx.lineWidth = 5; ctx.strokeStyle = COLORS.gold; ctx.globalAlpha = 1 - e * e; ctx.stroke(); ctx.restore();
+      }
     } else layers = await this.drawBeat(ctx, cur, f);
+    // fast-forward sign on sped-up beats
+    const ffBeat = !type && (cur.fx || []).some((x) => x.type === 'ff') ? cur : null;
+    if (ffBeat) {
+      const ref = ffBeat.sources.find((x) => (x.f0 == null || (f >= x.f0 && f < x.f1))) || ffBeat.sources[0];
+      const r = ref.mode === 'card' ? ref.rect : { x: 60, y: 240, w: 960 };
+      const x0 = r.x + 44, y0 = r.y + 40, sz = 34;
+      ctx.save(); ctx.globalAlpha = (f - ffBeat.f0) % 20 < 14 ? 0.95 : 0.55;
+      ctx.shadowColor = 'rgba(24,18,16,.5)'; ctx.shadowBlur = 10; ctx.fillStyle = COLORS.cream;
+      for (const ox of [0, sz * 0.9]) { ctx.beginPath(); ctx.moveTo(x0 + ox, y0); ctx.lineTo(x0 + ox + sz, y0 + sz / 2 + 2); ctx.lineTo(x0 + ox, y0 + sz + 4); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+    // cinematic letterbox (never over the footage; leaves with the end card)
+    if (sb.letterbox) {
+      let la = 1;
+      if (cur.kind === 'endcard' && !type) la = 0;
+      else if (inn && inn.kind === 'endcard') la = 1 - p;
+      else if (cur.kind === 'endcard') la = 0;
+      if (la > 0.001) {
+        const { top, bottom } = sb.letterbox;
+        ctx.save(); ctx.globalAlpha = la; ctx.fillStyle = 'rgba(24,18,16,.94)';
+        ctx.fillRect(0, 0, 1080, top); ctx.fillRect(0, bottom, 1080, 1920 - bottom);
+        ctx.fillStyle = 'rgba(205,168,110,.55)'; ctx.fillRect(0, top - 2, 1080, 2); ctx.fillRect(0, bottom, 1080, 2);
+        ctx.restore();
+      }
+    }
     // texts (+ scrims) of every beat that is visible now
     const texts = [];
     for (const b of beats) for (const tb of b.texts || []) {
@@ -443,7 +581,23 @@ const Compositor = {
       ctx.save(); ctx.globalAlpha = clamp(a, 0, 0.85); ctx.fillStyle = '#FFF8F3'; ctx.fillRect(0, 0, 1080, 1920); ctx.restore(); fx.push('flash');
     }
     if (type) fx.push(type);
+    for (const b of beats) for (const fr of b.flashes || []) if (f >= fr && f < fr + 2) {
+      ctx.save(); ctx.globalAlpha = 0.38 * (1 - (f - fr) / 2); ctx.fillStyle = '#FFF8F3'; ctx.fillRect(0, 0, 1080, 1920); ctx.restore(); fx.push('beatFlash');
+    }
     if (sb.progressBar) { ctx.fillStyle = COLORS.gold; ctx.fillRect(0, 0, 1080 * (f + 1) / sb.frames, 6); fx.push('progressBar'); }
+    if (sb.dots && cur.kind !== 'endcard') {
+      // progress dots: one per section, the current one a wide gold pill (RTL: first on the right)
+      const n = sb.dots.length; let k = 0; for (let j = 0; j < n; j++) if (f >= sb.dots[j]) k = j;
+      const gap = 30, wide = 34, tot = (n - 1) * gap + wide; let x = 540 + tot / 2;
+      ctx.save(); ctx.shadowColor = 'rgba(24,18,16,.45)'; ctx.shadowBlur = 6;
+      for (let j = 0; j < n; j++) {
+        const w = j === k ? wide : 12;
+        ctx.fillStyle = j === k ? COLORS.gold : j < k ? 'rgba(251,242,237,.95)' : 'rgba(251,242,237,.55)';
+        roundRectPath(ctx, x - w, 194, w, 12, 6); ctx.fill();
+        x -= w + gap - 12;
+      }
+      ctx.restore(); fx.push('dots');
+    }
     if (this.logOn && (f % 15 === 0 || beats.some((b) => f === b.f0 || f === b.f1 - 1))) {
       this.drawLog.push({ f, t: r3(f / FPS), beat: cur.key, layers, text: texts, fx });
     }

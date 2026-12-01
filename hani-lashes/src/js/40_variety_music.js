@@ -8,8 +8,10 @@ const TSETS = {
   snappy: { cut: 0.45, flash: 0.30, whip: 0.25 },
   glam: { flash: 0.35, zoomThrough: 0.35, cut: 0.30 },
   soft: { crossfade: 0.6, dipToCream: 0.4 },
+  kinetic: { push: 0.35, whip: 0.25, flash: 0.2, cut: 0.2 },
+  cine: { crossfade: 0.45, iris: 0.3, dipToCream: 0.25 },
 };
-const TDUR = { cut: 0, flash: 6, whip: 8, zoomThrough: 8, crossfade: 10, dipToCream: 10 };
+const TDUR = { cut: 0, flash: 6, whip: 8, zoomThrough: 8, crossfade: 10, dipToCream: 10, push: 8, iris: 14 };
 
 const Variety = {
   history() { const h = Store.get(KEY_HISTORY, []); return Array.isArray(h) ? h : []; },
@@ -25,29 +27,36 @@ const Variety = {
     if (id === 'ba_reveal') return n.before >= 1 && (n.after >= 1 || n.result >= 1);
     if (id === 'countdown') return n.result + n.after >= 1;
     if (id === 'calm_process') return n.process >= 2;
+    if (id === 'this_or_that') return !!Storyboard.pickPair(A);
+    if (id === 'myth_truth') return n.result + n.after >= 1 && n.process >= 1;
+    if (id === 'beat_sync') return n.result + n.after >= 1 && Storyboard.rapidPool(A, ['process', 'detail', 'result', 'after']).length >= 3;
+    if (id === 'speed_ramp') return n.result + n.after >= 1 && n.process >= 1;
+    if (id === 'cinematic') return n.result + n.after >= 1 && n.process >= 1;
     return false;
   },
+  BASE: { pov: 1, ba_reveal: 1.3, countdown: 0.9, calm_process: 0.7, this_or_that: 1.1, myth_truth: 1, beat_sync: 1.1, speed_ramp: 1, cinematic: 0.9 },
   chooseRecipe(rng, A, user, hist) {
     let toast = null;
     if (user && user !== 'auto') {
       if (this.requires(user, A)) return { id: user };
-      toast = 'לסגנון הזה צריך תמונת לפני ואחרי – בחרתי סגנון אחר';
+      toast = REQ_HE[user] || 'לסגנון הזה חסר חומר – בחרתי סגנון אחר';
     }
-    const ids = ['pov', 'ba_reveal', 'countdown', 'calm_process'];
-    const base = { pov: 1, ba_reveal: 1.4, countdown: 1, calm_process: 0.8 };
-    const last = hist.length ? hist[hist.length - 1].recipe : null;
-    const last3 = hist.slice(-3).map((h) => h.recipe);
+    const ids = Object.keys(RECIPES), base = this.BASE;
+    const avail = ids.filter((i) => this.requires(i, A));
+    // the last four styles are skipped while enough others are available (five presses → five different looks)
+    const recent = hist.slice(avail.length >= 6 ? -4 : avail.length >= 3 ? -2 : -1).map((h) => h.recipe);
+    const last3 = hist.slice(-6).map((h) => h.recipe);
     const w = ids.map((id) => {
-      if (!this.requires(id, A)) return 0;
-      let x = base[id];
-      if (id === last) x *= 0;
-      if (last3.includes(id)) x *= 0.4;
+      if (!avail.includes(id)) return 0;
+      let x = base[id] || 1;
+      if (recent.includes(id)) x *= 0;
+      else if (last3.includes(id)) x *= 0.4;
       return x;
     });
     let id;
     if (w.every((x) => x <= 0)) {
-      const avail = ids.filter((i) => this.requires(i, A));
-      id = avail.length ? avail.sort((a, b) => base[b] - base[a])[0] : 'countdown';
+      const last = hist.length ? hist[hist.length - 1].recipe : null;
+      id = avail.length ? [...avail].sort((a, b) => base[b] - base[a])[0] : 'countdown';
       if (avail.length > 1 && id === last) id = avail.find((x) => x !== last);
     } else id = RNG.pick(rng, ids, w);
     return { id, toast };
@@ -61,14 +70,20 @@ const Variety = {
   },
   chooseAngle(rng, recipe, hist) {
     const r = RECIPES[recipe];
-    const recent = hist.slice(-3).map((h) => h.angle);
+    const recent = hist.slice(-5).map((h) => h.angle);
     const pool = r.angles.filter((a) => !recent.includes(a));
     return RNG.pick(rng, pool.length ? pool : r.angles);
   },
   chooseTSet(rng, recipe, hist) {
     const r = RECIPES[recipe];
-    const last = hist.length ? hist[hist.length - 1].tset : null;
-    return RNG.pick(rng, r.tsets, r.tsets.map((t) => (t === last ? 0.3 : 1)));
+    const recent = hist.slice(-2).map((h) => h.tset);
+    return RNG.pick(rng, r.tsets, r.tsets.map((t) => (recent.includes(t) ? 0.25 : 1)));
+  },
+  chooseTPack(rng, recipe, hist) {
+    const r = RECIPES[recipe];
+    const packs = r.tpacks || ['classic'];
+    const recent = hist.slice(-2).map((h) => h.tpack);
+    return RNG.pick(rng, packs, packs.map((t) => (recent.includes(t) ? 0.25 : 1)));
   },
   recentHooks(hist) { return hist.slice(-5).map((h) => h.hook).filter(Boolean); },
   recentIdeas(hist) { return hist.slice(-2).flatMap((h) => h.ideas || []); },
