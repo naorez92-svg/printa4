@@ -1,4 +1,4 @@
-name: Hani Lashes subdomain check (rerun after DNS-only)
+name: Hani Lashes subdomain check
 
 on:
   push:
@@ -23,6 +23,10 @@ jobs:
           echo "::notice::http:// -> $R"
           echo "::notice::headers: $(curl -sI -m 20 https://hani.beshvili.com/hani/ | grep -iE '^(HTTP|server|cf-ray|x-vercel|content-type|location)' | tr '\r\n' '  ')"
           echo "::notice::cert: $(echo | openssl s_client -connect hani.beshvili.com:443 -servername hani.beshvili.com 2>/dev/null | openssl x509 -noout -subject -issuer -dates | tr '\n' ' ')"
+      - name: new-version check
+        run: |
+          curl -s https://hani.beshvili.com/hani/ -o /tmp/h.html
+          echo "::notice::live size=$(wc -c </tmp/h.html) beat=$(grep -c 'קצב על הביט' /tmp/h.html) myth=$(grep -c 'מיתוס או אמת' /tmp/h.html) og=$(grep -c 'hani.beshvili.com/hani/og.jpg' /tmp/h.html)"
       - name: Check from Israel (check-host.net)
         run: |
           set +e
