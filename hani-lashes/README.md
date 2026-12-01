@@ -7,7 +7,7 @@
 - `src/` – קוד המקור · `build.py` – בונה את `public/index.html` (מטמיע פונטים, לוגו ו-mp4-muxer)
 - `SPEC_v2.md` – האפיון המלא · `REVIEW.md` – ביקורת האפיון
 
-Deploy: כל push ל-`main` שנוגע ב-`hani-lashes/**` מעלה אוטומטית ל-Vercel (פרויקט `hani-reel-studio`).
+Live: https://www.beshvili.com/hani/ (served from beshvili/public/hani, deployed with the Bishvili site on every push to main). `build.py` updates both copies.
 
 במצב אתר ציבורי ה-AI (Claude) לא פעיל – האפליקציה עובדת במצב בסיסי (ניתוח במכשיר + מאגר טקסטים).
 שלב הבא אפשרי: Supabase Edge Function שמתחברת ל-Anthropic API לסיווג קטעים וכתיבת טקסטים, עם הגבלת שימוש בצד השרת.

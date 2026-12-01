@@ -78,3 +78,9 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+# also publish to the live Bishvili site: https://www.beshvili.com/hani/
+import shutil as _sh
+_live = os.path.join(ROOT, '..', 'beshvili', 'public', 'hani')
+os.makedirs(_live, exist_ok=True)
+_sh.copy(os.path.join(DIST, 'index.html'), os.path.join(_live, 'index.html'))
