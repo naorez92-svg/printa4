@@ -31,18 +31,39 @@ jobs:
           echo "::notice::token ok, scope=${SLUG:-personal}"
           echo "SCOPE=$SLUG" >> "$GITHUB_ENV"
 
-      - name: Link and deploy
+      - name: Deploy via Vercel REST API
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        working-directory: hani-lashes/public
         run: |
-          set -o pipefail
-          S=""; [ -n "$SCOPE" ] && S="--scope $SCOPE"
-          npx --yes vercel@latest link --yes --project hani-reel-studio --token "$VERCEL_TOKEN" $S 2>&1 | tee /tmp/link.log \
-            || { echo "::error::vercel link failed: $(tail -5 /tmp/link.log | tr '\n' ' ' | head -c 400)"; exit 1; }
-          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN" $S 2>&1 | tee /tmp/deploy.log \
-            || { echo "::error::vercel deploy failed: $(tail -8 /tmp/deploy.log | tr '\n' ' ' | head -c 600)"; exit 1; }
-          URL=$(grep -Eo 'https://[a-zA-Z0-9.-]+\.vercel\.app' /tmp/deploy.log | tail -1)
-          echo "::notice::deployed $URL"
-          DOMAINS=$(curl -s -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v9/projects/hani-reel-studio/domains$( [ -n "$SCOPE" ] && echo "?slug=$SCOPE")" | jq -r '[.domains[]?.name] | join(" ")')
-          echo "::notice::domains: $DOMAINS"
+          python3 - <<'PY'
+          import base64, json, os, urllib.request, urllib.error
+          tok = os.environ["VERCEL_TOKEN"]; scope = os.environ.get("SCOPE") or ""
+          q = f"?slug={scope}" if scope else ""
+          def call(method, path, body=None):
+              req = urllib.request.Request("https://api.vercel.com" + path + q, method=method,
+                    data=json.dumps(body).encode() if body is not None else None,
+                    headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+              try:
+                  with urllib.request.urlopen(req) as r: return r.status, json.load(r)
+              except urllib.error.HTTPError as e:
+                  return e.code, json.loads(e.read() or b"{}")
+          root = "hani-lashes/public"; files = []
+          for dp, _, fns in os.walk(root):
+              for fn in fns:
+                  fp = os.path.join(dp, fn)
+                  files.append({"file": os.path.relpath(fp, root), "encoding": "base64",
+                                "data": base64.b64encode(open(fp, "rb").read()).decode()})
+          code, res = call("POST", "/v13/deployments", {
+              "name": "hani-reel-studio", "target": "production", "files": files,
+              "projectSettings": {"framework": None, "buildCommand": None, "installCommand": None, "outputDirectory": None}})
+          if code >= 300:
+              print(f"::error::deploy failed HTTP {code}: {json.dumps(res)[:500]}"); raise SystemExit(1)
+          print(f"::notice::deployment {res.get('id')} url=https://{res.get('url')} state={res.get('readyState')}")
+          pid = res.get("projectId")
+          # make the production deployment public (disable Vercel auth protection) if enabled
+          if pid:
+              c2, r2 = call("PATCH", f"/v9/projects/{pid}", {"ssoProtection": None})
+              print(f"::notice::protection off HTTP {c2}")
+              c3, r3 = call("GET", f"/v9/projects/{pid}/domains")
+              print("::notice::domains: " + " ".join(d.get("name","") for d in r3.get("domains", [])))
+          PY
