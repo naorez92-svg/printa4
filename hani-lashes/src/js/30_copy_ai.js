@@ -325,7 +325,7 @@ const AI = {
     const code = e && e.code;
     Log.warn('ai_' + step, code || String(e && e.message || e));
     if (this.offCodes.includes(code)) { S.aiOff = true; UI.setBadge && UI.setBadge(false); }
-    else if (code === 'rate_limited') UI.toast('Claude עמוס כרגע – המשכתי במצב בסיסי');
+    else if (code === 'rate_limited') UI.toast('Claude עמוס כרגע – המשכתי בעריכה אוטומטית');
     return code || 'error';
   },
   async parseJSON(sample, prompt, opts) {

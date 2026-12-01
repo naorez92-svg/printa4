@@ -26,6 +26,7 @@ body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right
 button,input,textarea{font-family:inherit}
 .wrap{max-width:560px;margin:0 auto;padding:0 16px}
 .hdr{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
+.hdr img,.hdr h1{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .hdr img{width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(24,18,16,.08)}
 .hdr h1{font-size:20px;font-weight:700;margin:0;flex:1;letter-spacing:-.2px}
 .badge{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:12px;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
@@ -53,6 +54,15 @@ h3{font-size:17px;font-weight:700;margin:0 0 8px}
 .tile .x::after{content:"";position:absolute;inset:-9px}
 .spin{display:block;width:26px;height:26px;margin:calc(50% - 13px) auto;border:3px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.lead{font-size:16px;line-height:1.5;color:var(--muted);margin:-6px 2px 14px}
+.selbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.selbar .count{margin:0;font-size:16px;font-weight:700;color:#3e7a4f}
+.addmore{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--rose);background:#fff;color:var(--rose);font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.status{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:var(--rose);margin:10px 2px}
+.status .spin.sm{width:18px;height:18px;margin:0;border-width:2.5px;border-color:var(--blush);border-top-color:var(--rose);flex:none}
+.tile .why{position:absolute;bottom:6px;left:6px;right:6px;background:rgba(24,18,16,.72);color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:2px 4px;text-align:center;line-height:1.3}
+button.primary.ready{animation:rdy 1.6s ease-out 1}
+@keyframes rdy{0%{box-shadow:0 0 0 0 rgba(190,110,112,.6)}100%{box-shadow:0 0 0 14px rgba(190,110,112,0),0 8px 22px rgba(190,110,112,.35)}}
 .hint{font-size:14px;color:var(--muted);margin:10px 2px}
 details.opts{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:0 14px}
 details>summary{cursor:pointer;font-weight:700;padding:14px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px}
@@ -146,18 +156,24 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
   <header class="hdr">
     <img id="logo" alt="Hani Lashes" width="48" height="48">
     <h1>סטודיו הרילים שלך</h1>
-    <span class="badge" aria-live="polite"></span>
+    <span class="badge" aria-live="polite" hidden></span>
   </header>
 
   <section id="scrUpload" class="screen" aria-labelledby="upTitle">
     <h2 id="upTitle">העלי סרטונים ותמונות מהטיפול</h2>
-    <label class="pick" id="pickBtn">
-      <input type="file" id="fileInput" multiple accept="video/*,image/*" hidden>
+    <p class="lead">בחרי 3–10 סרטונים ותמונות מהטיפול: תהליך, תוצאה, ואם יש – לפני ואחרי</p>
+    <input type="file" id="fileInput" multiple accept="video/*,image/*" hidden>
+    <label class="pick" id="pickBtn" for="fileInput">
       <span class="pick-ico" aria-hidden="true">+</span>
-      <span class="pick-main">בחירת סרטונים ותמונות</span>
-      <span class="pick-sub">עד 12 קבצים · עד 3 דקות וידאו</span>
+      <span class="pick-main">הוספת סרטונים ותמונות מהגלריה</span>
+      <span class="pick-sub">עד 12 קבצים · אפשר גם סרטונים ארוכים</span>
     </label>
-    <p class="count" id="countLine"></p>
+    <div class="selbar" id="selBar" hidden>
+      <p class="count" id="countLine" aria-live="polite"></p>
+      <label class="addmore" id="addMoreBtn" for="fileInput" role="button" tabindex="0">+ הוספת עוד</label>
+    </div>
+    <p class="status" id="statusLine" aria-live="polite" hidden><span class="spin sm" id="statusSpin" aria-hidden="true"></span><span id="statusTxt"></span></p>
+    <p class="note" id="ingestNote" role="status" hidden></p>
     <div id="grid" class="grid"></div>
     <p id="tip4k" class="note tip" role="note" hidden><span>טיפ: צילום ב-1080p מזרז את היצירה (הגדרות › מצלמה › הקלטת וידאו)</span><button type="button" id="tip4kX" aria-label="סגירה">✕</button></p>
     <p id="hint" class="hint" hidden>אפשר להקיש על תמונה כדי לסמן 'לפני' או 'אחרי'</p>
@@ -2328,6 +2344,7 @@ async function loadAssets() {
 
 // ===================== 10 INGEST & FRAMES =====================
 const S = {
+  ingesting: 0, ingestNote: '',
   items: [], side: {}, nextId: 1,
   analysis: null, aiCls: null, aiUsed: false, lastSB: null, lastResult: null, lastBlobs: null,
   running: false, screen: 'upload', abort: null,
@@ -2346,42 +2363,78 @@ function hiddenContainer() {
 
 function naturalCmp(a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
 
+// limits: 12 files; long treatment videos are normal (each analysed up to 10 min, 20 min in total)
+const MAX_FILES = 12, MAX_VID_EACH = 600, MAX_VID_TOTAL = 1200, PROBE_TIMEOUT = 20000;
+const VID_EXT = /\.(mp4|mov|m4v|webm|hevc|3gp)$/i, IMG_EXT = /\.(jpe?g|png|webp|heic|heif|gif|avif)$/i;
+function kindOf(f) {
+  const t = (f && f.type) || '', n = (f && f.name) || '';
+  if (t.startsWith('video/')) return 'video';
+  if (t.startsWith('image/')) return 'image';
+  // iOS may hand over files with an empty (or generic) type: trust the extension
+  return VID_EXT.test(n) ? 'video' : IMG_EXT.test(n) ? 'image' : null;
+}
+function withTimeout(p, ms) { let t; return Promise.race([p, new Promise((r) => { t = setTimeout(() => r('__timeout'), ms); })]).finally(() => clearTimeout(t)); }
+
 const Ingest = {
+  // Every selected file gets a tile at once (spinner), then each is opened on its own with a timeout:
+  // one broken / slow / iCloud-placeholder file can never block or discard the rest of the batch.
   async addFiles(fileList) {
-    const files = Array.from(fileList || []);
-    const accepted = [];
-    for (const f of files) {
-      const t = f.type || '';
-      const byExt = /\.(mp4|mov|m4v|webm|hevc|3gp)$/i.test(f.name) ? 'video' : /\.(jpe?g|png|webp|heic|heif|gif|avif)$/i.test(f.name) ? 'image' : null;
-      const kind = t.startsWith('video/') ? 'video' : t.startsWith('image/') ? 'image' : byExt;
-      if (!kind) { UI.toast(`הקובץ ${f.name} לא נתמך בדפדפן הזה`); continue; }
-      accepted.push({ f, kind });
-    }
-    const room = 12 - S.items.filter((i) => i.status === 'ok').length;
-    if (accepted.length > room) UI.toast('אפשר עד 12 קבצים – הוספתי את הראשונים');
-    const take = accepted.slice(0, Math.max(0, room));
-    const added = [], bad = {};
-    if (take.length) { S.analysis = null; S.aiCls = null; }
-    const baseOrder = S.items.length;
-    for (let i = 0; i < take.length; i++) {
-      const { f, kind } = take[i];
-      const id = 'm' + (S.nextId++);
-      const item = { id, name: f.name, kind, order: baseOrder + i, w: 0, h: 0, duration: 0, lastModified: f.lastModified || 0, mark: 'auto', status: 'ok', probing: true };
-      S.items.push(item);
-      S.side[id] = { file: f, url: URL.createObjectURL(f), thumbUrl: null, bitmap: null };
-      added.push(item);
+    let files = [];
+    try { files = Array.from(fileList || []); } catch (e) { Log.err('E-FILE', e); }
+    if (!files.length) return [];
+    S.ingesting = (S.ingesting || 0) + 1;
+    const added = [], todo = [];
+    try {
+      let room = MAX_FILES - S.items.filter((i) => i.status === 'ok').length;
+      const baseOrder = S.items.length;
+      files.forEach((f, i) => {
+        const kind = kindOf(f) || ((f && f.type) === '' ? 'image' : null);
+        const name = (f && f.name) || `קובץ ${i + 1}`;
+        const id = 'm' + (S.nextId++);
+        const item = { id, name, kind: kind || 'image', order: baseOrder + i, w: 0, h: 0, duration: 0, lastModified: (f && f.lastModified) || 0, mark: 'auto', status: 'ok', probing: false };
+        let why = null;
+        if (!f || !(f.size > 0)) why = 'empty';
+        else if (!kind) why = 'unsupported';
+        else if (room <= 0) why = 'over_limit';
+        if (why) { item.status = 'dropped'; item.dropReason = why; } else { room--; item.probing = true; todo.push(item); }
+        S.items.push(item);
+        let url = null;
+        try { url = why ? null : URL.createObjectURL(f); } catch (e) { item.status = 'dropped'; item.dropReason = 'cant_open'; item.probing = false; }
+        S.side[id] = { file: f, url, thumbUrl: null, bitmap: null };
+        added.push(item);
+      });
+      if (todo.length) { S.analysis = null; S.aiCls = null; }
       UI.renderGrid && UI.renderGrid();
-      try {
-        if (kind === 'video') await this.probeVideo(item); else await this.probeImage(item);
-      } catch (e) { Log.err('E-FILE', e); item.status = 'dropped'; item.dropReason = 'unsupported'; }
-      item.probing = false;
-      if (item.status === 'dropped') (bad[item.dropReason] = bad[item.dropReason] || []).push(item.name);
-      UI.renderGrid && UI.renderGrid();
-    }
-    // one toast per kind of problem, not one per file
+      const probeOne = async (item) => {
+        if (item.status !== 'ok') { item.probing = false; return; }
+        try {
+          const r = await withTimeout(item.kind === 'video' ? this.probeVideo(item) : this.probeImage(item), PROBE_TIMEOUT + 6000);
+          if (r === '__timeout') { item.timedOut = true; if (item.status === 'ok') { item.status = 'dropped'; item.dropReason = 'cant_open'; } Log.warn('probe_timeout', item.name); }
+        } catch (e) { Log.err('E-FILE', e); item.status = 'dropped'; item.dropReason = item.dropReason || 'cant_open'; }
+        item.probing = false;
+        try { UI.renderGrid && UI.renderGrid(); } catch (_) {}
+      };
+      // two at a time: fast enough for 12 files, light enough for a phone
+      const queue = todo.slice();
+      await Promise.all([0, 1].map(async () => { while (queue.length) await probeOne(queue.shift()); }));
+    } catch (e) {
+      Log.err('E-FILE', e);
+      for (const it of added) if (it.probing) { it.probing = false; it.status = 'dropped'; it.dropReason = it.dropReason || 'cant_open'; }
+    } finally { S.ingesting--; }
+    const bad = {};
+    for (const it of added) if (it.status === 'dropped') (bad[it.dropReason] = bad[it.dropReason] || []).push(it.name);
+    // one toast per kind of format problem, not one per file
     if (bad.unsupported_hevc) UI.toast(`${bad.unsupported_hevc.length > 1 ? bad.unsupported_hevc.length + ' סרטונים' : 'הסרטון ' + bad.unsupported_hevc[0]} בפורמט שהדפדפן הזה לא מצליח לפתוח (כנראה HEVC). פתרון: באייפון – הגדרות › מצלמה › פורמטים › 'הכי תואם', או שלחי את הסרטון לעצמך בוואטסאפ ושמרי מחדש.`, 9000);
     if (bad.unsupported_heic) UI.toast(`${bad.unsupported_heic.length > 1 ? bad.unsupported_heic.length + ' תמונות' : 'התמונה ' + bad.unsupported_heic[0]} בפורמט HEIC שהדפדפן הזה לא פותח. צלמי מסך לתמונה או שמרי אותה כ-JPG ונסי שוב.`, 8000);
-    if (bad.unsupported) UI.toast(bad.unsupported.length > 1 ? `${bad.unsupported.length} קבצים לא נתמכים בדפדפן הזה: ${bad.unsupported.join(', ').slice(0, 80)}` : `הקובץ ${bad.unsupported[0]} לא נתמך בדפדפן הזה`);
+    // one clear, persistent summary line when anything was left out
+    const okN = added.filter((i) => i.status === 'ok').length;
+    if (okN < added.length) {
+      const parts = [];
+      if (bad.over_limit) parts.push(`אפשר עד ${MAX_FILES} קבצים`);
+      const broken = added.length - okN - (bad.over_limit ? bad.over_limit.length : 0);
+      if (broken) parts.push(broken === 1 ? 'קובץ אחד לא נפתח (הקישי עליו לפרטים)' : `${broken} קבצים לא נפתחו (הקישי עליהם לפרטים)`);
+      S.ingestNote = `נוספו ${okN} מתוך ${added.length} – ${parts.join(' · ')}`;
+    } else S.ingestNote = '';
     this.reorder();
     this.applyVideoCap(true);
     UI.renderGrid && UI.renderGrid();
@@ -2400,16 +2453,18 @@ const Ingest = {
     S.items = sorted;
   },
   applyVideoCap(toast) {
-    let tot = 0, capped = false;
+    let tot = 0, capEach = false, capTot = false;
     for (const it of S.items) {
       if (it.kind !== 'video' || it.status !== 'ok') { it.anaDur = it.duration; continue; }
-      const left = Math.max(0, 180 - tot);
-      it.anaDur = Math.min(it.duration, left);
-      if (it.anaDur < it.duration - 1e-6) capped = true;
+      const each = Math.min(it.duration, MAX_VID_EACH);
+      if (each < it.duration - 1e-6) capEach = true;
+      it.anaDur = Math.min(each, Math.max(0, MAX_VID_TOTAL - tot));
+      if (it.anaDur < each - 1e-6) capTot = true;
       tot += it.anaDur;
     }
-    if (capped && toast) UI.toast('יש יותר מ-3 דקות וידאו – השתמשתי ב-3 הדקות הראשונות');
-    return capped;
+    if (toast && capTot) UI.toast('יש יותר מ-20 דקות וידאו – השתמשתי ב-20 הדקות הראשונות');
+    else if (toast && capEach) UI.toast('סרטון ארוך מ-10 דקות – השתמשתי ב-10 הדקות הראשונות שלו');
+    return capEach || capTot;
   },
   async probeVideo(item) {
     const side = S.side[item.id];
@@ -2418,7 +2473,7 @@ const Ingest = {
     hiddenContainer().appendChild(el);
     el.src = side.url;
     const res = await new Promise((resolve) => {
-      const t = setTimeout(() => resolve('timeout'), 8000);
+      const t = setTimeout(() => resolve('timeout'), PROBE_TIMEOUT);
       el.addEventListener('loadedmetadata', () => { clearTimeout(t); resolve('ok'); }, { once: true });
       el.addEventListener('error', () => { clearTimeout(t); resolve('error'); }, { once: true });
     });
@@ -2430,9 +2485,9 @@ const Ingest = {
       if (el.error && el.error.code === 4) {
         let noHevc = false;
         try { noHevc = el.canPlayType('video/mp4; codecs="hvc1"') === ''; } catch (_) {}
-        hevc = /\.(mov|hevc)$/i.test(f.name) || f.type === 'video/quicktime' ? true : noHevc;
+        hevc = /\.(mov|hevc)$/i.test(f.name) || f.type === 'video/quicktime' ? true : noHevc && !/\.(mp4|m4v)$/i.test(f.name);
       }
-      item.status = 'dropped'; item.dropReason = hevc ? 'unsupported_hevc' : 'unsupported';
+      item.status = 'dropped'; item.dropReason = hevc ? 'unsupported_hevc' : 'cant_open';
       Frames.killEl(el);
       return;
     }
@@ -2447,6 +2502,7 @@ const Ingest = {
       side.thumbUrl = await makeThumb(el, item.w, item.h);
     } catch (e) { Log.warn('thumb_fail', item.name); }
     Frames.killEl(el);
+    if (item.timedOut && side.thumbUrl) { try { URL.revokeObjectURL(side.thumbUrl); } catch (_) {} side.thumbUrl = null; }
   },
   async probeImage(item) {
     const side = S.side[item.id];
@@ -2465,9 +2521,10 @@ const Ingest = {
         const img = new Image(); img.decoding = 'async'; img.src = side.url;
         await img.decode();
         bmp = await createImageBitmap(img, opts(img.naturalWidth, img.naturalHeight));
-      } catch (e2) { item.status = 'dropped'; item.dropReason = /\.(heic|heif)$/i.test(f.name) || /hei[cf]/i.test(f.type) ? 'unsupported_heic' : 'unsupported'; return; }
+      } catch (e2) { item.status = 'dropped'; item.dropReason = /\.(heic|heif)$/i.test(f.name) || /hei[cf]/i.test(f.type) ? 'unsupported_heic' : 'cant_open'; return; }
     }
     side.bitmap = bmp; item.w = bmp.width; item.h = bmp.height; item.duration = 0; item.anaDur = 0;
+    if (item.timedOut) { try { bmp.close(); } catch (_) {} return; }
     side.thumbUrl = await makeThumb(bmp, bmp.width, bmp.height);
   },
   remove(id) {
@@ -2660,12 +2717,17 @@ const Analyzer = {
     const vids = its.filter((i) => i.kind === 'video');
     const totalVid = vids.reduce((s, i) => s + (i.anaDur || i.duration), 0);
     const sfps = clamp(150 / Math.max(0.1, totalVid), 1.5, 6);
-    const plan = its.map((it) => {
+    // ≤90 samples per clip and ≤300 for all video together: long treatment videos are sampled sparsely and evenly,
+    // so analysis time stays bounded (short clips keep their full density: 300 ≥ the old 3-minute budget)
+    const want = its.map((it) => (it.kind === 'image' ? 1 : clamp(Math.floor((it.anaDur || it.duration) * sfps), 1, 90)));
+    const vidSum = its.reduce((s, it, k) => s + (it.kind === 'video' ? want[k] : 0), 0);
+    const share = vidSum > 300 ? 300 / vidSum : 1;
+    const plan = its.map((it, k) => {
       if (it.kind === 'image') return { it, times: [0] };
       const d = it.anaDur || it.duration;
       const nn = Math.floor(d * sfps);
-      const n = clamp(nn, 1, 90);
-      const step = nn > 90 ? d / 90 : 1 / sfps; // ≤90 samples per item
+      const n = share < 1 ? Math.max(Math.min(want[k], 12), Math.floor(want[k] * share)) : want[k];
+      const step = nn > n ? d / n : 1 / sfps;
       const times = [];
       for (let k = 0; k < n; k++) { const t = (k + 0.5) * step; if (t < d) times.push(t); }
       if (!times.length) times.push(d / 2);
@@ -3378,7 +3440,7 @@ const AI = {
     const code = e && e.code;
     Log.warn('ai_' + step, code || String(e && e.message || e));
     if (this.offCodes.includes(code)) { S.aiOff = true; UI.setBadge && UI.setBadge(false); }
-    else if (code === 'rate_limited') UI.toast('Claude עמוס כרגע – המשכתי במצב בסיסי');
+    else if (code === 'rate_limited') UI.toast('Claude עמוס כרגע – המשכתי בעריכה אוטומטית');
     return code || 'error';
   },
   async parseJSON(sample, prompt, opts) {
@@ -6324,8 +6386,9 @@ async function verifyMp4(blob, sb, wantAudio, loose) {
 // ===================== 70 UI, PIPELINE, TEST HOOK, BOOT =====================
 const DROP_HE = {
   blurry: 'מטושטש מדי', irrelevant: 'לא קשור לטיפול', too_dark: 'חשוך מדי', too_short: 'קצר מדי', duplicate: 'דומה מדי לקטע אחר',
-  user_excluded: 'סימנת להוציא', unsupported: 'פורמט לא נתמך', unsupported_hevc: 'פורמט HEVC שהדפדפן לא פותח', unsupported_heic: 'תמונת HEIC שהדפדפן לא פותח', unreadable: 'לא הצלחתי לקרוא את הסרטון', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
+  user_excluded: 'סימנת להוציא', unsupported: 'פורמט לא נתמך', unsupported_hevc: 'פורמט HEVC שהדפדפן לא פותח', unsupported_heic: 'תמונת HEIC שהדפדפן לא פותח', unreadable: 'לא הצלחתי לקרוא את הסרטון', cant_open: 'לא הצלחתי לפתוח את הקובץ הזה', empty: 'הקובץ ריק – אולי עדיין יורד מ-iCloud. נסי לבחור אותו שוב', over_limit: 'אפשר עד 12 קבצים – הסירי קובץ אחר ובחרי אותו שוב', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
 };
+const WHY_HE = { cant_open: 'לא נפתח', empty: 'קובץ ריק', over_limit: 'מעל 12', unsupported: 'לא נתמך', unsupported_hevc: 'לא נתמך', unsupported_heic: 'לא נתמך' };
 const MARK_HE = { before: 'לפני', after: 'אחרי', exclude: 'הוצא', auto: '' };
 const $ = (id) => document.getElementById(id);
 const hasClaude = !!(window.claude && typeof window.claude.use === 'function');
@@ -6348,7 +6411,7 @@ const UI = {
     OPTS.facts = st.facts || ''; OPTS.handle = cleanHandle(st.handle);
     $('facts').addEventListener('input', () => { OPTS.facts = $('facts').value.slice(0, 200); this.saveSettings(); });
     $('handle').addEventListener('input', () => { OPTS.handle = cleanHandle($('handle').value); this.saveSettings(); });
-    $('fileInput').addEventListener('change', async (e) => { const fl = e.target.files; await Ingest.addFiles(fl); e.target.value = ''; });
+    this.initPicker();
     const drop = $('pickBtn');
     ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('drag'); }));
     ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('drag'); }));
@@ -6372,12 +6435,58 @@ const UI = {
     this.renderGrid();
     this.show('upload');
   },
-  // hidden diagnostics: long-press any status badge, or open with ?debug=1
+  // File picking on iPhone: the Photos picker may hand the files over only after it downloaded them from iCloud
+  // and converted long videos, so 'change' can come late. Show that we are waiting, and take the files from
+  // whichever of 'input' / 'change' arrives first (the other one then sees an empty list).
+  initPicker() {
+    const inp = $('fileInput');
+    const KEY_PICK = 'hani.picking';
+    const ss = { get: () => { try { return +sessionStorage.getItem(KEY_PICK) || 0; } catch (_) { return 0; } }, set: (v) => { try { v ? sessionStorage.setItem(KEY_PICK, String(v)) : sessionStorage.removeItem(KEY_PICK); } catch (_) {} } };
+    // the page was reloaded while the picker was open (iOS can do this when memory runs out with many long videos)
+    const was = ss.get(); ss.set(0);
+    if (was && Date.now() - was < 10 * 60e3) this.setNote('נראה שהדף נטען מחדש בזמן בחירת הקבצים (קורה באייפון עם הרבה סרטונים ארוכים). נסי לבחור קודם 5–6 קבצים, ואחר כך "הוספת עוד".');
+    addEventListener('pagehide', () => ss.set(0));
+    const done = () => { this.picking = 0; clearTimeout(this.pickT); ss.set(0); this.renderStatus(); };
+    const take = (e) => {
+      let files = [];
+      try { files = Array.from(inp.files || []); } catch (_) {}
+      if (!files.length) return;
+      try { inp.value = ''; } catch (_) {}
+      done();
+      this.setNote('');
+      Ingest.addFiles(files).catch((err) => Log.err('E-FILE', err)).finally(() => this.renderGrid());
+      void e;
+    };
+    inp.addEventListener('input', take);
+    inp.addEventListener('change', take);
+    inp.addEventListener('cancel', done);
+    inp.addEventListener('click', () => { this.picking = Date.now(); this.pickWait = false; ss.set(this.picking); });
+    const back = () => {
+      if (!this.picking || document.hidden) return;
+      clearTimeout(this.pickT);
+      // give a normal 'change' a moment; if nothing came yet, the phone is still preparing the files
+      this.pickT = setTimeout(() => {
+        if (!this.picking) return;
+        this.pickWait = true; this.renderStatus();
+        this.pickT = setTimeout(() => { if (!this.picking) return; this.picking = 0; this.pickWait = false; ss.set(0); this.renderStatus(); this.setNote('לא התקבלו קבצים. אם בחרת סרטונים מ-iCloud – חכי שיסיימו לרדת לאייפון ונסי לבחור שוב.'); }, 90000);
+      }, 700);
+    };
+    addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    $('addMoreBtn').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
+  },
+  setNote(t) { S.ingestNote = t || ''; const n = $('ingestNote'); if (n) { n.textContent = S.ingestNote; n.hidden = !S.ingestNote; } },
+  renderStatus() {
+    const pend = S.items.filter((i) => i.probing).length;
+    const txt = pend ? `מכינה ${pend === 1 ? 'קובץ אחד' : pend + ' קבצים'}…` : this.picking && this.pickWait ? 'רגע… האייפון מכין את הקבצים' : '';
+    $('statusTxt').textContent = txt; $('statusLine').hidden = !txt;
+  },
+  // hidden diagnostics: long-press the logo / title, or open with ?debug=1
   initDiag() {
     const open = () => { $('diagTxt').textContent = Diag.text(); $('diag').hidden = false; };
     $('diagClose').addEventListener('click', () => { $('diag').hidden = true; });
     $('diagCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('diagTxt').textContent); this.toast('הועתק ✓'); } catch (_) { this.toast('צלמי מסך של החלון'); } });
-    for (const b of document.querySelectorAll('.badge')) {
+    for (const b of [$('logo'), document.querySelector('.hdr h1')]) {
       let t = null;
       const start = () => { clearTimeout(t); t = setTimeout(open, 700); };
       const stop = () => clearTimeout(t);
@@ -6402,7 +6511,8 @@ const UI = {
     window.scrollTo(0, 0);
   },
   setBadge(smart) {
-    for (const el of document.querySelectorAll('.badge')) { el.textContent = smart ? 'מצב חכם (Claude)' : 'מצב בסיסי'; el.classList.toggle('smart', !!smart); }
+    // automatic editing needs no label; only the Claude-assisted mode gets a subtle one
+    for (const el of document.querySelectorAll('.badge')) { el.textContent = smart ? '✨ עם Claude' : ''; el.hidden = !smart; el.classList.toggle('smart', !!smart); }
   },
   toast(msg, ms = 3600) {
     this.toastQ.push([msg, ms]);
@@ -6435,9 +6545,9 @@ const UI = {
       const tile = document.createElement('div'); tile.className = 'tile' + (it.status !== 'ok' ? ' bad' : '') + (it.mark !== 'auto' ? ' marked' : '');
       tile.setAttribute('role', 'button'); tile.tabIndex = 0; tile.setAttribute('aria-label', it.name);
       if (side.thumbUrl && it.status === 'ok') { const img = document.createElement('img'); img.src = side.thumbUrl; img.alt = ''; tile.appendChild(img); }
-      else if (it.status !== 'ok') { const b = document.createElement('span'); b.className = 'bang'; b.textContent = '!'; tile.appendChild(b); }
+      else if (it.status !== 'ok') { const b = document.createElement('span'); b.className = 'bang'; b.textContent = '!'; tile.appendChild(b); const w = document.createElement('span'); w.className = 'why'; w.textContent = WHY_HE[it.dropReason] || 'לא נפתח'; tile.appendChild(w); }
       else { const sp = document.createElement('span'); sp.className = 'spin'; tile.appendChild(sp); }
-      if (it.kind === 'video' && it.duration) { const d = document.createElement('span'); d.className = 'dur'; d.textContent = it.duration.toFixed(1) + '״'; tile.appendChild(d); }
+      if (it.kind === 'video' && it.duration) { const d = document.createElement('span'); d.className = 'dur'; d.textContent = it.duration >= 60 ? `${Math.floor(it.duration / 60)}:${String(Math.floor(it.duration % 60)).padStart(2, '0')}` : it.duration.toFixed(1) + '״'; tile.appendChild(d); }
       if (it.mark !== 'auto') { const m = document.createElement('span'); m.className = 'mark ' + it.mark; m.textContent = MARK_HE[it.mark]; tile.appendChild(m); }
       const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.setAttribute('aria-label', 'הסרה'); x.textContent = '✕';
       x.addEventListener('click', (e) => { e.stopPropagation(); Ingest.remove(it.id); this.renderGrid(); });
@@ -6454,11 +6564,19 @@ const UI = {
     }
     const usable = S.items.some((i) => i.status === 'ok' && i.mark !== 'exclude');
     const probing = S.items.some((i) => i.probing);
-    $('goBtn').disabled = !usable || probing || S.running;
+    const gb = $('goBtn'), wasOff = gb.disabled;
+    gb.disabled = !usable || probing || S.running;
+    if (wasOff && !gb.disabled) { gb.classList.remove('ready'); void gb.offsetWidth; gb.classList.add('ready'); }
     $('goHelp').hidden = usable && !probing;
     $('goHelp').textContent = probing ? 'רגע, טוענת את הקבצים…' : 'העלי לפחות סרטון או תמונה אחת';
-    $('hint').hidden = !(S.items.some((i) => i.status === 'ok') && !Store.get(KEY_HINT, 0));
-    $('countLine').textContent = S.items.length ? `${S.items.length} קבצים נבחרו` : '';
+    const okN = S.items.filter((i) => i.status === 'ok' && !i.probing).length;
+    $('hint').hidden = !(okN && !probing && !Store.get(KEY_HINT, 0));
+    $('pickBtn').hidden = S.items.length > 0;
+    $('selBar').hidden = !S.items.length;
+    $('countLine').textContent = okN ? `נבחרו ${okN === 1 ? 'קובץ אחד' : okN + ' קבצים'} ✓` : probing ? '' : 'עוד לא נוסף קובץ תקין';
+    if (!S.items.length && S.ingestNote && /^נוספו/.test(S.ingestNote)) S.ingestNote = '';
+    this.setNote(S.ingestNote);
+    this.renderStatus();
   },
   steps(i, state, sub) {
     const li = document.querySelectorAll('#stepper li')[i]; if (!li) return;
@@ -6776,7 +6894,7 @@ const Pipeline = {
       if (code === 'E-ABORT') UI.show('upload');
       else if (code === 'E-NOUSABLE') { UI.show('upload'); UI.toast('לא מצאתי חומר מספיק חד או קשור לטיפול. נסי להעלות סרטונים קרובים של העין, באור טוב.', 7000); }
       else if (code === 'E-BG') { UI.show('upload'); this.showRetry('הייצוא נעצר כי המסך נסגר. נסי שוב והשאירי את המסך פתוח.'); }
-      else if (code === 'E-MP4') { UI.show('upload'); UI.toast('לא הצלחתי ליצור קובץ וידאו תקין במכשיר הזה. נסי שוב, או פתחי את הכלי בכרום / עדכני את iOS. (פרטים לתמיכה: לחיצה ארוכה על התג "מצב בסיסי")', 12000); }
+      else if (code === 'E-MP4') { UI.show('upload'); UI.toast('לא הצלחתי ליצור קובץ וידאו תקין במכשיר הזה. נסי שוב, או פתחי את הכלי בכרום / עדכני את iOS. (פרטים לתמיכה: לחיצה ארוכה על הלוגו)', 12000); }
       else if (code === 'E-ENC') { UI.show('upload'); UI.toast('הדפדפן הזה לא מצליח לייצא וידאו. נסי בכרום או בספארי מעודכנים.', 7000); }
       else if (code === 'E-SEEK') { UI.show('upload'); this.showRetry('הסרטון כבד מדי לעריכה בטלפון (כנראה 4K). צלמי ב-1080p או שלחי את הסרטון לעצמך בוואטסאפ ונסי שוב.'); }
       else if (code === 'E-MEM') { UI.show('upload'); UI.toast('לטלפון נגמר הזיכרון באמצע. סגרי אפליקציות אחרות ונסי שוב, או השתמשי בפחות סרטונים.', 8000); }
@@ -6938,6 +7056,7 @@ window.__haniTest = {
     return added.map(summary);
   },
   async loadFiles(files) { await readyPromise; return (await Ingest.addFiles(files)).map(summary); },
+  items() { return S.items.map((it) => ({ ...summary(it), anaDur: it.anaDur || 0, probing: !!it.probing })); },
   setMark(name, mark) { const it = S.items.find((i) => i.name === name); if (it) { it.mark = mark; S.analysis = null; S.aiCls = null; UI.renderGrid(); } },
   setOptions(o) {
     TESTMODE.active = true;

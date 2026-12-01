@@ -103,12 +103,17 @@ const Analyzer = {
     const vids = its.filter((i) => i.kind === 'video');
     const totalVid = vids.reduce((s, i) => s + (i.anaDur || i.duration), 0);
     const sfps = clamp(150 / Math.max(0.1, totalVid), 1.5, 6);
-    const plan = its.map((it) => {
+    // ≤90 samples per clip and ≤300 for all video together: long treatment videos are sampled sparsely and evenly,
+    // so analysis time stays bounded (short clips keep their full density: 300 ≥ the old 3-minute budget)
+    const want = its.map((it) => (it.kind === 'image' ? 1 : clamp(Math.floor((it.anaDur || it.duration) * sfps), 1, 90)));
+    const vidSum = its.reduce((s, it, k) => s + (it.kind === 'video' ? want[k] : 0), 0);
+    const share = vidSum > 300 ? 300 / vidSum : 1;
+    const plan = its.map((it, k) => {
       if (it.kind === 'image') return { it, times: [0] };
       const d = it.anaDur || it.duration;
       const nn = Math.floor(d * sfps);
-      const n = clamp(nn, 1, 90);
-      const step = nn > 90 ? d / 90 : 1 / sfps; // ≤90 samples per item
+      const n = share < 1 ? Math.max(Math.min(want[k], 12), Math.floor(want[k] * share)) : want[k];
+      const step = nn > n ? d / n : 1 / sfps;
       const times = [];
       for (let k = 0; k < n; k++) { const t = (k + 0.5) * step; if (t < d) times.push(t); }
       if (!times.length) times.push(d / 2);

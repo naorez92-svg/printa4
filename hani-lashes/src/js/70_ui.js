@@ -1,8 +1,9 @@
 // ===================== 70 UI, PIPELINE, TEST HOOK, BOOT =====================
 const DROP_HE = {
   blurry: 'מטושטש מדי', irrelevant: 'לא קשור לטיפול', too_dark: 'חשוך מדי', too_short: 'קצר מדי', duplicate: 'דומה מדי לקטע אחר',
-  user_excluded: 'סימנת להוציא', unsupported: 'פורמט לא נתמך', unsupported_hevc: 'פורמט HEVC שהדפדפן לא פותח', unsupported_heic: 'תמונת HEIC שהדפדפן לא פותח', unreadable: 'לא הצלחתי לקרוא את הסרטון', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
+  user_excluded: 'סימנת להוציא', unsupported: 'פורמט לא נתמך', unsupported_hevc: 'פורמט HEVC שהדפדפן לא פותח', unsupported_heic: 'תמונת HEIC שהדפדפן לא פותח', unreadable: 'לא הצלחתי לקרוא את הסרטון', cant_open: 'לא הצלחתי לפתוח את הקובץ הזה', empty: 'הקובץ ריק – אולי עדיין יורד מ-iCloud. נסי לבחור אותו שוב', over_limit: 'אפשר עד 12 קבצים – הסירי קובץ אחר ובחרי אותו שוב', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
 };
+const WHY_HE = { cant_open: 'לא נפתח', empty: 'קובץ ריק', over_limit: 'מעל 12', unsupported: 'לא נתמך', unsupported_hevc: 'לא נתמך', unsupported_heic: 'לא נתמך' };
 const MARK_HE = { before: 'לפני', after: 'אחרי', exclude: 'הוצא', auto: '' };
 const $ = (id) => document.getElementById(id);
 const hasClaude = !!(window.claude && typeof window.claude.use === 'function');
@@ -25,7 +26,7 @@ const UI = {
     OPTS.facts = st.facts || ''; OPTS.handle = cleanHandle(st.handle);
     $('facts').addEventListener('input', () => { OPTS.facts = $('facts').value.slice(0, 200); this.saveSettings(); });
     $('handle').addEventListener('input', () => { OPTS.handle = cleanHandle($('handle').value); this.saveSettings(); });
-    $('fileInput').addEventListener('change', async (e) => { const fl = e.target.files; await Ingest.addFiles(fl); e.target.value = ''; });
+    this.initPicker();
     const drop = $('pickBtn');
     ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('drag'); }));
     ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('drag'); }));
@@ -49,12 +50,58 @@ const UI = {
     this.renderGrid();
     this.show('upload');
   },
-  // hidden diagnostics: long-press any status badge, or open with ?debug=1
+  // File picking on iPhone: the Photos picker may hand the files over only after it downloaded them from iCloud
+  // and converted long videos, so 'change' can come late. Show that we are waiting, and take the files from
+  // whichever of 'input' / 'change' arrives first (the other one then sees an empty list).
+  initPicker() {
+    const inp = $('fileInput');
+    const KEY_PICK = 'hani.picking';
+    const ss = { get: () => { try { return +sessionStorage.getItem(KEY_PICK) || 0; } catch (_) { return 0; } }, set: (v) => { try { v ? sessionStorage.setItem(KEY_PICK, String(v)) : sessionStorage.removeItem(KEY_PICK); } catch (_) {} } };
+    // the page was reloaded while the picker was open (iOS can do this when memory runs out with many long videos)
+    const was = ss.get(); ss.set(0);
+    if (was && Date.now() - was < 10 * 60e3) this.setNote('נראה שהדף נטען מחדש בזמן בחירת הקבצים (קורה באייפון עם הרבה סרטונים ארוכים). נסי לבחור קודם 5–6 קבצים, ואחר כך "הוספת עוד".');
+    addEventListener('pagehide', () => ss.set(0));
+    const done = () => { this.picking = 0; clearTimeout(this.pickT); ss.set(0); this.renderStatus(); };
+    const take = (e) => {
+      let files = [];
+      try { files = Array.from(inp.files || []); } catch (_) {}
+      if (!files.length) return;
+      try { inp.value = ''; } catch (_) {}
+      done();
+      this.setNote('');
+      Ingest.addFiles(files).catch((err) => Log.err('E-FILE', err)).finally(() => this.renderGrid());
+      void e;
+    };
+    inp.addEventListener('input', take);
+    inp.addEventListener('change', take);
+    inp.addEventListener('cancel', done);
+    inp.addEventListener('click', () => { this.picking = Date.now(); this.pickWait = false; ss.set(this.picking); });
+    const back = () => {
+      if (!this.picking || document.hidden) return;
+      clearTimeout(this.pickT);
+      // give a normal 'change' a moment; if nothing came yet, the phone is still preparing the files
+      this.pickT = setTimeout(() => {
+        if (!this.picking) return;
+        this.pickWait = true; this.renderStatus();
+        this.pickT = setTimeout(() => { if (!this.picking) return; this.picking = 0; this.pickWait = false; ss.set(0); this.renderStatus(); this.setNote('לא התקבלו קבצים. אם בחרת סרטונים מ-iCloud – חכי שיסיימו לרדת לאייפון ונסי לבחור שוב.'); }, 90000);
+      }, 700);
+    };
+    addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    $('addMoreBtn').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
+  },
+  setNote(t) { S.ingestNote = t || ''; const n = $('ingestNote'); if (n) { n.textContent = S.ingestNote; n.hidden = !S.ingestNote; } },
+  renderStatus() {
+    const pend = S.items.filter((i) => i.probing).length;
+    const txt = pend ? `מכינה ${pend === 1 ? 'קובץ אחד' : pend + ' קבצים'}…` : this.picking && this.pickWait ? 'רגע… האייפון מכין את הקבצים' : '';
+    $('statusTxt').textContent = txt; $('statusLine').hidden = !txt;
+  },
+  // hidden diagnostics: long-press the logo / title, or open with ?debug=1
   initDiag() {
     const open = () => { $('diagTxt').textContent = Diag.text(); $('diag').hidden = false; };
     $('diagClose').addEventListener('click', () => { $('diag').hidden = true; });
     $('diagCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('diagTxt').textContent); this.toast('הועתק ✓'); } catch (_) { this.toast('צלמי מסך של החלון'); } });
-    for (const b of document.querySelectorAll('.badge')) {
+    for (const b of [$('logo'), document.querySelector('.hdr h1')]) {
       let t = null;
       const start = () => { clearTimeout(t); t = setTimeout(open, 700); };
       const stop = () => clearTimeout(t);
@@ -79,7 +126,8 @@ const UI = {
     window.scrollTo(0, 0);
   },
   setBadge(smart) {
-    for (const el of document.querySelectorAll('.badge')) { el.textContent = smart ? 'מצב חכם (Claude)' : 'מצב בסיסי'; el.classList.toggle('smart', !!smart); }
+    // automatic editing needs no label; only the Claude-assisted mode gets a subtle one
+    for (const el of document.querySelectorAll('.badge')) { el.textContent = smart ? '✨ עם Claude' : ''; el.hidden = !smart; el.classList.toggle('smart', !!smart); }
   },
   toast(msg, ms = 3600) {
     this.toastQ.push([msg, ms]);
@@ -112,9 +160,9 @@ const UI = {
       const tile = document.createElement('div'); tile.className = 'tile' + (it.status !== 'ok' ? ' bad' : '') + (it.mark !== 'auto' ? ' marked' : '');
       tile.setAttribute('role', 'button'); tile.tabIndex = 0; tile.setAttribute('aria-label', it.name);
       if (side.thumbUrl && it.status === 'ok') { const img = document.createElement('img'); img.src = side.thumbUrl; img.alt = ''; tile.appendChild(img); }
-      else if (it.status !== 'ok') { const b = document.createElement('span'); b.className = 'bang'; b.textContent = '!'; tile.appendChild(b); }
+      else if (it.status !== 'ok') { const b = document.createElement('span'); b.className = 'bang'; b.textContent = '!'; tile.appendChild(b); const w = document.createElement('span'); w.className = 'why'; w.textContent = WHY_HE[it.dropReason] || 'לא נפתח'; tile.appendChild(w); }
       else { const sp = document.createElement('span'); sp.className = 'spin'; tile.appendChild(sp); }
-      if (it.kind === 'video' && it.duration) { const d = document.createElement('span'); d.className = 'dur'; d.textContent = it.duration.toFixed(1) + '״'; tile.appendChild(d); }
+      if (it.kind === 'video' && it.duration) { const d = document.createElement('span'); d.className = 'dur'; d.textContent = it.duration >= 60 ? `${Math.floor(it.duration / 60)}:${String(Math.floor(it.duration % 60)).padStart(2, '0')}` : it.duration.toFixed(1) + '״'; tile.appendChild(d); }
       if (it.mark !== 'auto') { const m = document.createElement('span'); m.className = 'mark ' + it.mark; m.textContent = MARK_HE[it.mark]; tile.appendChild(m); }
       const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.setAttribute('aria-label', 'הסרה'); x.textContent = '✕';
       x.addEventListener('click', (e) => { e.stopPropagation(); Ingest.remove(it.id); this.renderGrid(); });
@@ -131,11 +179,19 @@ const UI = {
     }
     const usable = S.items.some((i) => i.status === 'ok' && i.mark !== 'exclude');
     const probing = S.items.some((i) => i.probing);
-    $('goBtn').disabled = !usable || probing || S.running;
+    const gb = $('goBtn'), wasOff = gb.disabled;
+    gb.disabled = !usable || probing || S.running;
+    if (wasOff && !gb.disabled) { gb.classList.remove('ready'); void gb.offsetWidth; gb.classList.add('ready'); }
     $('goHelp').hidden = usable && !probing;
     $('goHelp').textContent = probing ? 'רגע, טוענת את הקבצים…' : 'העלי לפחות סרטון או תמונה אחת';
-    $('hint').hidden = !(S.items.some((i) => i.status === 'ok') && !Store.get(KEY_HINT, 0));
-    $('countLine').textContent = S.items.length ? `${S.items.length} קבצים נבחרו` : '';
+    const okN = S.items.filter((i) => i.status === 'ok' && !i.probing).length;
+    $('hint').hidden = !(okN && !probing && !Store.get(KEY_HINT, 0));
+    $('pickBtn').hidden = S.items.length > 0;
+    $('selBar').hidden = !S.items.length;
+    $('countLine').textContent = okN ? `נבחרו ${okN === 1 ? 'קובץ אחד' : okN + ' קבצים'} ✓` : probing ? '' : 'עוד לא נוסף קובץ תקין';
+    if (!S.items.length && S.ingestNote && /^נוספו/.test(S.ingestNote)) S.ingestNote = '';
+    this.setNote(S.ingestNote);
+    this.renderStatus();
   },
   steps(i, state, sub) {
     const li = document.querySelectorAll('#stepper li')[i]; if (!li) return;
@@ -453,7 +509,7 @@ const Pipeline = {
       if (code === 'E-ABORT') UI.show('upload');
       else if (code === 'E-NOUSABLE') { UI.show('upload'); UI.toast('לא מצאתי חומר מספיק חד או קשור לטיפול. נסי להעלות סרטונים קרובים של העין, באור טוב.', 7000); }
       else if (code === 'E-BG') { UI.show('upload'); this.showRetry('הייצוא נעצר כי המסך נסגר. נסי שוב והשאירי את המסך פתוח.'); }
-      else if (code === 'E-MP4') { UI.show('upload'); UI.toast('לא הצלחתי ליצור קובץ וידאו תקין במכשיר הזה. נסי שוב, או פתחי את הכלי בכרום / עדכני את iOS. (פרטים לתמיכה: לחיצה ארוכה על התג "מצב בסיסי")', 12000); }
+      else if (code === 'E-MP4') { UI.show('upload'); UI.toast('לא הצלחתי ליצור קובץ וידאו תקין במכשיר הזה. נסי שוב, או פתחי את הכלי בכרום / עדכני את iOS. (פרטים לתמיכה: לחיצה ארוכה על הלוגו)', 12000); }
       else if (code === 'E-ENC') { UI.show('upload'); UI.toast('הדפדפן הזה לא מצליח לייצא וידאו. נסי בכרום או בספארי מעודכנים.', 7000); }
       else if (code === 'E-SEEK') { UI.show('upload'); this.showRetry('הסרטון כבד מדי לעריכה בטלפון (כנראה 4K). צלמי ב-1080p או שלחי את הסרטון לעצמך בוואטסאפ ונסי שוב.'); }
       else if (code === 'E-MEM') { UI.show('upload'); UI.toast('לטלפון נגמר הזיכרון באמצע. סגרי אפליקציות אחרות ונסי שוב, או השתמשי בפחות סרטונים.', 8000); }
@@ -615,6 +671,7 @@ window.__haniTest = {
     return added.map(summary);
   },
   async loadFiles(files) { await readyPromise; return (await Ingest.addFiles(files)).map(summary); },
+  items() { return S.items.map((it) => ({ ...summary(it), anaDur: it.anaDur || 0, probing: !!it.probing })); },
   setMark(name, mark) { const it = S.items.find((i) => i.name === name); if (it) { it.mark = mark; S.analysis = null; S.aiCls = null; UI.renderGrid(); } },
   setOptions(o) {
     TESTMODE.active = true;
