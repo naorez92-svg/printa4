@@ -55,7 +55,7 @@ def main():
         if ph in out:
             sys.exit(f'placeholder left: {ph}')
     urls = re.findall(r'https?://[^\s"\'<>)]*', out)
-    bad = [u for u in urls if not u.startswith('http://www.w3.org/2000/svg')]
+    bad = [u for u in urls if not (u.startswith('http://www.w3.org/2000/svg') or u.startswith('https://www.beshvili.com/hani/'))]
     if bad:
         sys.exit(f'external URLs left in output: {bad[:5]}')
     for pat in ['ctx.filter', '.filter =', 'getContext(\'webgl', 'getContext("webgl', 'Math.random(', 'ctx.rotate(', 'putImageData']:
