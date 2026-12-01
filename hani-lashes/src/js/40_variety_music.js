@@ -21,17 +21,22 @@ const Variety = {
     const c = (cat) => ok.filter((s) => s.cat === cat).length;
     return { result: c('result'), process: c('process'), before: c('before'), after: c('after'), detail: c('detail') };
   },
+  // distinct files (not segments): one clip cut into many segments is still one shot to the viewer
+  files(A, cats) {
+    const ok = A.segments.filter((s) => !s.dropped && s.q >= 0.25 && (!cats || cats.includes(s.cat)) && A.items.find((i) => i.id === s.itemId).status === 'ok');
+    return new Set(ok.map((s) => s.itemId)).size;
+  },
   requires(id, A) {
-    const n = this.counts(A);
-    if (id === 'pov') return n.result + n.after >= 1 && n.process >= 1;
+    const n = this.counts(A), all = this.files(A);
+    if (id === 'pov') return n.result + n.after >= 1 && n.process >= 1 && all >= 2;
     if (id === 'ba_reveal') return n.before >= 1 && (n.after >= 1 || n.result >= 1);
-    if (id === 'countdown') return n.result + n.after >= 1;
-    if (id === 'calm_process') return n.process >= 2;
+    if (id === 'countdown') return n.result + n.after >= 1 && all >= 3; // hook + three reasons
+    if (id === 'calm_process') return this.files(A, ['process']) >= 2;
     if (id === 'this_or_that') return !!Storyboard.pickPair(A);
-    if (id === 'myth_truth') return n.result + n.after >= 1 && n.process >= 1;
-    if (id === 'beat_sync') return n.result + n.after >= 1 && Storyboard.rapidPool(A, ['process', 'detail', 'result', 'after']).length >= 3;
-    if (id === 'speed_ramp') return n.result + n.after >= 1 && n.process >= 1;
-    if (id === 'cinematic') return n.result + n.after >= 1 && n.process >= 1;
+    if (id === 'myth_truth') return n.result + n.after >= 1 && n.process >= 1 && all >= 2;
+    if (id === 'beat_sync') return n.result + n.after >= 1 && all >= 2 && Storyboard.rapidPool(A, ['process', 'detail', 'result', 'after']).length >= 3;
+    if (id === 'speed_ramp') return n.result + n.after >= 1 && n.process >= 1 && all >= 2;
+    if (id === 'cinematic') return n.result + n.after >= 1 && n.process >= 1 && all >= 2;
     return false;
   },
   BASE: { pov: 1, ba_reveal: 1.3, countdown: 0.9, calm_process: 0.7, this_or_that: 1.1, myth_truth: 1, beat_sync: 1.1, speed_ramp: 1, cinematic: 0.9 },
@@ -56,7 +61,7 @@ const Variety = {
     let id;
     if (w.every((x) => x <= 0)) {
       const last = hist.length ? hist[hist.length - 1].recipe : null;
-      id = avail.length ? [...avail].sort((a, b) => base[b] - base[a])[0] : 'countdown';
+      id = avail.length ? [...avail].sort((a, b) => base[b] - base[a])[0] : 'pov'; // pov degrades most gracefully
       if (avail.length > 1 && id === last) id = avail.find((x) => x !== last);
     } else id = RNG.pick(rng, ids, w);
     return { id, toast };

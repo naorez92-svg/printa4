@@ -99,7 +99,7 @@ const Analyzer = {
   async analyzeAll(items, onProgress, signal, wantStrips) {
     const t0 = performance.now();
     this.prof = { seek: 0, draw: 0, metrics: 0, open: 0 };
-    const its = items.filter((it) => it.status === 'ok');
+    const its = items.filter((it) => it.status === 'ok' && !it.probing && it.w > 0 && it.h > 0);
     const vids = its.filter((i) => i.kind === 'video');
     const totalVid = vids.reduce((s, i) => s + (i.anaDur || i.duration), 0);
     const sfps = clamp(150 / Math.max(0.1, totalVid), 1.5, 6);
@@ -130,12 +130,15 @@ const Analyzer = {
       const tO = performance.now();
       if (it.kind === 'video') { handle = await Frames.openVideo(it); src = handle.el; } else src = S.side[it.id].bitmap;
       this.prof.open += performance.now() - tO;
-      let prev = null;
+      let prev = null, skipped = 0;
       try {
         for (const t of times) {
           if (signal && signal.aborted) throw abortErr();
+          // the screen went off: media stalls, so wait instead of measuring stale frames
+          while (document.hidden) { if (signal && signal.aborted) throw abortErr(); await once(document, 'visibilitychange', 1000); }
           const tS = performance.now();
-          if (handle) await handle.seekTo(t);
+          // a timed-out seek leaves the previous frame on screen: retry once with patience, else skip the sample
+          if (handle && !(await handle.seekTo(t, 4000)) && !(await handle.seekTo(t, 10000))) { skipped++; done++; onProgress && onProgress(done, total); continue; }
           Analyzer.prof.seek += performance.now() - tS;
           // point-sampled downscale: smoothing would average away tiny catchlights (TUNING was measured this way)
           cx.imageSmoothingEnabled = false;
@@ -167,6 +170,8 @@ const Analyzer = {
           }
         }
       } finally { if (handle) handle.close(); }
+      if (!samples.length) { it.status = 'dropped'; it.dropReason = 'unreadable'; Log.warn('analysis_unreadable', it.name); continue; }
+      if (skipped) Log.warn('analysis_seek_skipped', `${it.name}: ${skipped}`);
       perItem[it.id] = this.itemStats(it, samples);
       tmp[it.id] = { grays, hists, foci, jpegs };
     }

@@ -248,35 +248,51 @@ const Guard = {
 };
 
 // ---------------- Sources ----------------
+// k < 1: the source is first drawn once into an intermediate canvas of k × its size (never below what the frame box
+// needs at its largest zoom), and the compositor draws from that copy. Same k in the seek and the playback paths.
 const Sources = {
   pool: [], stamp: 0,
-  async frame(itemId, key, t, f) {
+  async frame(itemId, key, t, f, k = 1) {
     const side = S.side[itemId];
     const it = S.items.find((i) => i.id === itemId);
-    if (it.kind === 'image') return { src: side.bitmap, w: side.bitmap.width, h: side.bitmap.height };
+    if (it.kind === 'image') return { src: side.bitmap, w: side.bitmap.width, h: side.bitmap.height, scale: 1 };
+    if (PB.active) { const r = await PB.frame(itemId, key, t, f, k); if (r) return r; }
     let e = this.pool.find((p) => p.key === key && p.itemId === itemId);
     if (!e) e = this.pool.find((p) => p.itemId === itemId && p.usedAt !== f);
     if (!e) {
       if (this.pool.length >= 2) {
         const victims = this.pool.filter((p) => p.usedAt !== f).sort((a, b) => a.lastUse - b.lastUse);
         const v = victims[0] || this.pool[0];
-        v.handle.close(); this.pool.splice(this.pool.indexOf(v), 1);
+        v.handle.close(); if (v.c) v.c.width = v.c.height = 0; this.pool.splice(this.pool.indexOf(v), 1);
       }
-      e = { itemId, key, handle: await Frames.openVideo(it), lastUse: 0, usedAt: -1 };
+      e = { itemId, key, handle: await Frames.openVideo(it), lastUse: 0, usedAt: -1, c: null, cAt: -2 };
       this.pool.push(e);
     }
     e.key = key; e.usedAt = f; e.lastUse = ++this.stamp;
-    await e.handle.seekTo(t);
-    return { src: e.handle.el, w: e.handle.w, h: e.handle.h, handle: e.handle };
+    // a timed-out seek leaves the old frame on the element: wait longer once, then fail loudly instead of encoding it
+    if (!(await e.handle.seekTo(t, 4000)) && !(await e.handle.seekTo(t, 12000))) throw codedErr('E-SEEK', `seek failed ${it.name}@${t.toFixed(2)}`);
+    const hd = e.handle;
+    if (k >= 1) return { src: hd.el, w: hd.w, h: hd.h, handle: hd, scale: 1 };
+    const pw = Math.max(2, Math.round(hd.w * k)), ph = Math.max(2, Math.round(hd.h * k));
+    if (!e.c) e.c = document.createElement('canvas');
+    if (e.c.width !== pw || e.c.height !== ph) { e.c.width = pw; e.c.height = ph; e.cAt = -2; }
+    if (e.cAt !== hd.presented || hd.presented < 0) { drawScaled(e.c, hd.el); e.cAt = hd.presented; }
+    return { src: e.c, w: pw, h: ph, handle: hd, scale: pw / hd.w };
   },
-  release() { for (const p of this.pool) p.handle.close(); this.pool = []; },
+  release() { for (const p of this.pool) { p.handle.close(); if (p.c) p.c.width = p.c.height = 0; } this.pool = []; },
 };
+function drawScaled(c, src) {
+  const x = c.getContext('2d', { alpha: false });
+  if (!x) throw codedErr('E-MEM', 'canvas memory exhausted'); // Safari returns null past its canvas memory cap
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(src, 0, 0, c.width, c.height);
+}
 
 // ---------------- Compositor ----------------
 const Compositor = {
-  sb: null, layer: null, lctx: null, blur: {}, wipeDiv: {}, shadows: new Map(), drawLog: [], logOn: false, W: 1080, H: 1920,
+  sb: null, layer: null, lctx: null, blur: {}, wipeDiv: {}, shadows: new Map(), drawLog: [], logOn: false, W: 1080, H: 1920, kCache: new WeakMap(),
   setup(sb) {
-    this.sb = sb; this.W = sb.W; this.H = sb.H; this.blur = {}; this.drawLog = [];
+    this.sb = sb; this.W = sb.W; this.H = sb.H; this.blur = {}; this.drawLog = []; this.kCache = new WeakMap();
     if (!this.layer) { this.layer = document.createElement('canvas'); }
     this.layer.width = sb.W; this.layer.height = sb.H;
     this.lctx = this.layer.getContext('2d', { alpha: false });
@@ -286,6 +302,56 @@ const Compositor = {
     for (const k in this.blur) { const b = this.blur[k]; b.a.width = b.a.height = b.b.width = b.b.height = 0; }
     this.blur = {}; this.shadows.clear();
   },
+  // intermediate scale for a footage source: the box size × the largest zoom the beat (and its transitions) can use
+  scaleOf(ref, beat) {
+    let k = this.kCache.get(ref);
+    if (k != null) return k;
+    const it = S.items.find((i) => i.id === ref.itemId);
+    if (!it || it.kind !== 'video' || !it.w) { this.kCache.set(ref, 1); return 1; }
+    const sb = this.sb, S1 = sb.W / 1080;
+    let zNeed = 1;
+    for (let f = Math.max(0, beat.f0 - 20); f < Math.min(sb.frames, beat.f1 + 20); f++) zNeed = Math.max(zNeed, this.zoomAt(beat, f, ref).z);
+    const bi = sb.beats.indexOf(beat), nb = sb.beats[bi + 1];
+    if (beat.tIn === 'zoomThrough' || (nb && nb.tIn === 'zoomThrough')) zNeed = Math.min(ref.zMax || 1, zNeed * 1.25); // zMul ≤ 1.25
+    const crop = ref.mode === 'full' ? ref.crop : null;
+    const cw = (crop ? crop.w : 1) * it.w, ch = (crop ? crop.h : 1) * it.h;
+    k = zNeed * 1.03 * Math.max(ref.rect.w * S1 / cw, ref.rect.h * S1 / ch);
+    // worth an extra copy when the source is much larger than the box (always for > 1080p sources)
+    k = k < 0.75 || (it.w * it.h > 1920 * 1080 && k < 1) ? k : 1;
+    this.kCache.set(ref, k);
+    return k;
+  },
+  // which beats renderFrame draws at frame f (keep in sync with the switch in renderFrame)
+  transitionAt(f) {
+    const beats = this.sb.beats;
+    let i = beats.findIndex((b) => f >= b.f0 && f < b.f1); if (i < 0) i = beats.length - 1;
+    const cur = beats[i];
+    let type = null, out = null, inn = null, p = 0;
+    const nxt = beats[i + 1];
+    if (nxt && nxt.tDur && nxt.tIn !== 'flash' && f >= nxt.f0 - nxt.tDur / 2) { type = nxt.tIn; out = cur; inn = nxt; p = (f - (nxt.f0 - nxt.tDur / 2)) / nxt.tDur; }
+    else if (i > 0 && cur.tDur && cur.tIn !== 'flash' && f < cur.f0 + cur.tDur / 2) { type = cur.tIn; out = beats[i - 1]; inn = cur; p = (f - (cur.f0 - cur.tDur / 2)) / cur.tDur; }
+    p = clamp(p, 0, 1);
+    return { i, cur, type, out, inn, p };
+  },
+  beatsDrawnAt(f) {
+    const { cur, type, out, inn, p } = this.transitionAt(f);
+    if (!type) return [cur];
+    if (type === 'crossfade' || type === 'zoomThrough') return [inn, out];
+    if (type === 'dipToCream' || type === 'whip') return p < 0.5 ? [out] : [inn];
+    if (type === 'push') return [out, inn];
+    if (type === 'iris') return 1150 * Ease.outCubic(p) > 1 ? [out, inn] : [out];
+    return [cur];
+  },
+  // the footage sources a beat draws at frame f, with their frame-provider keys
+  refsFor(beat, f) {
+    if (beat.kind === 'endcard') return [];
+    if (beat.layout === 'ba') return beat.sources.map((ref) => ({ ref, key: beat.key + ':' + ref.role }));
+    let ref = beat.sources[0];
+    if (beat.sources.length > 1) ref = beat.sources.find((s) => f >= s.f0 && f < s.f1) || (f < beat.sources[0].f0 ? beat.sources[0] : beat.sources[beat.sources.length - 1]);
+    return [{ ref, key: beat.key + ':' + beat.sources.indexOf(ref) }];
+  },
+  // the source frame index the frame-centre rule selects (logged for QA)
+  srcF(ref, t) { const it = S.items.find((i) => i.id === ref.itemId); return it && it.kind === 'video' ? Math.floor(quantT(t, it.duration) * 30) : 0; },
   srcTimeAt(ref, beat, f) {
     if (ref.freeze || !ref.speed || (!ref.speed.from && !ref.speed.to)) return ref.srcStart;
     const bf0 = ref.f0 ?? beat.f0, bf1 = ref.f1 ?? beat.f1;
@@ -427,14 +493,14 @@ const Compositor = {
         ctx.restore();
       }
     }
-    return { type: ref.mode, itemId: ref.itemId, srcT: null, srcRect: [r2(d.sx), r2(d.sy), r2(d.sw), r2(d.sh)], dstRect: [r2(r.x), r2(r.y), r2(r.w), r2(r.h)], z: r3(z), mode: ref.mode, fx: d.fx };
+    return { type: ref.mode, itemId: ref.itemId, srcT: null, srcRect: [r2(d.sx / (fr.scale || 1)), r2(d.sy / (fr.scale || 1)), r2(d.sw / (fr.scale || 1)), r2(d.sh / (fr.scale || 1))], dstRect: [r2(r.x), r2(r.y), r2(r.w), r2(r.h)], z: r3(z), mode: ref.mode, fx: d.fx };
   },
   async drawBeat(ctx, beat, f, o = {}) {
     const layers = [];
     if (beat.kind === 'endcard') { this.drawEnd(ctx, beat, f, layers); return layers; }
     if (beat.layout === 'ba') {
       const frs = [];
-      for (const ref of beat.sources) frs.push(await Sources.frame(ref.itemId, beat.key + ':' + ref.role, this.srcTimeAt(ref, beat, f), f));
+      for (const { ref, key } of this.refsFor(beat, f)) frs.push(await Sources.frame(ref.itemId, key, this.srcTimeAt(ref, beat, f), f, this.scaleOf(ref, beat)));
       const after = frs[1];
       layers.push(this.drawBlurBg(ctx, after, beat.key, f));
       if (beat.kind === 'ba_wipe') {
@@ -442,23 +508,22 @@ const Compositor = {
         const p = Ease.inOutCubic(clamp((f - beat.wipe.f0) / Math.max(1, beat.wipe.f1 - beat.wipe.f0), 0, 1));
         const r = ref.rect; const divX = r.x + r.w * (1 - p);
         // before (whole card), then after revealed right of the divider (moving right → left)
-        const lb = this.drawFootage(ctx, frs[0], refB, beat, f, { ...o, noShake: true }); lb.srcT = r3(this.srcTimeAt(refB, beat, f)); layers.push(lb);
+        const lb = this.drawFootage(ctx, frs[0], refB, beat, f, { ...o, noShake: true }); lb.srcT = r3(this.srcTimeAt(refB, beat, f)); lb.srcF = this.srcF(refB, this.srcTimeAt(refB, beat, f)); layers.push(lb);
         ctx.save(); ctx.beginPath(); ctx.rect(divX, 0, 1080 - divX, 1920); ctx.clip();
-        const la = this.drawFootage(ctx, frs[1], ref, beat, f, { ...o, noShake: true }); la.srcT = r3(this.srcTimeAt(ref, beat, f)); layers.push(la);
+        const la = this.drawFootage(ctx, frs[1], ref, beat, f, { ...o, noShake: true }); la.srcT = r3(this.srcTimeAt(ref, beat, f)); la.srcF = this.srcF(ref, this.srcTimeAt(ref, beat, f)); layers.push(la);
         ctx.restore();
         if (p > 0 && p < 1) { ctx.fillStyle = COLORS.gold; ctx.fillRect(divX - 2, r.y, 4, r.h); }
         this.wipeDiv[beat.key] = divX;
       } else {
-        beat.sources.forEach((ref, k) => { const l = this.drawFootage(ctx, frs[k], ref, beat, f, o); l.srcT = r3(this.srcTimeAt(ref, beat, f)); layers.push(l); });
+        beat.sources.forEach((ref, k) => { const l = this.drawFootage(ctx, frs[k], ref, beat, f, o); l.srcT = r3(this.srcTimeAt(ref, beat, f)); l.srcF = this.srcF(ref, this.srcTimeAt(ref, beat, f)); layers.push(l); });
       }
       return layers;
     }
-    let ref = beat.sources[0];
-    if (beat.sources.length > 1) ref = beat.sources.find((s) => f >= s.f0 && f < s.f1) || (f < beat.sources[0].f0 ? beat.sources[0] : beat.sources[beat.sources.length - 1]);
+    const { ref, key } = this.refsFor(beat, f)[0];
     const t = this.srcTimeAt(ref, beat, f);
-    const fr = await Sources.frame(ref.itemId, beat.key + ':' + beat.sources.indexOf(ref), t, f);
+    const fr = await Sources.frame(ref.itemId, key, t, f, this.scaleOf(ref, beat));
     if (ref.mode === 'card') layers.push(this.drawBlurBg(ctx, fr, beat.key + ':' + beat.sources.indexOf(ref) + (o.layerTag || ''), f));
-    const l = this.drawFootage(ctx, fr, ref, beat, f, o); l.srcT = r3(t);
+    const l = this.drawFootage(ctx, fr, ref, beat, f, o); l.srcT = r3(t); l.srcF = this.srcF(ref, t);
     layers.push(l);
     return layers;
   },
@@ -496,13 +561,7 @@ const Compositor = {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = COLORS.cream; ctx.fillRect(0, 0, 1080, 1920);
     const beats = sb.beats;
-    let i = beats.findIndex((b) => f >= b.f0 && f < b.f1); if (i < 0) i = beats.length - 1;
-    const cur = beats[i];
-    let type = null, out = null, inn = null, p = 0;
-    const nxt = beats[i + 1];
-    if (nxt && nxt.tDur && nxt.tIn !== 'flash' && f >= nxt.f0 - nxt.tDur / 2) { type = nxt.tIn; out = cur; inn = nxt; p = (f - (nxt.f0 - nxt.tDur / 2)) / nxt.tDur; }
-    else if (i > 0 && cur.tDur && cur.tIn !== 'flash' && f < cur.f0 + cur.tDur / 2) { type = cur.tIn; out = beats[i - 1]; inn = cur; p = (f - (cur.f0 - cur.tDur / 2)) / cur.tDur; }
-    p = clamp(p, 0, 1);
+    const { cur, type, out, inn, p } = this.transitionAt(f);
     let layers = [];
     const L = this.lctx;
     const layerDraw = async (beat, o) => { L.setTransform(S1, 0, 0, S1, 0, 0); L.globalAlpha = 1; L.fillStyle = COLORS.cream; L.fillRect(0, 0, 1080, 1920); return this.drawBeat(L, beat, f, { ...o, layerTag: '#L' }); };
@@ -598,91 +657,10 @@ const Compositor = {
       }
       ctx.restore(); fx.push('dots');
     }
-    if (this.logOn && (f % 15 === 0 || beats.some((b) => f === b.f0 || f === b.f1 - 1))) {
+    if (this.logOn && (f % 15 === 0 || OPTS.logAllFrames || beats.some((b) => f === b.f0 || f === b.f1 - 1))) {
       this.drawLog.push({ f, t: r3(f / FPS), beat: cur.key, layers, text: texts, fx });
     }
     return { layers, texts };
-  },
-};
-
-// ---------------- Encoder ----------------
-const Encoder = {
-  async render(sb, audioBuffer, audioCfg, onProgress, signal, preview) {
-    const W = sb.W, H = sb.H;
-    const caps = await Caps.detect();
-    if (!caps.webcodecs || !caps.muxer) throw codedErr('E-ENC', 'no webcodecs/muxer');
-    const videoCfg = W === 1080 ? caps.video1080 : caps.video720;
-    if (!videoCfg) throw codedErr('E-ENC', 'no H.264 config');
-    const t0 = performance.now();
-    const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    let wake = null;
-    try { wake = await navigator.wakeLock?.request('screen'); } catch (_) {}
-    let hasAudio = !!(audioCfg && audioBuffer);
-    const SR = audioBuffer ? audioBuffer.sampleRate : 48000;
-    const mkMain = (withAudio) => new Mp4Muxer.Muxer({
-      target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: 30 },
-      audio: withAudio ? { codec: audioCfg.codec === 'opus' ? 'opus' : 'aac', numberOfChannels: 2, sampleRate: SR } : undefined,
-      fastStart: 'in-memory', firstTimestampBehavior: 'cross-track-offset',
-    });
-    let muxMain = mkMain(hasAudio);
-    let muxSilent = hasAudio ? new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: 30 }, fastStart: 'in-memory' }) : null;
-    let note = null;
-    // 1) audio first
-    if (hasAudio) {
-      try {
-        let aerr = null;
-        const ae = new AudioEncoder({ output: (c, m) => muxMain.addAudioChunk(c, m), error: (e) => { aerr = e; } });
-        ae.configure(audioCfg);
-        const buf = audioBuffer, L0 = buf.getChannelData(0), L1 = buf.getChannelData(1);
-        for (let i = 0; i < buf.length; i += 1024) {
-          if (aerr) throw aerr;
-          const n = Math.min(1024, buf.length - i), data = new Float32Array(2 * n);
-          data.set(L0.subarray(i, i + n), 0); data.set(L1.subarray(i, i + n), n);
-          const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / SR), data });
-          try { ae.encode(ad); } finally { ad.close(); }
-          if (ae.encodeQueueSize > 32) await sleep(0);
-        }
-        await ae.flush(); ae.close();
-        if (aerr) throw aerr;
-      } catch (e) {
-        Log.err('E-AUDIO', e); hasAudio = false; note = 'no-audio';
-        muxMain = mkMain(false); muxSilent = null;
-      }
-    }
-    // 2) video
-    let verr = null;
-    const ve = new VideoEncoder({ output: (c, m) => { muxMain.addVideoChunk(c, m); if (muxSilent) muxSilent.addVideoChunk(c, m); }, error: (e) => { verr = e; } });
-    ve.configure(videoCfg);
-    Compositor.setup(sb);
-    Compositor.logOn = true;
-    let lastUi = 0;
-    try {
-      for (let f = 0; f < sb.frames; f++) {
-        if (signal && signal.aborted) throw abortErr();
-        if (verr) throw verr;
-        await Compositor.renderFrame(ctx, f);
-        const vf = new VideoFrame(canvas, { timestamp: Math.round(f * 1e6 / 30), duration: Math.round(1e6 / 30), alpha: 'discard' });
-        try { if (ve.state === 'closed') throw codedErr('E-ENC', 'encoder closed'); ve.encode(vf, { keyFrame: f % 60 === 0 }); } finally { vf.close(); }
-        while (ve.encodeQueueSize > 4) await Promise.race([once(ve, 'dequeue', 50), sleep(10)]);
-        const now = performance.now();
-        if (f % 3 === 0 && preview) preview(canvas);
-        if (now - lastUi > 100 || f === sb.frames - 1) { lastUi = now; onProgress && onProgress((f + 1) / sb.frames, (now - t0) / (f + 1) * (sb.frames - f - 1) / 1000); }
-      }
-      await ve.flush();
-      if (verr) throw verr;
-    } finally {
-      try { if (ve.state !== 'closed') ve.close(); } catch (_) {}
-      Compositor.logOn = false;
-      Sources.release();
-      try { wake && wake.release(); } catch (_) {}
-    }
-    muxMain.finalize(); if (muxSilent) muxSilent.finalize();
-    const main = new Blob([muxMain.target.buffer], { type: 'video/mp4' });
-    const silent = muxSilent ? new Blob([muxSilent.target.buffer], { type: 'video/mp4' }) : main;
-    canvas.width = canvas.height = 0;
-    Compositor.teardown();
-    return { main, silent, meta: { hasAudio, audioCodec: hasAudio ? audioCfg.codec : null, videoCodec: videoCfg.codec, width: W, height: H, frames: sb.frames, durationSec: r3(sb.frames / FPS), ms: Math.round(performance.now() - t0), note } };
   },
 };
 

@@ -28,7 +28,7 @@ button,input,textarea{font-family:inherit}
 .hdr{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
 .hdr img{width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(24,18,16,.08)}
 .hdr h1{font-size:20px;font-weight:700;margin:0;flex:1;letter-spacing:-.2px}
-.badge{font-size:12px;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.badge{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:12px;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .badge.smart{color:var(--rose);border-color:var(--blush)}
 h2{font-size:24px;font-weight:700;margin:6px 0 14px;line-height:1.25}
 h3{font-size:17px;font-weight:700;margin:0 0 8px}
@@ -67,7 +67,7 @@ details[open]>summary::after{transform:rotate(90deg)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{position:relative}
 .chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.chips span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--cream);font-size:15px;font-weight:700}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--cream);font-size:15px;font-weight:700}
 .chips input:checked+span{background:var(--ink);color:var(--cream);border-color:var(--ink)}
 .chips input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
 .small{font-size:13px;color:var(--muted);line-height:1.5}
@@ -125,6 +125,17 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
 .sheet .panel h3{text-align:center;font-size:16px;color:var(--ink);unicode-bidi:plaintext;word-break:break-word;margin:0 0 4px;line-height:1.5}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 .retry{margin-top:14px}
+.tip{display:flex;gap:10px;align-items:flex-start}
+.tip span{flex:1}
+.tip button{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:rgba(24,18,16,.08);color:var(--ink);font-size:14px;cursor:pointer}
+#diag{position:fixed;inset:0;z-index:50;background:rgba(24,18,16,.55);display:flex;align-items:flex-end}
+#diag[hidden]{display:none}
+#diag .in{background:#fff;width:100%;max-height:85vh;border-radius:18px 18px 0 0;padding:12px;display:flex;flex-direction:column;gap:8px}
+#diagTxt{flex:1;overflow:auto;direction:ltr;text-align:left;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;margin:0;background:var(--cream);border-radius:10px;padding:8px}
+#diag .row{display:flex;gap:8px}
+#diagBtn{position:fixed;left:8px;bottom:90px;z-index:20}
+#pbBox{position:fixed;left:0;bottom:0;width:16px;height:4px;opacity:.01;pointer-events:none;overflow:hidden;z-index:0}
+#pbBox video{width:4px;height:4px;display:block;float:left}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:600px){.hdr{padding-top:22px}}
@@ -148,6 +159,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
     </label>
     <p class="count" id="countLine"></p>
     <div id="grid" class="grid"></div>
+    <p id="tip4k" class="note tip" role="note" hidden><span>טיפ: צילום ב-1080p מזרז את היצירה (הגדרות › מצלמה › הקלטת וידאו)</span><button type="button" id="tip4kX" aria-label="סגירה">✕</button></p>
     <p id="hint" class="hint" hidden>אפשר להקיש על תמונה כדי לסמן 'לפני' או 'אחרי'</p>
     <div id="retryBox" class="note retry" hidden><p id="retryMsg"></p><button type="button" id="retryBtn" class="mini">נסי שוב</button></div>
     <details class="opts">
@@ -196,6 +208,8 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
     </div></div>
   </section>
 
+ <div id="diag" hidden role="dialog" aria-label="אבחון"><div class="in"><pre id="diagTxt"></pre><div class="row"><button type="button" id="diagCopy" class="mini">העתקה</button><button type="button" id="diagClose" class="mini">סגירה</button></div></div></div>
+  <button type="button" id="diagBtn" class="mini" hidden>אבחון</button>
   <section id="scrProgress" class="screen" hidden aria-labelledby="prTitle">
     <h2 id="prTitle">עובדת על הריל שלך…</h2>
     <div class="prog">
@@ -223,7 +237,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
     </div>
     <button type="button" id="saveBtn" class="primary">שמירת הסרטון</button>
     <p id="saveHelp" class="help">בחלון שנפתח בחרי 'שמירת וידאו' כדי שיופיע בגלריה</p>
-    <p id="saveFallback" class="note" hidden>אם הסרטון לא נשמר: לחצי לחיצה ארוכה על הסרטון ובחרי 'שמירת סרטון'.</p>
+    <p id="saveFallback" class="note" hidden>לא נשמר? הקישי שוב על "שמירת הסרטון", ובחלון שנפתח בחרי "שמירת סרטון" כדי שיופיע בגלריה.</p>
     <div id="silentWrap"><button type="button" id="silentBtn" class="secondary">גרסה בלי מוזיקה</button><p class="help">להוספת סאונד טרנדי באינסטגרם/טיקטוק</p></div>
     <button type="button" id="againBtn" class="secondary">עוד גרסה</button>
     <p class="help">סגנון, מוזיקה ופתיח אחרים</p>
@@ -2157,6 +2171,10 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 const OPTS = {
   seed: null, recipe: 'auto', mood: 'auto', facts: '', handle: '', ai: true,
   resolution: null, audioCodec: 'auto', strictGuard: false, stubStorageThrow: false,
+  sourcePath: 'auto',     // export source acquisition: auto | playback | seek
+  testSeekDelayMs: 0,     // test hook only: artificial delay added to every export-time seek
+  benchEncoder: false,    // test hook only: run the latency-mode benchmark outside WebKit too
+  logAllFrames: false,    // test hook only: draw log for every frame
 };
 const TESTMODE = { active: false };
 
@@ -2200,7 +2218,7 @@ const Store = {
     try { if (OPTS.stubStorageThrow) throw new Error('stub'); window.localStorage.removeItem(k); } catch (_) {}
   },
 };
-const KEY_HISTORY = 'hani.history.v2', KEY_SETTINGS = 'hani.settings.v2', KEY_HINT = 'hani.hint.v2';
+const KEY_HISTORY = 'hani.history.v2', KEY_SETTINGS = 'hani.settings.v2', KEY_HINT = 'hani.hint.v2', KEY_TIP4K = 'hani.tip4k.v1';
 
 // ---------- RNG ----------
 function mulberry32(a) {
@@ -2339,16 +2357,16 @@ const Ingest = {
       if (!kind) { UI.toast(`הקובץ ${f.name} לא נתמך בדפדפן הזה`); continue; }
       accepted.push({ f, kind });
     }
-    const room = 12 - S.items.length;
+    const room = 12 - S.items.filter((i) => i.status === 'ok').length;
     if (accepted.length > room) UI.toast('אפשר עד 12 קבצים – הוספתי את הראשונים');
     const take = accepted.slice(0, Math.max(0, room));
-    const added = [];
+    const added = [], bad = {};
     if (take.length) { S.analysis = null; S.aiCls = null; }
     const baseOrder = S.items.length;
     for (let i = 0; i < take.length; i++) {
       const { f, kind } = take[i];
       const id = 'm' + (S.nextId++);
-      const item = { id, name: f.name, kind, order: baseOrder + i, w: 0, h: 0, duration: 0, lastModified: f.lastModified || 0, mark: 'auto', status: 'ok' };
+      const item = { id, name: f.name, kind, order: baseOrder + i, w: 0, h: 0, duration: 0, lastModified: f.lastModified || 0, mark: 'auto', status: 'ok', probing: true };
       S.items.push(item);
       S.side[id] = { file: f, url: URL.createObjectURL(f), thumbUrl: null, bitmap: null };
       added.push(item);
@@ -2356,12 +2374,14 @@ const Ingest = {
       try {
         if (kind === 'video') await this.probeVideo(item); else await this.probeImage(item);
       } catch (e) { Log.err('E-FILE', e); item.status = 'dropped'; item.dropReason = 'unsupported'; }
-      if (item.status === 'dropped') {
-        if (item.dropReason === 'unsupported_hevc') UI.toast(`הסרטון ${item.name} בפורמט שהדפדפן הזה לא מצליח לפתוח (כנראה HEVC). פתרון: באייפון – הגדרות › מצלמה › פורמטים › 'הכי תואם', או שלחי את הסרטון לעצמך בוואטסאפ ושמרי מחדש.`, 9000);
-        else UI.toast(`הקובץ ${item.name} לא נתמך בדפדפן הזה`);
-      }
+      item.probing = false;
+      if (item.status === 'dropped') (bad[item.dropReason] = bad[item.dropReason] || []).push(item.name);
       UI.renderGrid && UI.renderGrid();
     }
+    // one toast per kind of problem, not one per file
+    if (bad.unsupported_hevc) UI.toast(`${bad.unsupported_hevc.length > 1 ? bad.unsupported_hevc.length + ' סרטונים' : 'הסרטון ' + bad.unsupported_hevc[0]} בפורמט שהדפדפן הזה לא מצליח לפתוח (כנראה HEVC). פתרון: באייפון – הגדרות › מצלמה › פורמטים › 'הכי תואם', או שלחי את הסרטון לעצמך בוואטסאפ ושמרי מחדש.`, 9000);
+    if (bad.unsupported_heic) UI.toast(`${bad.unsupported_heic.length > 1 ? bad.unsupported_heic.length + ' תמונות' : 'התמונה ' + bad.unsupported_heic[0]} בפורמט HEIC שהדפדפן הזה לא פותח. צלמי מסך לתמונה או שמרי אותה כ-JPG ונסי שוב.`, 8000);
+    if (bad.unsupported) UI.toast(bad.unsupported.length > 1 ? `${bad.unsupported.length} קבצים לא נתמכים בדפדפן הזה: ${bad.unsupported.join(', ').slice(0, 80)}` : `הקובץ ${bad.unsupported[0]} לא נתמך בדפדפן הזה`);
     this.reorder();
     this.applyVideoCap(true);
     UI.renderGrid && UI.renderGrid();
@@ -2405,15 +2425,19 @@ const Ingest = {
     const bad = res !== 'ok' || el.videoWidth === 0 || !isFinite(el.duration);
     if (bad) {
       const f = side.file;
-      let hevc = f.type === 'video/quicktime' || /\.(mov|hevc)$/i.test(f.name);
-      if (!hevc && el.error && el.error.code === 4) {
-        try { hevc = window.MediaSource && MediaSource.isTypeSupported && MediaSource.isTypeSupported('video/mp4; codecs="hvc1.1.6.L120.90"') === false; } catch (_) {}
+      // claim HEVC only when the browser refused the format and it can't do HEVC (or it is an iPhone-style .mov/.hevc)
+      let hevc = false;
+      if (el.error && el.error.code === 4) {
+        let noHevc = false;
+        try { noHevc = el.canPlayType('video/mp4; codecs="hvc1"') === ''; } catch (_) {}
+        hevc = /\.(mov|hevc)$/i.test(f.name) || f.type === 'video/quicktime' ? true : noHevc;
       }
       item.status = 'dropped'; item.dropReason = hevc ? 'unsupported_hevc' : 'unsupported';
       Frames.killEl(el);
       return;
     }
     item.w = el.videoWidth; item.h = el.videoHeight; item.duration = el.duration; item.anaDur = el.duration;
+    if (item.w * item.h > 1920 * 1080 && UI.tip4k) UI.tip4k();
     // thumbnail
     try {
       const t = Math.min(0.5, item.duration / 2);
@@ -2441,7 +2465,7 @@ const Ingest = {
         const img = new Image(); img.decoding = 'async'; img.src = side.url;
         await img.decode();
         bmp = await createImageBitmap(img, opts(img.naturalWidth, img.naturalHeight));
-      } catch (e2) { item.status = 'dropped'; item.dropReason = 'unsupported'; return; }
+      } catch (e2) { item.status = 'dropped'; item.dropReason = /\.(heic|heif)$/i.test(f.name) || /hei[cf]/i.test(f.type) ? 'unsupported_heic' : 'unsupported'; return; }
     }
     side.bitmap = bmp; item.w = bmp.width; item.h = bmp.height; item.duration = 0; item.anaDur = 0;
     side.thumbUrl = await makeThumb(bmp, bmp.width, bmp.height);
@@ -2473,36 +2497,59 @@ async function makeThumb(src, w, h) {
 }
 
 // ---------- Frames ----------
+// export-time source statistics (seek count, test-only artificial seek delay)
+const SrcStats = { seeks: 0, delayMs: 0, rvTimeouts: 0, reset() { this.seeks = 0; this.rvTimeouts = 0; } };
 const Frames = {
   killEl(el) { try { el.pause(); el.removeAttribute('src'); el.load(); el.remove(); } catch (_) {} },
-  async openVideo(item) {
+  // el: optional pooled <video> to (re)use; it is not removed on close (the pool owns it)
+  async openVideo(item, el0) {
     const side = S.side[item.id];
-    const el = document.createElement('video');
+    const el = el0 || document.createElement('video');
     el.muted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', ''); el.preload = 'auto';
-    hiddenContainer().appendChild(el);
-    el.src = side.url;
-    const ok = await Promise.race([once(el, 'loadedmetadata', 8000), once(el, 'error', 8000).then(() => false)]);
-    if (!ok || !el.videoWidth) { this.killEl(el); throw codedErr('E-FILE', 'open failed ' + item.name); }
+    if (!el0) hiddenContainer().appendChild(el);
+    if (el.getAttribute('src') !== side.url || el.readyState < 1) {
+      const p = Promise.race([once(el, 'loadedmetadata', 8000), once(el, 'error', 8000).then(() => false)]);
+      el.src = side.url;
+      const ok = await p;
+      if (!ok || !el.videoWidth) { if (!el0) this.killEl(el); throw codedErr('E-FILE', 'open failed ' + item.name); }
+    }
     const caps = await Caps.detect();
     const h = {
-      item, el, w: el.videoWidth, h: el.videoHeight, duration: el.duration, presented: -1, timeouts: 0, lastUse: 0,
-      async seekTo(t) {
+      item, el, w: el.videoWidth, h: el.videoHeight, duration: el.duration, presented: -1, timeouts: 0, lastUse: 0, pooled: !!el0,
+      async seekTo(t, timeoutMs = 1500) {
         const fps = 30;
         let tq = (Math.floor(t * fps + 1e-6) + 0.5) / fps;
         tq = clamp(tq, 0.5 / fps, Math.max(0.5 / fps, h.duration - 0.5 / fps));
         const fr = Math.floor(tq * fps);
-        if (h.presented === fr) return true;
-        let rv = null;
-        if (caps.isWebKit && el.requestVideoFrameCallback) rv = new Promise((r) => el.requestVideoFrameCallback(() => r()));
-        const p = once(el, 'seeked', 1500);
+        if (h.presented === fr && el.paused) return true;
+        SrcStats.seeks++;
+        if (SrcStats.delayMs) await sleep(SrcStats.delayMs);
+        if (!el.paused) el.pause();
+        let rv = null, afterSeek = false, presented = false, wake = null;
+        h.lastMediaTime = null;
+        // WebKit, and any in-viewport (pooled) element: the seeked frame becomes drawable only once presented.
+        // A callback for an older frame (still queued from before the seek) is ignored.
+        const near = (md) => md && md.mediaTime <= tq + 1e-3 && md.mediaTime > tq - 1.5 / fps;
+        const waitPresent = (caps.isWebKit || h.pooled) && el.requestVideoFrameCallback;
+        if (waitPresent) {
+          const cb = (now, md) => {
+            if (presented) return;
+            if (afterSeek || near(md)) { presented = true; if (near(md)) h.lastMediaTime = md.mediaTime; if (wake) wake(true); }
+            else el.requestVideoFrameCallback(cb);
+          };
+          el.requestVideoFrameCallback(cb);
+          rv = new Promise((r) => { wake = r; });
+        }
+        const p = once(el, 'seeked', timeoutMs);
         el.currentTime = tq;
         const ok2 = await p;
+        afterSeek = true;
         if (!ok2) { h.timeouts++; Log.warn('seek_timeout', `${item.name}@${tq.toFixed(3)}`); }
-        if (rv) await Promise.race([rv, sleep(50)]);
+        if (rv && !presented && !(await Promise.race([rv, sleep(h.pooled ? 250 : 50)]))) SrcStats.rvTimeouts = (SrcStats.rvTimeouts || 0) + 1;
         h.presented = ok2 ? fr : h.presented;
         return ok2;
       },
-      close() { Frames.killEl(el); },
+      close() { if (h.pooled) VPool.release(el); else Frames.killEl(el); },
     };
     return h;
   },
@@ -2609,7 +2656,7 @@ const Analyzer = {
   async analyzeAll(items, onProgress, signal, wantStrips) {
     const t0 = performance.now();
     this.prof = { seek: 0, draw: 0, metrics: 0, open: 0 };
-    const its = items.filter((it) => it.status === 'ok');
+    const its = items.filter((it) => it.status === 'ok' && !it.probing && it.w > 0 && it.h > 0);
     const vids = its.filter((i) => i.kind === 'video');
     const totalVid = vids.reduce((s, i) => s + (i.anaDur || i.duration), 0);
     const sfps = clamp(150 / Math.max(0.1, totalVid), 1.5, 6);
@@ -2640,12 +2687,15 @@ const Analyzer = {
       const tO = performance.now();
       if (it.kind === 'video') { handle = await Frames.openVideo(it); src = handle.el; } else src = S.side[it.id].bitmap;
       this.prof.open += performance.now() - tO;
-      let prev = null;
+      let prev = null, skipped = 0;
       try {
         for (const t of times) {
           if (signal && signal.aborted) throw abortErr();
+          // the screen went off: media stalls, so wait instead of measuring stale frames
+          while (document.hidden) { if (signal && signal.aborted) throw abortErr(); await once(document, 'visibilitychange', 1000); }
           const tS = performance.now();
-          if (handle) await handle.seekTo(t);
+          // a timed-out seek leaves the previous frame on screen: retry once with patience, else skip the sample
+          if (handle && !(await handle.seekTo(t, 4000)) && !(await handle.seekTo(t, 10000))) { skipped++; done++; onProgress && onProgress(done, total); continue; }
           Analyzer.prof.seek += performance.now() - tS;
           // point-sampled downscale: smoothing would average away tiny catchlights (TUNING was measured this way)
           cx.imageSmoothingEnabled = false;
@@ -2677,6 +2727,8 @@ const Analyzer = {
           }
         }
       } finally { if (handle) handle.close(); }
+      if (!samples.length) { it.status = 'dropped'; it.dropReason = 'unreadable'; Log.warn('analysis_unreadable', it.name); continue; }
+      if (skipped) Log.warn('analysis_seek_skipped', `${it.name}: ${skipped}`);
       perItem[it.id] = this.itemStats(it, samples);
       tmp[it.id] = { grays, hists, foci, jpegs };
     }
@@ -3521,17 +3573,22 @@ const Variety = {
     const c = (cat) => ok.filter((s) => s.cat === cat).length;
     return { result: c('result'), process: c('process'), before: c('before'), after: c('after'), detail: c('detail') };
   },
+  // distinct files (not segments): one clip cut into many segments is still one shot to the viewer
+  files(A, cats) {
+    const ok = A.segments.filter((s) => !s.dropped && s.q >= 0.25 && (!cats || cats.includes(s.cat)) && A.items.find((i) => i.id === s.itemId).status === 'ok');
+    return new Set(ok.map((s) => s.itemId)).size;
+  },
   requires(id, A) {
-    const n = this.counts(A);
-    if (id === 'pov') return n.result + n.after >= 1 && n.process >= 1;
+    const n = this.counts(A), all = this.files(A);
+    if (id === 'pov') return n.result + n.after >= 1 && n.process >= 1 && all >= 2;
     if (id === 'ba_reveal') return n.before >= 1 && (n.after >= 1 || n.result >= 1);
-    if (id === 'countdown') return n.result + n.after >= 1;
-    if (id === 'calm_process') return n.process >= 2;
+    if (id === 'countdown') return n.result + n.after >= 1 && all >= 3; // hook + three reasons
+    if (id === 'calm_process') return this.files(A, ['process']) >= 2;
     if (id === 'this_or_that') return !!Storyboard.pickPair(A);
-    if (id === 'myth_truth') return n.result + n.after >= 1 && n.process >= 1;
-    if (id === 'beat_sync') return n.result + n.after >= 1 && Storyboard.rapidPool(A, ['process', 'detail', 'result', 'after']).length >= 3;
-    if (id === 'speed_ramp') return n.result + n.after >= 1 && n.process >= 1;
-    if (id === 'cinematic') return n.result + n.after >= 1 && n.process >= 1;
+    if (id === 'myth_truth') return n.result + n.after >= 1 && n.process >= 1 && all >= 2;
+    if (id === 'beat_sync') return n.result + n.after >= 1 && all >= 2 && Storyboard.rapidPool(A, ['process', 'detail', 'result', 'after']).length >= 3;
+    if (id === 'speed_ramp') return n.result + n.after >= 1 && n.process >= 1 && all >= 2;
+    if (id === 'cinematic') return n.result + n.after >= 1 && n.process >= 1 && all >= 2;
     return false;
   },
   BASE: { pov: 1, ba_reveal: 1.3, countdown: 0.9, calm_process: 0.7, this_or_that: 1.1, myth_truth: 1, beat_sync: 1.1, speed_ramp: 1, cinematic: 0.9 },
@@ -3556,7 +3613,7 @@ const Variety = {
     let id;
     if (w.every((x) => x <= 0)) {
       const last = hist.length ? hist[hist.length - 1].recipe : null;
-      id = avail.length ? [...avail].sort((a, b) => base[b] - base[a])[0] : 'countdown';
+      id = avail.length ? [...avail].sort((a, b) => base[b] - base[a])[0] : 'pov'; // pov degrades most gracefully
       if (avail.length > 1 && id === last) id = avail.find((x) => x !== last);
     } else id = RNG.pick(rng, ids, w);
     return { id, toast };
@@ -3763,6 +3820,10 @@ const REQ_HE = {
   calm_process: 'לסגנון הזה צריך לפחות שני סרטוני תהליך – בחרתי סגנון אחר',
   speed_ramp: 'לסגנון הזה צריך סרטוני תהליך ותוצאה – בחרתי סגנון אחר',
   beat_sync: 'לסגנון הזה צריך כמה סרטונים – בחרתי סגנון אחר',
+  countdown: 'ל"3 סיבות" צריך לפחות 3 קטעים שונים, כולל תוצאה – בחרתי סגנון אחר',
+  pov: 'לסגנון POV צריך סרטון תהליך וסרטון תוצאה – בחרתי סגנון אחר',
+  myth_truth: 'ל"מיתוס או אמת" צריך סרטון תהליך וסרטון תוצאה – בחרתי סגנון אחר',
+  cinematic: 'לקלוז־אפ הסינמטי צריך סרטון תהליך וסרטון תוצאה – בחרתי סגנון אחר',
 };
 const MOOD_HE = { luxury_lofi: 'יוקרתי רגוע', pop_glam: 'פופ זוהר', afro_house: 'אפרו האוס', silent: 'בלי מוזיקה' };
 // [purpose for the AI, max words per line, bank key, bank only (never AI-written)]
@@ -3801,7 +3862,7 @@ const RECIPES = {
     ],
   },
   ba_reveal: {
-    moods: { luxury_lofi: 3, pop_glam: 2 }, angles: ['ba_shock', 'no_filter', 'confidence', 'reaction'], tsets: ['soft', 'glam'], tpacks: ['classic', 'marker', 'soft'], style: 'beat',
+    moods: { luxury_lofi: 3, pop_glam: 2 }, angles: ['ba_shock', 'no_filter', 'confidence'], tsets: ['soft', 'glam'], tpacks: ['classic', 'marker', 'soft'], style: 'beat',
     slots: [
       { key: 'hook', dur: 1.5, want: ['before'], fx: [KB(1, 1.06)], label: 'before', text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'mont', dur: 2.5, kind: 'montage', want: ['process'], speed: [1.5, 1.5], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|crossfade' },
@@ -4182,8 +4243,10 @@ const Storyboard = {
           const kind = Layout.baKindFor(items[bef.itemId], items[aft.itemId], rng, sl.baMode);
           plan.push({ sl, kind, t0, dur: sl.dur, segs: [bef, aft] }); tN += sl.dur; prevItem = aft.itemId; continue;
         }
-        if (sl.orHero) {
-          const s = pickFor({ ...sl, best: true }, ['result', 'after'], t0);
+        // the hero slot follows from the same pool: with a single result file this would show it twice in a row
+        const resFiles = new Set(usable.filter((s) => ['result', 'after'].includes(s.cat)).map((s) => s.itemId)).size;
+        if (sl.orHero && resFiles >= 2) {
+          const s = pickFor({ ...sl, best: true }, ['result', 'after'], t0, { exclude: [prevItem] });
           if (s) { markUse(s, t0, 'kb'); plan.push({ sl: { ...sl, fx: [{ type: 'kenBurns', from: 1, to: 1.05 }], text: null, want: ['result'] }, kind: isVid(s) ? 'clip' : 'still', t0, dur: sl.dur, segs: [s] }); tN += sl.dur; prevItem = s.itemId; continue; }
         }
         if (sl.optional) continue;
@@ -4228,7 +4291,9 @@ const Storyboard = {
       } else p.cap = Infinity;
     }
     // ---- 3. target T ----
-    const T = clamp(Math.round(0.9 * A.usableVideoSec + 2.0 * A.stills + 2.0), 15, 30);
+    // little material → a shorter reel instead of looping one clip (≥ 8 s)
+    const floor = clamp(Math.round(2.2 * A.usableVideoSec + 2.0 * A.stills + 2.0), 8, 15);
+    const T = clamp(Math.round(0.9 * A.usableVideoSec + 2.0 * A.stills + 2.0), floor, 30);
     // ---- 4. snapping on the music grid, with fit-to-T ----
     const durs = plan.map((p) => p.dur);
     let layout = null, grid = null;
@@ -4259,14 +4324,14 @@ const Storyboard = {
     };
     layout = doSnap();
     const total = () => layout[layout.length - 1].t1;
-    const goal = Math.max(15, T);
+    const goal = T; // ≥ 15 with normal material, shorter (≥ 8) when there is very little
     // extend hero/result slots (then any) toward the goal
-    const prio = ['hero', 'r1', 'reveal', 'reason1', 'truth', 'slow', 'vote', 'ba', 'reason2', 'p1', 'mont', 'ramp', 'rapid', 'myth', 'opt1', 'opt2', 'p2', 'reason3', 'detail', 'rapid2'];
+    const prio = ['hero', 'r1', 'reveal', 'reason1', 'truth', 'slow', 'vote', 'ba', 'reason2', 'p1', 'mont', 'ramp', 'rapid', 'myth', 'opt1', 'opt2', 'p2', 'reason3', 'detail', 'rapid2', 'hook'];
     for (let guard = 0; guard < 40 && total() < goal - 0.05; guard++) {
       let grown = false;
       for (const key of prio) {
         const i = plan.findIndex((p) => p.sl.key === key);
-        if (i <= 0) continue;
+        if (i < 0 || (i === 0 && plan[0].kind !== 'still')) continue; // a single photo may hold longer as the hook
         const p = plan[i];
         const maxD = Math.min(1.6 * p.dur, Math.max(0.6 * p.dur, p.cap));
         const cur = layout[i].t1 - layout[i].t0;
@@ -4846,35 +4911,51 @@ const Guard = {
 };
 
 // ---------------- Sources ----------------
+// k < 1: the source is first drawn once into an intermediate canvas of k × its size (never below what the frame box
+// needs at its largest zoom), and the compositor draws from that copy. Same k in the seek and the playback paths.
 const Sources = {
   pool: [], stamp: 0,
-  async frame(itemId, key, t, f) {
+  async frame(itemId, key, t, f, k = 1) {
     const side = S.side[itemId];
     const it = S.items.find((i) => i.id === itemId);
-    if (it.kind === 'image') return { src: side.bitmap, w: side.bitmap.width, h: side.bitmap.height };
+    if (it.kind === 'image') return { src: side.bitmap, w: side.bitmap.width, h: side.bitmap.height, scale: 1 };
+    if (PB.active) { const r = await PB.frame(itemId, key, t, f, k); if (r) return r; }
     let e = this.pool.find((p) => p.key === key && p.itemId === itemId);
     if (!e) e = this.pool.find((p) => p.itemId === itemId && p.usedAt !== f);
     if (!e) {
       if (this.pool.length >= 2) {
         const victims = this.pool.filter((p) => p.usedAt !== f).sort((a, b) => a.lastUse - b.lastUse);
         const v = victims[0] || this.pool[0];
-        v.handle.close(); this.pool.splice(this.pool.indexOf(v), 1);
+        v.handle.close(); if (v.c) v.c.width = v.c.height = 0; this.pool.splice(this.pool.indexOf(v), 1);
       }
-      e = { itemId, key, handle: await Frames.openVideo(it), lastUse: 0, usedAt: -1 };
+      e = { itemId, key, handle: await Frames.openVideo(it), lastUse: 0, usedAt: -1, c: null, cAt: -2 };
       this.pool.push(e);
     }
     e.key = key; e.usedAt = f; e.lastUse = ++this.stamp;
-    await e.handle.seekTo(t);
-    return { src: e.handle.el, w: e.handle.w, h: e.handle.h, handle: e.handle };
+    // a timed-out seek leaves the old frame on the element: wait longer once, then fail loudly instead of encoding it
+    if (!(await e.handle.seekTo(t, 4000)) && !(await e.handle.seekTo(t, 12000))) throw codedErr('E-SEEK', `seek failed ${it.name}@${t.toFixed(2)}`);
+    const hd = e.handle;
+    if (k >= 1) return { src: hd.el, w: hd.w, h: hd.h, handle: hd, scale: 1 };
+    const pw = Math.max(2, Math.round(hd.w * k)), ph = Math.max(2, Math.round(hd.h * k));
+    if (!e.c) e.c = document.createElement('canvas');
+    if (e.c.width !== pw || e.c.height !== ph) { e.c.width = pw; e.c.height = ph; e.cAt = -2; }
+    if (e.cAt !== hd.presented || hd.presented < 0) { drawScaled(e.c, hd.el); e.cAt = hd.presented; }
+    return { src: e.c, w: pw, h: ph, handle: hd, scale: pw / hd.w };
   },
-  release() { for (const p of this.pool) p.handle.close(); this.pool = []; },
+  release() { for (const p of this.pool) { p.handle.close(); if (p.c) p.c.width = p.c.height = 0; } this.pool = []; },
 };
+function drawScaled(c, src) {
+  const x = c.getContext('2d', { alpha: false });
+  if (!x) throw codedErr('E-MEM', 'canvas memory exhausted'); // Safari returns null past its canvas memory cap
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(src, 0, 0, c.width, c.height);
+}
 
 // ---------------- Compositor ----------------
 const Compositor = {
-  sb: null, layer: null, lctx: null, blur: {}, wipeDiv: {}, shadows: new Map(), drawLog: [], logOn: false, W: 1080, H: 1920,
+  sb: null, layer: null, lctx: null, blur: {}, wipeDiv: {}, shadows: new Map(), drawLog: [], logOn: false, W: 1080, H: 1920, kCache: new WeakMap(),
   setup(sb) {
-    this.sb = sb; this.W = sb.W; this.H = sb.H; this.blur = {}; this.drawLog = [];
+    this.sb = sb; this.W = sb.W; this.H = sb.H; this.blur = {}; this.drawLog = []; this.kCache = new WeakMap();
     if (!this.layer) { this.layer = document.createElement('canvas'); }
     this.layer.width = sb.W; this.layer.height = sb.H;
     this.lctx = this.layer.getContext('2d', { alpha: false });
@@ -4884,6 +4965,56 @@ const Compositor = {
     for (const k in this.blur) { const b = this.blur[k]; b.a.width = b.a.height = b.b.width = b.b.height = 0; }
     this.blur = {}; this.shadows.clear();
   },
+  // intermediate scale for a footage source: the box size × the largest zoom the beat (and its transitions) can use
+  scaleOf(ref, beat) {
+    let k = this.kCache.get(ref);
+    if (k != null) return k;
+    const it = S.items.find((i) => i.id === ref.itemId);
+    if (!it || it.kind !== 'video' || !it.w) { this.kCache.set(ref, 1); return 1; }
+    const sb = this.sb, S1 = sb.W / 1080;
+    let zNeed = 1;
+    for (let f = Math.max(0, beat.f0 - 20); f < Math.min(sb.frames, beat.f1 + 20); f++) zNeed = Math.max(zNeed, this.zoomAt(beat, f, ref).z);
+    const bi = sb.beats.indexOf(beat), nb = sb.beats[bi + 1];
+    if (beat.tIn === 'zoomThrough' || (nb && nb.tIn === 'zoomThrough')) zNeed = Math.min(ref.zMax || 1, zNeed * 1.25); // zMul ≤ 1.25
+    const crop = ref.mode === 'full' ? ref.crop : null;
+    const cw = (crop ? crop.w : 1) * it.w, ch = (crop ? crop.h : 1) * it.h;
+    k = zNeed * 1.03 * Math.max(ref.rect.w * S1 / cw, ref.rect.h * S1 / ch);
+    // worth an extra copy when the source is much larger than the box (always for > 1080p sources)
+    k = k < 0.75 || (it.w * it.h > 1920 * 1080 && k < 1) ? k : 1;
+    this.kCache.set(ref, k);
+    return k;
+  },
+  // which beats renderFrame draws at frame f (keep in sync with the switch in renderFrame)
+  transitionAt(f) {
+    const beats = this.sb.beats;
+    let i = beats.findIndex((b) => f >= b.f0 && f < b.f1); if (i < 0) i = beats.length - 1;
+    const cur = beats[i];
+    let type = null, out = null, inn = null, p = 0;
+    const nxt = beats[i + 1];
+    if (nxt && nxt.tDur && nxt.tIn !== 'flash' && f >= nxt.f0 - nxt.tDur / 2) { type = nxt.tIn; out = cur; inn = nxt; p = (f - (nxt.f0 - nxt.tDur / 2)) / nxt.tDur; }
+    else if (i > 0 && cur.tDur && cur.tIn !== 'flash' && f < cur.f0 + cur.tDur / 2) { type = cur.tIn; out = beats[i - 1]; inn = cur; p = (f - (cur.f0 - cur.tDur / 2)) / cur.tDur; }
+    p = clamp(p, 0, 1);
+    return { i, cur, type, out, inn, p };
+  },
+  beatsDrawnAt(f) {
+    const { cur, type, out, inn, p } = this.transitionAt(f);
+    if (!type) return [cur];
+    if (type === 'crossfade' || type === 'zoomThrough') return [inn, out];
+    if (type === 'dipToCream' || type === 'whip') return p < 0.5 ? [out] : [inn];
+    if (type === 'push') return [out, inn];
+    if (type === 'iris') return 1150 * Ease.outCubic(p) > 1 ? [out, inn] : [out];
+    return [cur];
+  },
+  // the footage sources a beat draws at frame f, with their frame-provider keys
+  refsFor(beat, f) {
+    if (beat.kind === 'endcard') return [];
+    if (beat.layout === 'ba') return beat.sources.map((ref) => ({ ref, key: beat.key + ':' + ref.role }));
+    let ref = beat.sources[0];
+    if (beat.sources.length > 1) ref = beat.sources.find((s) => f >= s.f0 && f < s.f1) || (f < beat.sources[0].f0 ? beat.sources[0] : beat.sources[beat.sources.length - 1]);
+    return [{ ref, key: beat.key + ':' + beat.sources.indexOf(ref) }];
+  },
+  // the source frame index the frame-centre rule selects (logged for QA)
+  srcF(ref, t) { const it = S.items.find((i) => i.id === ref.itemId); return it && it.kind === 'video' ? Math.floor(quantT(t, it.duration) * 30) : 0; },
   srcTimeAt(ref, beat, f) {
     if (ref.freeze || !ref.speed || (!ref.speed.from && !ref.speed.to)) return ref.srcStart;
     const bf0 = ref.f0 ?? beat.f0, bf1 = ref.f1 ?? beat.f1;
@@ -5025,14 +5156,14 @@ const Compositor = {
         ctx.restore();
       }
     }
-    return { type: ref.mode, itemId: ref.itemId, srcT: null, srcRect: [r2(d.sx), r2(d.sy), r2(d.sw), r2(d.sh)], dstRect: [r2(r.x), r2(r.y), r2(r.w), r2(r.h)], z: r3(z), mode: ref.mode, fx: d.fx };
+    return { type: ref.mode, itemId: ref.itemId, srcT: null, srcRect: [r2(d.sx / (fr.scale || 1)), r2(d.sy / (fr.scale || 1)), r2(d.sw / (fr.scale || 1)), r2(d.sh / (fr.scale || 1))], dstRect: [r2(r.x), r2(r.y), r2(r.w), r2(r.h)], z: r3(z), mode: ref.mode, fx: d.fx };
   },
   async drawBeat(ctx, beat, f, o = {}) {
     const layers = [];
     if (beat.kind === 'endcard') { this.drawEnd(ctx, beat, f, layers); return layers; }
     if (beat.layout === 'ba') {
       const frs = [];
-      for (const ref of beat.sources) frs.push(await Sources.frame(ref.itemId, beat.key + ':' + ref.role, this.srcTimeAt(ref, beat, f), f));
+      for (const { ref, key } of this.refsFor(beat, f)) frs.push(await Sources.frame(ref.itemId, key, this.srcTimeAt(ref, beat, f), f, this.scaleOf(ref, beat)));
       const after = frs[1];
       layers.push(this.drawBlurBg(ctx, after, beat.key, f));
       if (beat.kind === 'ba_wipe') {
@@ -5040,23 +5171,22 @@ const Compositor = {
         const p = Ease.inOutCubic(clamp((f - beat.wipe.f0) / Math.max(1, beat.wipe.f1 - beat.wipe.f0), 0, 1));
         const r = ref.rect; const divX = r.x + r.w * (1 - p);
         // before (whole card), then after revealed right of the divider (moving right → left)
-        const lb = this.drawFootage(ctx, frs[0], refB, beat, f, { ...o, noShake: true }); lb.srcT = r3(this.srcTimeAt(refB, beat, f)); layers.push(lb);
+        const lb = this.drawFootage(ctx, frs[0], refB, beat, f, { ...o, noShake: true }); lb.srcT = r3(this.srcTimeAt(refB, beat, f)); lb.srcF = this.srcF(refB, this.srcTimeAt(refB, beat, f)); layers.push(lb);
         ctx.save(); ctx.beginPath(); ctx.rect(divX, 0, 1080 - divX, 1920); ctx.clip();
-        const la = this.drawFootage(ctx, frs[1], ref, beat, f, { ...o, noShake: true }); la.srcT = r3(this.srcTimeAt(ref, beat, f)); layers.push(la);
+        const la = this.drawFootage(ctx, frs[1], ref, beat, f, { ...o, noShake: true }); la.srcT = r3(this.srcTimeAt(ref, beat, f)); la.srcF = this.srcF(ref, this.srcTimeAt(ref, beat, f)); layers.push(la);
         ctx.restore();
         if (p > 0 && p < 1) { ctx.fillStyle = COLORS.gold; ctx.fillRect(divX - 2, r.y, 4, r.h); }
         this.wipeDiv[beat.key] = divX;
       } else {
-        beat.sources.forEach((ref, k) => { const l = this.drawFootage(ctx, frs[k], ref, beat, f, o); l.srcT = r3(this.srcTimeAt(ref, beat, f)); layers.push(l); });
+        beat.sources.forEach((ref, k) => { const l = this.drawFootage(ctx, frs[k], ref, beat, f, o); l.srcT = r3(this.srcTimeAt(ref, beat, f)); l.srcF = this.srcF(ref, this.srcTimeAt(ref, beat, f)); layers.push(l); });
       }
       return layers;
     }
-    let ref = beat.sources[0];
-    if (beat.sources.length > 1) ref = beat.sources.find((s) => f >= s.f0 && f < s.f1) || (f < beat.sources[0].f0 ? beat.sources[0] : beat.sources[beat.sources.length - 1]);
+    const { ref, key } = this.refsFor(beat, f)[0];
     const t = this.srcTimeAt(ref, beat, f);
-    const fr = await Sources.frame(ref.itemId, beat.key + ':' + beat.sources.indexOf(ref), t, f);
+    const fr = await Sources.frame(ref.itemId, key, t, f, this.scaleOf(ref, beat));
     if (ref.mode === 'card') layers.push(this.drawBlurBg(ctx, fr, beat.key + ':' + beat.sources.indexOf(ref) + (o.layerTag || ''), f));
-    const l = this.drawFootage(ctx, fr, ref, beat, f, o); l.srcT = r3(t);
+    const l = this.drawFootage(ctx, fr, ref, beat, f, o); l.srcT = r3(t); l.srcF = this.srcF(ref, t);
     layers.push(l);
     return layers;
   },
@@ -5094,13 +5224,7 @@ const Compositor = {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = COLORS.cream; ctx.fillRect(0, 0, 1080, 1920);
     const beats = sb.beats;
-    let i = beats.findIndex((b) => f >= b.f0 && f < b.f1); if (i < 0) i = beats.length - 1;
-    const cur = beats[i];
-    let type = null, out = null, inn = null, p = 0;
-    const nxt = beats[i + 1];
-    if (nxt && nxt.tDur && nxt.tIn !== 'flash' && f >= nxt.f0 - nxt.tDur / 2) { type = nxt.tIn; out = cur; inn = nxt; p = (f - (nxt.f0 - nxt.tDur / 2)) / nxt.tDur; }
-    else if (i > 0 && cur.tDur && cur.tIn !== 'flash' && f < cur.f0 + cur.tDur / 2) { type = cur.tIn; out = beats[i - 1]; inn = cur; p = (f - (cur.f0 - cur.tDur / 2)) / cur.tDur; }
-    p = clamp(p, 0, 1);
+    const { cur, type, out, inn, p } = this.transitionAt(f);
     let layers = [];
     const L = this.lctx;
     const layerDraw = async (beat, o) => { L.setTransform(S1, 0, 0, S1, 0, 0); L.globalAlpha = 1; L.fillStyle = COLORS.cream; L.fillRect(0, 0, 1080, 1920); return this.drawBeat(L, beat, f, { ...o, layerTag: '#L' }); };
@@ -5196,91 +5320,10 @@ const Compositor = {
       }
       ctx.restore(); fx.push('dots');
     }
-    if (this.logOn && (f % 15 === 0 || beats.some((b) => f === b.f0 || f === b.f1 - 1))) {
+    if (this.logOn && (f % 15 === 0 || OPTS.logAllFrames || beats.some((b) => f === b.f0 || f === b.f1 - 1))) {
       this.drawLog.push({ f, t: r3(f / FPS), beat: cur.key, layers, text: texts, fx });
     }
     return { layers, texts };
-  },
-};
-
-// ---------------- Encoder ----------------
-const Encoder = {
-  async render(sb, audioBuffer, audioCfg, onProgress, signal, preview) {
-    const W = sb.W, H = sb.H;
-    const caps = await Caps.detect();
-    if (!caps.webcodecs || !caps.muxer) throw codedErr('E-ENC', 'no webcodecs/muxer');
-    const videoCfg = W === 1080 ? caps.video1080 : caps.video720;
-    if (!videoCfg) throw codedErr('E-ENC', 'no H.264 config');
-    const t0 = performance.now();
-    const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    let wake = null;
-    try { wake = await navigator.wakeLock?.request('screen'); } catch (_) {}
-    let hasAudio = !!(audioCfg && audioBuffer);
-    const SR = audioBuffer ? audioBuffer.sampleRate : 48000;
-    const mkMain = (withAudio) => new Mp4Muxer.Muxer({
-      target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: 30 },
-      audio: withAudio ? { codec: audioCfg.codec === 'opus' ? 'opus' : 'aac', numberOfChannels: 2, sampleRate: SR } : undefined,
-      fastStart: 'in-memory', firstTimestampBehavior: 'cross-track-offset',
-    });
-    let muxMain = mkMain(hasAudio);
-    let muxSilent = hasAudio ? new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: 30 }, fastStart: 'in-memory' }) : null;
-    let note = null;
-    // 1) audio first
-    if (hasAudio) {
-      try {
-        let aerr = null;
-        const ae = new AudioEncoder({ output: (c, m) => muxMain.addAudioChunk(c, m), error: (e) => { aerr = e; } });
-        ae.configure(audioCfg);
-        const buf = audioBuffer, L0 = buf.getChannelData(0), L1 = buf.getChannelData(1);
-        for (let i = 0; i < buf.length; i += 1024) {
-          if (aerr) throw aerr;
-          const n = Math.min(1024, buf.length - i), data = new Float32Array(2 * n);
-          data.set(L0.subarray(i, i + n), 0); data.set(L1.subarray(i, i + n), n);
-          const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / SR), data });
-          try { ae.encode(ad); } finally { ad.close(); }
-          if (ae.encodeQueueSize > 32) await sleep(0);
-        }
-        await ae.flush(); ae.close();
-        if (aerr) throw aerr;
-      } catch (e) {
-        Log.err('E-AUDIO', e); hasAudio = false; note = 'no-audio';
-        muxMain = mkMain(false); muxSilent = null;
-      }
-    }
-    // 2) video
-    let verr = null;
-    const ve = new VideoEncoder({ output: (c, m) => { muxMain.addVideoChunk(c, m); if (muxSilent) muxSilent.addVideoChunk(c, m); }, error: (e) => { verr = e; } });
-    ve.configure(videoCfg);
-    Compositor.setup(sb);
-    Compositor.logOn = true;
-    let lastUi = 0;
-    try {
-      for (let f = 0; f < sb.frames; f++) {
-        if (signal && signal.aborted) throw abortErr();
-        if (verr) throw verr;
-        await Compositor.renderFrame(ctx, f);
-        const vf = new VideoFrame(canvas, { timestamp: Math.round(f * 1e6 / 30), duration: Math.round(1e6 / 30), alpha: 'discard' });
-        try { if (ve.state === 'closed') throw codedErr('E-ENC', 'encoder closed'); ve.encode(vf, { keyFrame: f % 60 === 0 }); } finally { vf.close(); }
-        while (ve.encodeQueueSize > 4) await Promise.race([once(ve, 'dequeue', 50), sleep(10)]);
-        const now = performance.now();
-        if (f % 3 === 0 && preview) preview(canvas);
-        if (now - lastUi > 100 || f === sb.frames - 1) { lastUi = now; onProgress && onProgress((f + 1) / sb.frames, (now - t0) / (f + 1) * (sb.frames - f - 1) / 1000); }
-      }
-      await ve.flush();
-      if (verr) throw verr;
-    } finally {
-      try { if (ve.state !== 'closed') ve.close(); } catch (_) {}
-      Compositor.logOn = false;
-      Sources.release();
-      try { wake && wake.release(); } catch (_) {}
-    }
-    muxMain.finalize(); if (muxSilent) muxSilent.finalize();
-    const main = new Blob([muxMain.target.buffer], { type: 'video/mp4' });
-    const silent = muxSilent ? new Blob([muxSilent.target.buffer], { type: 'video/mp4' }) : main;
-    canvas.width = canvas.height = 0;
-    Compositor.teardown();
-    return { main, silent, meta: { hasAudio, audioCodec: hasAudio ? audioCfg.codec : null, videoCodec: videoCfg.codec, width: W, height: H, frames: sb.frames, durationSec: r3(sb.frames / FPS), ms: Math.round(performance.now() - t0), note } };
   },
 };
 
@@ -5298,10 +5341,990 @@ const Export = {
   },
 };
 
+// ===================== 62 PLAYBACK CAPTURE (fast source path for export) =====================
+// Instead of one seek per output frame (very slow for 4K long-GOP footage on iOS Safari), every storyboard
+// segment is pre-rolled with ONE seek and then played; decoded frames are caught with requestVideoFrameCallback
+// and copied (pre-scaled) into a small canvas ring. Each output frame takes the source frame the seek path
+// would have shown: the latest frame whose timestamp ≤ the frame-centre time. Rendering/encoding stays offline
+// (deterministic 30 fps timeline); only source acquisition is playback-driven. Any failure → per-stream seek fallback.
+// Capture runs in bursts: a stream plays only while the compositor is blocked on it, fills its ring, then pauses
+// while the compositor consumes. A presented frame is caught only if the main thread is free on that vsync, so
+// capture never competes with compositing, and playback is held below the display rate.
+
+// <video> elements for playback. Primed by play() inside the user's tap (iOS: lifts the gesture / invisible-
+// autoplay restrictions for these elements), kept inside the viewport (tiny, near-transparent).
+const VPool = {
+  free: [], all: [],
+  box() {
+    let b = document.getElementById('pbBox');
+    if (!b) { b = document.createElement('div'); b.id = 'pbBox'; b.setAttribute('aria-hidden', 'true'); document.body.appendChild(b); }
+    return b;
+  },
+  mk() {
+    const el = document.createElement('video');
+    el.muted = true; el.defaultMuted = true; el.playsInline = true; el.setAttribute('playsinline', ''); el.setAttribute('muted', ''); el.preload = 'auto';
+    el.disablePictureInPicture = true; el.disableRemotePlayback = true;
+    this.box().appendChild(el); this.all.push(el); this.free.push(el);
+    return el;
+  },
+  // call synchronously inside a click handler
+  prime(n = 4) {
+    try {
+      while (this.all.length < n) this.mk();
+      const v = S.items.find((i) => i.kind === 'video' && i.status === 'ok');
+      const url = v && S.side[v.id] && S.side[v.id].url;
+      for (const el of this.all) {
+        if (url && el.getAttribute('src') !== url && el.paused && this.free.includes(el)) el.src = url;
+        const pr = el.play(); if (pr && pr.then) pr.then(() => el.pause(), () => {});
+      }
+    } catch (_) {}
+  },
+  // prefer an element that already holds this file (no reload, warm decoder)
+  acquire(url) {
+    let i = this.free.findIndex((el) => el.getAttribute('src') === url);
+    if (i < 0) i = this.free.findIndex((el) => !el.getAttribute('src'));
+    if (i < 0 && this.free.length) i = 0;
+    if (i < 0) { this.mk(); i = this.free.length - 1; }
+    return this.free.splice(i, 1)[0];
+  },
+  release(el) { try { el.pause(); el.playbackRate = 1; } catch (_) {} if (!this.free.includes(el)) this.free.push(el); },
+  // drop decoded data between exports (keeps the primed elements)
+  trim() { for (const el of this.free) { try { el.pause(); el.removeAttribute('src'); el.load(); } catch (_) {} } },
+};
+
+const quantT = (t, dur) => clamp((Math.floor(t * 30 + 1e-6) + 0.5) / 30, 0.5 / 30, Math.max(0.5 / 30, dur - 0.5 / 30));
+
+class Producer {
+  constructor(st) {
+    this.s = st; this.state = 'new'; this.mode = 'play';
+    this.res = new Array(st.targets.length).fill(null); // resolved canvas entries per target
+    this.next = 0; this.consumed = 0;
+    this.prev = null; this.lastM = -1; this.lastPF = -1; this.fd = 0; // frame-duration estimate (min observed step)
+    this.pool = []; this.inUse = 0; this.bp = false; this.waiters = new Map(); this.wake = null; this.rv = false; this.rate = 1;
+    this.handle = null; this.el = null; this.mtOff = 0; this.lastProg = 0;
+  }
+  get done() { return this.next >= this.s.targets.length; }
+  // ---- canvas ring ----
+  entry() {
+    let e = this.pool.find((x) => x.refs === 0);
+    if (!e) { const c = document.createElement('canvas'); c.width = this.pw; c.height = this.ph; e = { c, refs: 0, m: 0 }; this.pool.push(e); }
+    this.inUse++; e.refs = 1;
+    return e;
+  }
+  ref(e) { if (e.refs === 0) this.inUse++; e.refs++; }
+  unref(e) { if (!e) return; e.refs--; if (e.refs === 0) this.inUse--; }
+  capture(m) {
+    const e = this.entry(); e.m = m;
+    drawScaled(e.c, this.el);
+    PB.stats.draws++;
+    return e;
+  }
+  assign(k, e, how) {
+    if (PB.trace) PB.trace.push([this.s.targets[k].f, r3(this.s.targets[k].tq), r3(e.m), how || '', this.s.item.name.slice(0, 6)]);
+    this.ref(e); this.res[k] = e;
+    const w = this.waiters.get(k); if (w) { this.waiters.delete(k); w(); }
+  }
+  poke() { const w = this.wake; if (w) { this.wake = null; w(); } }
+  // ---- lifecycle ----
+  async prepare() {
+    this.state = 'preparing'; this.tPrep = performance.now();
+    const st = this.s, it = st.item;
+    if (PB.broken) { this.state = 'ready'; this.toSeekMode('broken'); return; }
+    try {
+      this.el = VPool.acquire(S.side[it.id].url);
+      const hd = await Frames.openVideo(it, this.el);
+      if (this.state === 'closed') { hd.close(); this.el = null; return; }
+      this.handle = hd;
+      this.pw = Math.max(2, Math.round(this.handle.w * st.k)); this.ph = Math.max(2, Math.round(this.handle.h * st.k));
+      this.scale = this.pw / this.handle.w;
+      this.cap = clamp(Math.floor(PB.budget / PB.MAX_ELS / (this.pw * this.ph * 4)), 3, 16); // budget covers ALL streams
+      // pre-roll: one seek to the segment's first frame
+      const t0 = st.targets[0].tq;
+      // one seek per segment: worth waiting for (4K long-GOP seeks can take seconds)
+      if (!(await this.handle.seekTo(t0, 10000))) throw codedErr('E-SEEK', 'pre-roll seek timeout');
+      if (this.state === 'closed') return;
+      const e = this.capture(t0);
+      // the seeked frame's own timestamp, when the browser reported it (only accepted if it covers t0)
+      const mt = this.handle.lastMediaTime;
+      if (mt != null && isFinite(mt)) e.m = mt;
+      this.prev = e; this.lastM = e.m;
+      this.assign(0, e, 'pre'); this.next = 1; this.prepMs = Math.round(performance.now() - this.tPrep);
+      this.resolveSame(e);
+      if (this.done) { this.finish(); return; }
+      this.el.addEventListener('ended', this.onEnded = () => this.flushEnd());
+      this.state = 'ready';
+    } catch (err) {
+      Log.warn('pb_prepare_fail', `${it.name}: ${err && err.message}`);
+      if (this.state !== 'closed') { this.state = 'ready'; this.toSeekMode('prepare'); }
+    }
+  }
+  // later targets that map to the very same source frame time (holds, freezes) reuse the frame
+  resolveSame(e) {
+    const T = this.s.targets;
+    while (this.next < T.length && T[this.next].tq <= T[this.next - 1].tq + 1e-6) this.assign(this.next++, e, 'same');
+  }
+  setRate() {
+    const fd = this.fd || 1 / 30;
+    const r = clamp(PB.fps * fd * PB.beta, 0.1, PB.maxRate); // presented frames/s held below the display rate
+    if (Math.abs(r - this.rate) / this.rate > 0.05 || this.el.playbackRate !== this.rate) { this.rate = r; try { this.el.playbackRate = r; } catch (_) {} }
+  }
+  play() {
+    if (this.mode !== 'play' || this.done || PB.hidden || this.state === 'closed') return;
+    if (this.state === 'playing' && !this.el.paused) return;
+    this.state = 'playing'; this.bp = false;
+    if (PB.trace) PB.trace.push(['R', r3(this.lastM), r3(this.el.currentTime)]);
+    this.handle.presented = -1;
+    this.setRate();
+    this.arm();
+    const sim = TESTMODE.active && OPTS.pbSimFail; // test hook: 'play' = rejected play(), 'stall' = no frames
+    const pr = sim === 'play' ? Promise.reject(new DOMException('sim', 'NotAllowedError')) : sim === 'stall' ? null : this.el.play();
+    if (pr && pr.catch) pr.catch((err) => { if (this.state === 'playing' && !PB.hidden && this.mode === 'play') { Log.warn('pb_play_rejected', String(err && err.name)); PB.stats.playRejected++; this.toSeekMode('play'); } });
+  }
+  pause() { try { this.el && this.el.pause(); } catch (_) {} }
+  arm() {
+    if (this.rv || this.mode !== 'play' || (TESTMODE.active && OPTS.pbSimFail === 'stall')) return;
+    this.rv = true;
+    if (this.el.requestVideoFrameCallback) this.el.requestVideoFrameCallback((now, md) => { this.rv = false; this.onFrame(md.mediaTime - this.mtOff, md.presentedFrames); });
+    else requestAnimationFrame(() => { this.rv = false; this.onFrame(this.el.currentTime, -1); });
+  }
+  onFrame(m, pf) {
+    if (this.state !== 'playing' || this.mode !== 'play') return;
+    // an exception in an rVFC callback is swallowed by the browser: keep it and rethrow in get()
+    if (m > this.lastM + 1e-4) { this.lastProg = performance.now(); try { this.consume(m, pf); } catch (e) { this.err = e; this.pause(); this.state = 'done'; this.poke(); return; } }
+    if (!this.done && this.mode === 'play' && this.state === 'playing') {
+      if (this.inUse >= this.cap) { this.bp = true; this.pause(); PB.stats.bursts++; if (PB.trace) PB.trace.push(['P', r3(m), r3(this.el.currentTime)]); this.poke(); }
+      else this.setRate();
+      this.arm();
+    }
+  }
+  consume(m, pf) {
+    const T = this.s.targets;
+    // frame duration: only from two consecutively presented frames (the pre-roll frame's time is approximate)
+    const step = m - this.lastM;
+    if (this.lastPF >= 0 && pf === this.lastPF + 1 && step > 0.004) this.fd = this.fd ? Math.min(this.fd, step) : step;
+    this.lastPF = pf; this.lastM = m;
+    const fd = this.fd || 1 / 30;
+    const nt = T[this.next];
+    // copy this frame only if some pending target can use it
+    const need = nt && nt.tq < m + 2 * fd;
+    let cur = need ? this.capture(m) : null;
+    while (this.next < T.length && T[this.next].tq < m - 1e-4) {
+      const tq = T[this.next].tq;
+      let use = this.prev || cur, how = 'prev';
+      if (this.prev && cur && pf >= 0 && tq - this.prev.m >= fd * 0.98 + 1e-4) {
+        // the ideal frame was presented but not caught (busy main thread / decoder drop): nearest of the two
+        const ideal = this.prev.m + Math.floor((tq - this.prev.m) / fd + 1e-6) * fd;
+        use = ideal - this.prev.m <= m - ideal ? this.prev : cur; how = 'miss';
+        PB.stats.missed++; PB.onMiss();
+      } else PB.onClean();
+      if (!use) { cur = this.capture(m); use = cur; how = 'cur'; }
+      this.assign(this.next++, use, how + ':' + r3(m));
+      this.resolveSame(use);
+    }
+    if (cur) this.poke();
+    // the frame covering the next target (only when the frame rate is known)
+    while (cur && this.fd && this.next < T.length && T[this.next].tq < m + this.fd * 0.98 - 1e-4) { this.assign(this.next++, cur, 'imm'); this.resolveSame(cur); PB.onClean(); }
+    if (cur) { const old = this.prev; this.prev = cur; this.unref(old); }
+    else if (this.prev && this.next < T.length && T[this.next].tq >= m + 2 * fd) { /* far ahead: keep the old prev */ }
+    if (this.done) this.finish();
+  }
+  flushEnd() {
+    // media ended before every target was reached: the last frame holds
+    if (this.mode !== 'play' || this.done) return;
+    if (!this.prev) { this.prev = this.capture(this.el.currentTime); }
+    while (!this.done) this.assign(this.next++, this.prev, 'end');
+    this.finish();
+  }
+  finish() {
+    this.pause(); this.poke();
+    if (this.state === 'closed') return;
+    this.state = 'done';
+    this.freeEl();
+  }
+  freeEl() {
+    if (this.onEnded && this.el) this.el.removeEventListener('ended', this.onEnded);
+    if (this.handle) { this.handle.close(); this.handle = null; }
+    this.el = null;
+  }
+  toSeekMode(why) {
+    if (this.mode === 'seek') return;
+    this.mode = 'seek'; PB.stats.seekStreams++; PB.stats.why[why] = (PB.stats.why[why] || 0) + 1;
+    // playback itself failing twice (rejected / no frames): the rest of the export uses seeking right away
+    if (why === 'play' || why === 'stall') { PB.fails++; if (PB.fails >= 2) PB.broken = true; }
+    this.pause(); this.poke();
+    for (const [, w] of this.waiters) w(); this.waiters.clear();
+  }
+  // seek fallback for one target (slow on iOS, but always works)
+  async seekFill(k) {
+    const st = this.s, it = st.item;
+    if (!this.handle) {
+      if (!this.el) this.el = VPool.acquire(S.side[it.id].url);
+      this.handle = await Frames.openVideo(it, this.el);
+      if (this.state === 'closed') { this.handle.close(); this.handle = null; this.el = null; throw abortErr(); }
+      if (!this.pw) { this.pw = Math.max(2, Math.round(this.handle.w * st.k)); this.ph = Math.max(2, Math.round(this.handle.h * st.k)); this.scale = this.pw / this.handle.w; this.cap = 3; }
+    }
+    const tq = st.targets[k].tq;
+    if (this.prev && Math.abs(this.prev.m - tq) < 1e-6) { this.assign(k, this.prev, 'seek'); return; }
+    if (!(await this.handle.seekTo(tq, 5000)) && !(await this.handle.seekTo(tq, 12000))) throw codedErr('E-SEEK', `seek failed ${it.name}@${tq.toFixed(2)}`);
+    const e = this.capture(tq);
+    this.assign(k, e, 'seek');
+    const old = this.prev; this.prev = e; this.unref(old);
+    if (k + 1 > this.next) this.next = k + 1;
+  }
+  async get(f) {
+    const k = f - this.s.fs;
+    for (; this.consumed < k; this.consumed++) { this.unref(this.res[this.consumed]); this.res[this.consumed] = null; }
+    if (!this.res[k]) {
+      // burst: play until the ring is full (or the stream ends), while the compositor waits
+      const t0 = performance.now();
+      let visible = 0, last = t0;
+      const filled = () => this.res[k] && (this.bp || this.done || this.mode !== 'play' || this.state === 'closed');
+      while (!filled()) {
+        if (this.err) throw this.err;
+        if (this.mode === 'seek' || this.state === 'closed') { if (!this.res[k]) await this.seekFill(k); break; }
+        if (!PB.hidden && !document.hidden && (this.state === 'ready' || this.bp || (this.state === 'playing' && this.el && this.el.paused))) this.play();
+        await new Promise((r) => { const tm = setTimeout(r, 250); this.wake = () => { clearTimeout(tm); r(); }; });
+        const now = performance.now();
+        if (!PB.hidden && !document.hidden) visible += now - last;
+        last = now;
+        if (!this.res[k] && visible > PB.STALL_MS) { Log.warn('pb_stall', `${this.s.item.name}@${this.s.targets[k].tq.toFixed(3)}`); this.toSeekMode('stall'); }
+        // the needed frame is here but playback stopped delivering more: don't wait for a full ring
+        if (this.res[k] && now - Math.max(this.lastProg, t0) > 800) break;
+      }
+      if (this.state === 'playing' && !this.bp && !this.done && this.mode === 'play') { this.bp = true; this.pause(); }
+      const w = performance.now() - t0; PB.waitMs += w; PB.stats.waitMs += w; this.waitMs = (this.waitMs || 0) + w;
+    }
+    if (this.err) throw this.err;
+    const e = this.res[k];
+    if (!e) throw codedErr('E-SEEK', 'no frame for ' + this.s.item.name);
+    return { src: e.c, w: this.pw, h: this.ph, scale: this.scale };
+  }
+  close() {
+    if (TESTMODE.active && PB.stats) PB.stats.dbg.push({ item: this.s.item.name.slice(0, 2), fs: this.s.fs, n: this.s.targets.length, k: r3(this.s.k), prepMs: this.prepMs, waitMs: Math.round(this.waitMs || 0), mode: this.mode, rate: r2(this.rate), fd: r3(this.fd * 1000) });
+    this.state = 'closed';
+    for (const [, w] of this.waiters) w(); this.waiters.clear();
+    this.pause(); this.freeEl();
+    for (const e of this.pool) e.c.width = e.c.height = 0;
+    this.pool = []; this.res = []; this.prev = null;
+  }
+}
+
+const PB = {
+  active: false, streams: [], byKey: new Map(), cursor: 0, hidden: false,
+  LOOK: 120, STALL_MS: 3000, MAX_ELS: 4, budget: 48e6, maxRate: 2,
+  beta: 1, waitMs: 0, stats: null,
+  // ---- planning: one stream per contiguous run of (source key, item) over the output timeline ----
+  plan(sb) {
+    const open = new Map(), streams = [];
+    for (let f = 0; f < sb.frames; f++) {
+      for (const beat of Compositor.beatsDrawnAt(f)) for (const { ref, key } of Compositor.refsFor(beat, f)) {
+        const it = S.items.find((i) => i.id === ref.itemId);
+        if (!it || it.kind !== 'video') continue;
+        const id = key + '|' + ref.itemId;
+        let st = open.get(id);
+        if (!st || st.f1 !== f) {
+          st = { id, key, itemId: ref.itemId, item: it, fs: f, f1: f, targets: [], k: Compositor.scaleOf(ref, beat), p: null };
+          open.set(id, st); streams.push(st);
+        }
+        const t = Compositor.srcTimeAt(ref, beat, f);
+        st.targets.push({ f, t, tq: quantT(t, it.duration) });
+        st.f1 = f + 1;
+      }
+    }
+    for (const st of streams) {
+      // source time must not run backwards inside a stream (it never does: ramps/holds are monotonic)
+      for (let i = 1; i < st.targets.length; i++) if (st.targets[i].tq < st.targets[i - 1].tq - 1e-6) { st.bad = true; break; }
+    }
+    return streams;
+  },
+  usable(caps) {
+    const mode = OPTS.sourcePath || 'auto';
+    if (mode === 'seek') return false;
+    if (mode === 'playback') return true;
+    return !!(window.HTMLVideoElement && 'requestVideoFrameCallback' in HTMLVideoElement.prototype) || !!caps.isWebKit;
+  },
+  // display refresh, measured while the main thread is idle (60 Hz; 30 Hz in iOS Low Power Mode; 120 Hz ProMotion)
+  async calibrate() { this.hz = await this.measureRefresh(); },
+  start(sb, caps) {
+    this.streams = this.plan(sb).filter((s) => !s.bad);
+    this.byKey = new Map();
+    for (const st of this.streams) { if (!this.byKey.has(st.id)) this.byKey.set(st.id, []); this.byKey.get(st.id).push(st); }
+    this.active = true; this.cursor = 0; this.hidden = false; this.beta = 1; this.waitMs = 0; this.fails = 0; this.broken = false;
+    this.fps = (TESTMODE.active && OPTS.pbFps) || clamp(Math.round((this.hz || 60) * 0.5), 12, 60);
+    this.maxRate = caps.isWebKit ? 2 : 3;
+    this.budget = caps.isIOS ? 100e6 : 220e6;
+    this.stats = { streams: this.streams.length, frames: this.streams.reduce((a, s) => a + s.targets.length, 0), draws: 0, missed: 0, bursts: 0, seekStreams: 0, playRejected: 0, misses: 0, waitMs: 0, why: {}, unplanned: 0, maxEls: 0, dbg: [] };
+    this.trace = TESTMODE.active && OPTS.pbTrace ? [] : null;
+    this.tick(0);
+  },
+  stop() {
+    if (this.trace && this.stats) this.stats.trace = this.trace;
+    if (this.stats) { this.stats.hz = this.hz ? Math.round(this.hz) : null; this.stats.fps = this.fps; this.stats.beta = r2(this.beta); this.stats.waitMs = Math.round(this.stats.waitMs); }
+    for (const st of this.streams) if (st.p) { st.p.close(); st.p = null; }
+    this.active = false; this.streams = []; this.byKey = new Map();
+    VPool.trim();
+  },
+  elsInUse() { let n = 0; for (const st of this.streams) if (st.p && st.p.el) n++; return n; },
+  // start pre-rolls (one seek each) ahead of the compositor, free finished streams
+  tick(f) {
+    this.cursor = f;
+    for (const st of this.streams) {
+      if (st.p && st.f1 <= f) { st.p.close(); st.p = null; st.gone = true; }
+    }
+    for (const st of this.streams) {
+      if (st.gone || st.fs > f + this.LOOK) continue;
+      if (!st.p) {
+        if (this.elsInUse() >= this.MAX_ELS) break;
+        st.p = new Producer(st); st.p.prepare();
+        this.stats.maxEls = Math.max(this.stats.maxEls, this.elsInUse());
+      }
+    }
+  },
+  async frame(itemId, key, t, f, k) {
+    const list = this.byKey.get(key + '|' + itemId);
+    const st = list && list.find((s) => f >= s.fs && f < s.f1);
+    if (!st || Math.abs(st.k - k) > 1e-9) { this.stats.unplanned++; return null; }
+    if (!st.p) {
+      if (st.gone) { this.stats.unplanned++; return null; }
+      st.p = new Producer(st); st.p.prepare();
+    }
+    while (st.p.state === 'new' || st.p.state === 'preparing') await new Promise((r) => { const tm = setTimeout(r, 30); st.p.waiters.set(0, () => { clearTimeout(tm); r(); }); });
+    return st.p.get(f);
+  },
+  // presentation drops frames when playback runs close to the display rate (measured: 60 fps → 4% of frames
+  // missed, 30 → 0.3%, 20 → 0 in headless Chrome), so frames are presented at about half the refresh rate,
+  // lower after any miss, recovering slowly
+  onMiss() { this.beta = Math.max(0.4, this.beta * 0.8); },
+  onClean() { this.beta = Math.min(1, this.beta * 1.003); },
+  measureRefresh() {
+    return new Promise((resolve) => {
+      const ts = []; let done = false;
+      const fin = () => { if (done) return; done = true; const d = []; for (let i = 1; i < ts.length; i++) d.push(ts[i] - ts[i - 1]); resolve(d.length >= 4 ? clamp(1000 / median(d), 24, 120) : 60); };
+      const step = (t) => { ts.push(t); if (ts.length >= 13) fin(); else requestAnimationFrame(step); };
+      requestAnimationFrame(step); setTimeout(fin, 600);
+    });
+  },
+  pauseAll() {
+    this.hidden = true;
+    for (const st of this.streams) if (st.p && st.p.state === 'playing') st.p.pause();
+  },
+  resumeAll() { this.hidden = false; /* a blocked compositor restarts its stream's playback */ },
+};
+
+// ===================== 64 ENCODE: WebCodecs → validated MP4, safer fallbacks, diagnostics =====================
+// The encoder's output is only collected here (copied). After flush the stream is normalized (Annex-B or AVCC,
+// avcC from the description or rebuilt from in-band SPS/PPS, B-frame composition offsets), muxed, and the MP4
+// is parsed and test-decoded. Anything invalid → the next, safer attempt. The user never gets a broken file.
+// (Before: chunks went into the muxer inside the encoder's output callback, where any throw — a null duration,
+// out-of-order B-frame timestamps — is swallowed by WebCodecs and the frame silently vanishes.)
+
+// ---------------- diagnostics (long-press the badge, or ?debug=1) ----------------
+const KEY_DIAG = 'hani.diag.v1';
+const Diag = {
+  data: null,
+  reset(extra) {
+    this.data = { at: new Date().toISOString(), ua: navigator.userAgent, ...extra, attempts: [], audio: null, final: null, errors: [] };
+  },
+  attempt(o) { this.data && this.data.attempts.push(o); return o; },
+  err(where, e) { if (this.data) this.data.errors.push(`${where}: ${(e && (e.name ? e.name + ' ' : '') + (e.message || e)) || e}`.slice(0, 300)); },
+  save() { try { Store.set(KEY_DIAG, this.data); } catch (_) {} },
+  text() {
+    const d = this.data || Store.get(KEY_DIAG, null);
+    if (!d) return 'אין עדיין נתוני ייצוא.';
+    return JSON.stringify({ ...d, warnings: Log.warnings.slice(-25) }, null, 1);
+  },
+};
+
+// ---------------- H.264 bitstream helpers ----------------
+const H264 = {
+  isAnnexB(u) { return u.length > 4 && u[0] === 0 && u[1] === 0 && (u[2] === 1 || (u[2] === 0 && u[3] === 1)); },
+  splitAnnexB(u) {
+    const out = []; let i = 0, start = -1;
+    const push = (end) => { let e = end; while (e > start && u[e - 1] === 0) e--; if (e > start) out.push(u.subarray(start, e)); };
+    while (i + 2 < u.length) {
+      if (u[i] === 0 && u[i + 1] === 0 && u[i + 2] === 1) { if (start >= 0) push(i); i += 3; start = i; } else i++;
+    }
+    if (start >= 0) push(u.length);
+    return out;
+  },
+  splitAvcc(u, L) {
+    const out = []; let i = 0;
+    while (i + L <= u.length) {
+      let len = 0; for (let k = 0; k < L; k++) len = len * 256 + u[i + k];
+      i += L;
+      if (len < 1 || i + len > u.length) return null;
+      out.push(u.subarray(i, i + len)); i += len;
+    }
+    return i === u.length && out.length ? out : null;
+  },
+  toAvcc(nals) {
+    let n = 0; for (const x of nals) n += 4 + x.length;
+    const o = new Uint8Array(n); let p = 0;
+    for (const x of nals) { o[p] = (x.length >>> 24) & 255; o[p + 1] = (x.length >>> 16) & 255; o[p + 2] = (x.length >>> 8) & 255; o[p + 3] = x.length & 255; o.set(x, p + 4); p += 4 + x.length; }
+    return o;
+  },
+  type: (nal) => nal[0] & 0x1f,
+  // AVCDecoderConfigurationRecord (ISO 14496-15), 4-byte NAL lengths; 4:2:0 8-bit extension for High profiles
+  buildAvcC(sps, pps) {
+    const hi = [100, 110, 122, 144].includes(sps[1]);
+    const o = new Uint8Array(11 + sps.length + pps.length + (hi ? 4 : 0));
+    let p = 0;
+    o[p++] = 1; o[p++] = sps[1]; o[p++] = sps[2]; o[p++] = sps[3]; o[p++] = 0xff; o[p++] = 0xe1;
+    o[p++] = sps.length >> 8; o[p++] = sps.length & 255; o.set(sps, p); p += sps.length;
+    o[p++] = 1; o[p++] = pps.length >> 8; o[p++] = pps.length & 255; o.set(pps, p); p += pps.length;
+    if (hi) { o[p++] = 0xfd; o[p++] = 0xf8; o[p++] = 0xf8; o[p++] = 0; }
+    return o;
+  },
+  parseAvcC(d) {
+    if (!d || d.length < 7 || d[0] !== 1) return null;
+    const L = (d[4] & 3) + 1; let p = 5; const sps = [], pps = [];
+    const ns = d[p++] & 31;
+    for (let i = 0; i < ns; i++) { if (p + 2 > d.length) return null; const n = (d[p] << 8) | d[p + 1]; p += 2; if (p + n > d.length) return null; sps.push(d.subarray(p, p + n)); p += n; }
+    if (p >= d.length) return null;
+    const np = d[p++];
+    for (let i = 0; i < np; i++) { if (p + 2 > d.length) return null; const n = (d[p] << 8) | d[p + 1]; p += 2; if (p + n > d.length) return null; pps.push(d.subarray(p, p + n)); p += n; }
+    return sps.length && pps.length && L === 4 ? { L, sps, pps } : (sps.length && pps.length ? { L, sps, pps } : null);
+  },
+  codecOf(avcC) { const h = (v) => v.toString(16).padStart(2, '0'); return 'avc1.' + h(avcC[1]) + h(avcC[2]) + h(avcC[3]); },
+};
+const u8copy = (src) => { if (!src) return null; const v = src instanceof ArrayBuffer ? new Uint8Array(src) : new Uint8Array(src.buffer, src.byteOffset, src.byteLength); return new Uint8Array(v); };
+
+// normalize collected video chunks → AVCC samples + avcC + timestamps; throws coded reasons
+function normalizeVideo(chunks, desc, frames) {
+  const fail = (r) => { throw codedErr('E-MP4V', r); };
+  if (!chunks.length) fail('no_chunks');
+  if (chunks[0].type !== 'key') fail('first_not_key');
+  const annexB = H264.isAnnexB(chunks[0].data);
+  let avcC = null, descSrc = 'none', L = 4;
+  const pd = desc && desc.length ? H264.parseAvcC(desc) : null;
+  if (pd) { avcC = desc; descSrc = 'meta'; L = pd.L; }
+  let sps = null, pps = null;
+  const out = [];
+  for (const c of chunks) {
+    const nals = annexB ? H264.splitAnnexB(c.data) : H264.splitAvcc(c.data, L);
+    if (!nals) fail('bad_nal_framing');
+    const keep = [];
+    let vcl = false, idr = false;
+    for (const n of nals) {
+      const t = H264.type(n);
+      if (t === 7) { if (!sps) sps = n; continue; }
+      if (t === 8) { if (!pps) pps = n; continue; }
+      if (t === 9) continue;
+      if (t >= 1 && t <= 5) vcl = true;
+      if (t === 5) idr = true;
+      keep.push(n);
+    }
+    if (!vcl) fail('no_vcl');
+    if (c.type === 'key' && !idr) fail('key_without_idr');
+    out.push({ data: H264.toAvcc(keep), type: c.type, ts: c.ts });
+  }
+  if (!avcC) { if (sps && pps) { avcC = H264.buildAvcC(sps, pps); descSrc = 'built'; } else fail('no_avcC'); }
+  // timestamps: presentation index of each chunk (decode order may differ: B-frames)
+  const fd = 1e6 / 30;
+  const idx = out.map((c, i) => (Number.isFinite(c.ts) ? Math.round(c.ts / fd) : i));
+  const seen = new Set(idx);
+  if (frames != null && (out.length !== frames || seen.size !== out.length || Math.min(...idx) !== 0 || Math.max(...idx) !== frames - 1)) fail(`frame_count ${out.length}/${frames} uniq ${seen.size}`);
+  const sorted = [...idx].sort((a, b) => a - b);
+  let D = 0; for (let i = 0; i < idx.length; i++) D = Math.max(D, sorted[i] - idx[i]);
+  for (let i = 0; i < out.length; i++) { out[i].pts = Math.round((idx[i] + D) * fd); out[i].cto = Math.round((idx[i] + D - sorted[i]) * fd); }
+  return { samples: out, avcC, codec: H264.codecOf(avcC), descSrc, annexB, reorder: D, bytes: out.reduce((a, c) => a + c.data.length, 0) };
+}
+
+// AAC: strip ADTS headers, rebuild the AudioSpecificConfig if missing; Opus: description optional
+function normalizeAudio(chunks, desc, codec, sampleRate, channels) {
+  if (!chunks.length) return null;
+  const out = [];
+  let adts = false;
+  for (const c of chunks) {
+    let d = c.data;
+    if (codec === 'aac' && d.length > 7 && d[0] === 0xff && (d[1] & 0xf6) === 0xf0) { adts = true; d = d.subarray((d[1] & 1) ? 7 : 9); }
+    out.push({ data: d, ts: c.ts, dur: c.dur });
+  }
+  for (let i = 1; i < out.length; i++) if (!(out[i].ts > out[i - 1].ts)) return null;
+  let description = desc && desc.length ? desc : null, descSrc = description ? 'meta' : 'none';
+  // AAC-LC: never trust the encoder's description — WebKit (≤ iOS 27) puts an esds payload there
+  // (webkit.org/b/302253), which makes Photos/WhatsApp reject the whole file. The 2-byte ASC is known.
+  if (codec === 'aac') {
+    const fi = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350].indexOf(sampleRate);
+    if (fi < 0) return null;
+    description = new Uint8Array([(2 << 3) | (fi >> 1), ((fi & 1) << 7) | (channels << 3)]); descSrc = 'built';
+  }
+  if (codec === 'opus' && description && description.length < 18) { description = null; descSrc = 'dropped'; }
+  return { samples: out, description, descSrc, adts };
+}
+
+function muxMp4(v, a, W, H, shiftUs, audioInfo) {
+  const m = new Mp4Muxer.Muxer({
+    target: new Mp4Muxer.ArrayBufferTarget(), fastStart: 'in-memory', firstTimestampBehavior: 'cross-track-offset',
+    video: { codec: 'avc', width: W, height: H, frameRate: 30 },
+    audio: a ? { codec: audioInfo.codec, numberOfChannels: audioInfo.channels, sampleRate: audioInfo.sampleRate } : undefined,
+  });
+  const fd = Math.round(1e6 / 30);
+  v.samples.forEach((c, i) => m.addVideoChunkRaw(c.data, c.type, c.pts, fd, i === 0 ? { decoderConfig: { codec: v.codec, codedWidth: W, codedHeight: H, description: v.avcC } } : undefined, c.cto));
+  if (a) {
+    const dc = { codec: audioInfo.codec === 'aac' ? 'mp4a.40.2' : 'opus', sampleRate: audioInfo.sampleRate, numberOfChannels: audioInfo.channels };
+    if (a.description) dc.description = a.description;
+    a.samples.forEach((c, i) => m.addAudioChunkRaw(c.data, 'key', c.ts + shiftUs, c.dur, i === 0 ? { decoderConfig: dc } : undefined));
+  }
+  m.finalize();
+  return new Uint8Array(m.target.buffer);
+}
+
+// ---------------- MP4 structural check ----------------
+const Mp4Check = {
+  boxes(u, s, e) {
+    const out = []; let p = s;
+    while (p + 8 <= e) {
+      let size = ((u[p] << 24) >>> 0) + (u[p + 1] << 16) + (u[p + 2] << 8) + u[p + 3]; const type = String.fromCharCode(u[p + 4], u[p + 5], u[p + 6], u[p + 7]);
+      let hdr = 8;
+      if (size === 1) { size = Number((BigInt(u[p + 8]) << 56n) | (BigInt(u[p + 9]) << 48n) | (BigInt(u[p + 10]) << 40n) | (BigInt(u[p + 11]) << 32n)) + ((u[p + 12] << 24) >>> 0) + (u[p + 13] << 16) + (u[p + 14] << 8) + u[p + 15]; hdr = 16; }
+      else if (size === 0) size = e - p;
+      if (size < hdr || p + size > e) return null;
+      out.push({ type, s: p, d: p + hdr, e: p + size }); p += size;
+    }
+    return p === e ? out : null;
+  },
+  u32: (u, p) => ((u[p] << 24) >>> 0) + (u[p + 1] << 16) + (u[p + 2] << 8) + u[p + 3],
+  validate(u, expect) {
+    const r = { ok: false, bytes: u.length, tracks: [] };
+    const top = this.boxes(u, 0, u.length);
+    if (!top) return { ...r, reason: 'bad_top_boxes' };
+    const get = (list, t) => list && list.find((b) => b.type === t);
+    const ftyp = get(top, 'ftyp'), moov = get(top, 'moov'), mdats = top.filter((b) => b.type === 'mdat');
+    if (!ftyp || !moov || !mdats.length) return { ...r, reason: 'missing_ftyp_moov_mdat' };
+    const mdatBytes = mdats.reduce((a, b) => a + (b.e - b.d), 0);
+    for (const trak of this.boxes(u, moov.d, moov.e).filter((b) => b.type === 'trak')) {
+      const mdia = get(this.boxes(u, trak.d, trak.e), 'mdia'); const mb = mdia && this.boxes(u, mdia.d, mdia.e);
+      const hdlr = get(mb, 'hdlr'); const handler = hdlr ? String.fromCharCode(...u.subarray(hdlr.d + 8, hdlr.d + 12)) : '?';
+      const minf = get(mb, 'minf'); const stbl = minf && get(this.boxes(u, minf.d, minf.e), 'stbl'); const sb = stbl && this.boxes(u, stbl.d, stbl.e);
+      const stsd = get(sb, 'stsd'), stsz = get(sb, 'stsz');
+      const t = { handler, samples: stsz ? this.u32(u, stsz.d + 8) : -1, sampleBytes: 0, entry: null, config: 0 };
+      if (stsz) { const fixed = this.u32(u, stsz.d + 4); if (fixed) t.sampleBytes = fixed * t.samples; else for (let i = 0; i < t.samples; i++) t.sampleBytes += this.u32(u, stsz.d + 12 + 4 * i); }
+      if (stsd) {
+        const ent = this.boxes(u, stsd.d + 8, stsd.e); const en = ent && ent[0];
+        if (en) {
+          t.entry = en.type;
+          const skip = en.type === 'avc1' ? 78 : 28;
+          const kids = this.boxes(u, en.d + skip, en.e) || [];
+          const cfg = kids.find((k) => ['avcC', 'esds', 'dOps'].includes(k.type));
+          t.config = cfg ? cfg.e - cfg.d : 0;
+          if (en.type === 'avc1' && cfg) t.avcC = !!H264.parseAvcC(u.subarray(cfg.d, cfg.e));
+        }
+      }
+      r.tracks.push(t);
+    }
+    const v = r.tracks.find((t) => t.handler === 'vide');
+    if (!v) return { ...r, reason: 'no_video_track' };
+    if (v.entry !== 'avc1' || !v.avcC) return { ...r, reason: 'no_valid_avcC' };
+    if (expect.frames != null && v.samples !== expect.frames) return { ...r, reason: `video_samples ${v.samples}/${expect.frames}` };
+    const total = r.tracks.reduce((a2, t) => a2 + t.sampleBytes, 0);
+    if (mdatBytes < total) return { ...r, reason: `mdat_short ${mdatBytes}<${total}` };
+    if (v.sampleBytes < v.samples * 40) return { ...r, reason: 'video_too_small' };
+    const au = r.tracks.find((t) => t.handler === 'soun');
+    if (expect.audio && (!au || au.samples !== expect.audio || !au.config)) return { ...r, reason: 'audio_track_bad' };
+    r.ok = true; r.videoBytes = v.sampleBytes;
+    return r;
+  },
+};
+
+// decode the first few samples with the produced avcC: proves the file's video is decodable
+async function decodeTest(v, W, H) {
+  if (!('VideoDecoder' in window)) return 'n/a';
+  const cfg = { codec: v.codec, codedWidth: W, codedHeight: H, description: v.avcC };
+  try { const s = await VideoDecoder.isConfigSupported(cfg); if (!s || !s.supported) return 'unsupported'; } catch (e) { return 'unsupported'; }
+  let n = 0, err = null;
+  const d = new VideoDecoder({ output: (fr) => { n++; fr.close(); }, error: (e) => { err = e; } });
+  try {
+    d.configure(cfg);
+    const k = Math.min(v.samples.length, 4);
+    for (let i = 0; i < k; i++) { const c = v.samples[i]; d.decode(new EncodedVideoChunk({ type: c.type, timestamp: c.pts, data: c.data })); }
+    await Promise.race([d.flush(), sleep(5000).then(() => { throw new Error('decode timeout'); })]);
+  } catch (e) { err = err || e; }
+  try { d.close(); } catch (_) {}
+  return err ? 'fail: ' + (err.message || err) : n > 0 ? 'ok' : 'no_output';
+}
+
+// ---------------- progress ----------------
+const Eta = {
+  reset(total) { this.total = total; this.hist = []; this.disp = null; this.t0 = performance.now(); },
+  push(done) {
+    const now = performance.now(); this.hist.push([now, done]);
+    while (this.hist.length > 2 && now - this.hist[0][0] > 4000) this.hist.shift();
+    if (done < 12 || now - this.t0 < 1500 || this.hist.length < 2) return null;
+    const [ta, fa] = this.hist[0], dt = (now - ta) / 1000, df = done - fa;
+    if (dt < 0.5 || df <= 0) return this.disp;
+    const eta = (this.total - done) / (df / dt);
+    if (!isFinite(eta)) return this.disp;
+    if (this.disp != null && now - (this.dispAt || 0) < 1000) return clamp(this.disp, 1, 3600); // smooth at most once a second
+    this.dispAt = now;
+    this.disp = this.disp == null ? eta : Math.min(this.disp * 1.15 + 1, this.disp + (eta - this.disp) * 0.25);
+    return clamp(this.disp, 1, 3600);
+  },
+};
+
+// ---------------- Encoder ----------------
+const Encoder = {
+  // WebKit/VideoToolbox: 'realtime' can be much faster than 'quality'. Measured once per session on a synthetic
+  // 1080×1920 clip; adopted only if clearly faster and no frame was dropped. Chromium keeps 'quality'.
+  async latencyMode(cfg, caps) {
+    if (Caps._lat !== undefined) return Caps._lat;
+    Caps._lat = { mode: null };
+    // 'realtime' lets VideoToolbox drop frames / starve the bitrate and encoding is not the bottleneck:
+    // the benchmark is test-only now and its result is never adopted outside tests
+    if (!(TESTMODE.active && OPTS.benchEncoder)) return Caps._lat;
+    try {
+      const c = document.createElement('canvas'); c.width = cfg.width; c.height = cfg.height;
+      const x = c.getContext('2d', { alpha: false });
+      const tile = document.createElement('canvas'); tile.width = tile.height = 128;
+      const tx = tile.getContext('2d'); const rnd = mulberry32(7);
+      for (let yy = 0; yy < 128; yy += 4) for (let xx = 0; xx < 128; xx += 4) { const v = (rnd() * 255) | 0; tx.fillStyle = `rgb(${v},${(v * 0.8) | 0},${(v * 0.7) | 0})`; tx.fillRect(xx, yy, 4, 4); }
+      const run = async (mode) => {
+        const cf = { ...cfg }; if (mode) cf.latencyMode = mode;
+        const sup = await VideoEncoder.isConfigSupported(cf).catch(() => null);
+        if (!sup || !sup.supported) return null;
+        let n = 0, err = null;
+        const ve = new VideoEncoder({ output: () => { n++; }, error: (e) => { err = e; } });
+        ve.configure(cf);
+        const N = 10, t0 = performance.now();
+        for (let f = 0; f < N; f++) {
+          const g = x.createLinearGradient(0, 0, cfg.width, cfg.height); g.addColorStop(0, '#b08070'); g.addColorStop(1, '#402820');
+          x.fillStyle = g; x.fillRect(0, 0, cfg.width, cfg.height);
+          for (let yy = 0; yy < cfg.height; yy += 256) for (let xx = 0; xx < cfg.width; xx += 256) x.drawImage(tile, xx + f * 7, yy + f * 5, 256, 256);
+          const vf = new VideoFrame(c, { timestamp: Math.round(f * 1e6 / 30), duration: Math.round(1e6 / 30), alpha: 'discard' });
+          try { ve.encode(vf, { keyFrame: f === 0 }); } finally { vf.close(); }
+        }
+        await ve.flush(); const ms = performance.now() - t0; ve.close();
+        return err ? null : { ms: Math.round(ms), n };
+      };
+      const q = await run('quality'), r = await run('realtime');
+      c.width = c.height = 0;
+      const out = { quality: q, realtime: r, mode: null };
+      if (q && r && r.n === 10 && q.n === 10 && r.ms < q.ms * 0.7 && OPTS.benchEncoder === 'adopt') out.mode = 'realtime';
+      Caps._lat = out;
+    } catch (e) { Log.warn('enc_bench', String(e && e.message)); }
+    return Caps._lat;
+  },
+  // attempts, safest last; each one re-renders, but a broken encoder is detected within the first frames
+  rungs(caps, W, lat) {
+    const base = W === 1080 ? caps.video1080 : caps.video720;
+    const mk = (name, cfg, w, h) => ({ name, w, h, cfg: { width: w, height: h, framerate: 30, ...cfg } });
+    const R = [];
+    if (W === 1080 && base) {
+      const b = { codec: base.codec, bitrate: 10_000_000, bitrateMode: base.bitrateMode, hardwareAcceleration: base.hardwareAcceleration || 'no-preference' };
+      if (lat && lat.mode) b.latencyMode = lat.mode;
+      R.push(mk('high-avcc', { ...b, avc: { format: 'avc' } }, 1080, 1920));
+      R.push(mk('high-annexb', { ...b, avc: { format: 'annexb' } }, 1080, 1920));
+      R.push(mk('main', { codec: 'avc1.4d0028', bitrate: 10_000_000, avc: { format: 'avc' } }, 1080, 1920));
+      R.push(mk('baseline', { codec: 'avc1.42e028', bitrate: 10_000_000, avc: { format: 'avc' } }, 1080, 1920));
+    }
+    R.push(mk('720-main', { codec: 'avc1.4d001f', bitrate: 6_000_000, avc: { format: 'avc' } }, 720, 1280));
+    R.push(mk('720-base-annexb', { codec: 'avc1.42e01f', bitrate: 6_000_000, avc: { format: 'annexb' } }, 720, 1280));
+    R.push({ name: 'mediarecorder', w: 720, h: 1280, mr: true });
+    return R;
+  },
+  // public entry (same signature as before)
+  async render(sb0, audioBuffer, audioCfg, onProgress, signal, preview) {
+    const caps = await Caps.detect();
+    if (!caps.webcodecs || !caps.muxer) throw codedErr('E-ENC', 'no webcodecs/muxer');
+    const t0 = performance.now();
+    Diag.reset({ caps: { isIOS: caps.isIOS, isWebKit: caps.isWebKit, probed1080: caps.video1080 && caps.video1080.codec, probed720: caps.video720 && caps.video720.codec, aac: !!caps.aac }, frames: sb0.frames, W: sb0.W });
+    onProgress && onProgress(0, null, 'prep');
+    // 1) audio once (shared by all attempts)
+    const audio = await this.encodeAudio(audioBuffer, audioCfg);
+    const lat = sb0.W === 1080 ? await this.latencyMode(caps.video1080, caps) : null;
+    Diag.data.encBench = lat;
+    let last = null, skip1080 = false;
+    for (const rung of this.rungs(caps, sb0.W, lat)) {
+      if (signal && signal.aborted) throw abortErr();
+      if (skip1080 && rung.w === 1080) { Diag.attempt({ rung: rung.name, result: 'skipped (memory)' }); continue; }
+      const sb = rung.w === sb0.W ? sb0 : { ...JSON.parse(JSON.stringify(sb0)), W: rung.w, H: rung.h };
+      const A = Diag.attempt({ rung: rung.name, cfg: rung.cfg ? { codec: rung.cfg.codec, latencyMode: rung.cfg.latencyMode || 'quality', format: rung.cfg.avc && rung.cfg.avc.format, hw: rung.cfg.hardwareAcceleration } : null });
+      try {
+        if (OPTS.simSkipTo && TESTMODE.active && rung.name !== OPTS.simSkipTo && !rung.mr) { A.result = 'skipped(test)'; continue; }
+        const out = rung.mr ? await this.viaRecorder(sb, audioBuffer, onProgress, signal, preview, A) : await this.viaWebCodecs(sb, rung, audio, onProgress, signal, preview, A);
+        A.result = 'ok';
+        Diag.data.final = { rung: rung.name, bytes: out.main.size, silentBytes: out.silent.size, ms: Math.round(performance.now() - t0), hasAudio: out.meta.hasAudio };
+        Diag.data.src = this.lastSrc; Diag.save();
+        out.meta.ms = Math.round(performance.now() - t0); out.meta.attempts = Diag.data.attempts.map((x) => `${x.rung}:${x.result}`);
+        if (rung.w !== sb0.W) out.meta.downscaled = true;
+        return out;
+      } catch (e) {
+        if (e && (e.code === 'E-ABORT' || e.code === 'E-GUARD' || e.code === 'E-BG')) { A.result = e.code; Diag.save(); throw e; }
+        A.result = 'fail: ' + ((e && e.code ? e.code + ' ' : '') + (e && e.message || e)).slice(0, 200);
+        Diag.err(rung.name, e); Log.warn('enc_attempt_fail', `${rung.name} ${A.result}`);
+        last = e;
+        if (e && e.code === 'E-MEM') skip1080 = true; // canvas memory exhausted: only 720p can work
+        onProgress && onProgress(0, null, 'retry');
+      }
+    }
+    Diag.save();
+    throw codedErr('E-MP4', 'all attempts failed: ' + (last && last.message));
+  },
+  async encodeAudio(buf, cfg) {
+    const D = { requested: cfg ? cfg.codec : null };
+    Diag.data.audio = D;
+    if (!cfg || !buf || !('AudioEncoder' in window) || (TESTMODE.active && OPTS.simNoAudioEncoder)) { D.status = 'none'; return null; }
+    try {
+      const SR = buf.sampleRate, chunks = []; let desc = null, err = null, dcfg = null;
+      const ae = new AudioEncoder({
+        output: (c, m) => {
+          const d = new Uint8Array(c.byteLength); c.copyTo(d);
+          chunks.push({ data: d, ts: c.timestamp, dur: c.duration });
+          if (m && m.decoderConfig) {
+            dcfg = m.decoderConfig;
+            if (m.decoderConfig.description && !(TESTMODE.active && OPTS.simAudioNoDesc)) desc = u8copy(m.decoderConfig.description);
+            if (TESTMODE.active && OPTS.simAudioEsdsDesc) desc = new Uint8Array([0x03, 0x19, 0, 0, 0, 0x04, 0x11, 0x40, 0x15]); // WebKit 302253 shape
+          }
+        },
+        error: (e) => { err = e; },
+      });
+      ae.configure({ ...cfg, sampleRate: SR, numberOfChannels: 2 });
+      const L0 = buf.getChannelData(0), L1 = buf.getChannelData(1);
+      for (let i = 0; i < buf.length; i += 1024) {
+        if (err) throw err;
+        const n = Math.min(1024, buf.length - i), data = new Float32Array(2 * n);
+        data.set(L0.subarray(i, i + n), 0); data.set(L1.subarray(i, i + n), n);
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / SR), data });
+        try { ae.encode(ad); } finally { ad.close(); }
+        if (ae.encodeQueueSize > 32) await sleep(0);
+      }
+      await ae.flush(); ae.close();
+      if (err) throw err;
+      const codec = cfg.codec === 'opus' ? 'opus' : 'aac';
+      // what we configured (WebKit's reported config can be wrong: 0 channels)
+      const sampleRate = SR, channels = 2;
+      if (dcfg && (dcfg.sampleRate !== SR || dcfg.numberOfChannels !== 2)) D.reportedCfg = `${dcfg.sampleRate}/${dcfg.numberOfChannels}`;
+      for (const c of chunks) if (!Number.isFinite(c.dur) || c.dur <= 0) c.dur = Math.round((codec === 'opus' ? 960 : 1024) * 1e6 / sampleRate);
+      const a = normalizeAudio(chunks, desc, codec, sampleRate, channels);
+      const totalSec = chunks.length ? (chunks[chunks.length - 1].ts + chunks[chunks.length - 1].dur) / 1e6 : 0;
+      Object.assign(D, { codec, chunks: chunks.length, sampleRate, channels, desc: a ? a.descSrc : null, adts: a ? a.adts : null, sec: r3(totalSec), encDesc8: desc ? Array.from(desc.subarray(0, 8), (b) => b.toString(16).padStart(2, '0')).join(' ') : null });
+      if (!a || Math.abs(totalSec - buf.duration) > 1) { D.status = 'dropped (invalid)'; return null; }
+      D.status = 'ok';
+      return { ...a, codec, sampleRate, channels };
+    } catch (e) { Diag.err('audio', e); Log.err('E-AUDIO', e); D.status = 'failed'; return null; }
+  },
+  // collect → normalize → mux → validate; throws on anything suspicious
+  async viaWebCodecs(sb, rung, audio, onProgress, signal, preview, A) {
+    const cfg = rung.cfg;
+    const sup = await VideoEncoder.isConfigSupported(cfg).catch((e) => ({ supported: false, e }));
+    if (!sup || !sup.supported) throw codedErr('E-CFG', 'unsupported config');
+    const sim = TESTMODE.active ? OPTS : {};
+    const chunks = []; let desc = null, verr = null, metaN = 0;
+    const ve = new VideoEncoder({
+      output: (c, m) => {
+        try {
+          if (sim.simDropChunks && chunks.length % 50 === 49 && A.rung === 'high-avcc') { chunks.push(null); return; }
+          const d = new Uint8Array(c.byteLength); c.copyTo(d);
+          chunks.push({ data: d, type: c.type, ts: c.timestamp });
+          if (m && m.decoderConfig) { metaN++; if (m.decoderConfig.description && !sim.simNoDesc) desc = u8copy(m.decoderConfig.description); }
+        } catch (e) { verr = verr || e; }
+      },
+      error: (e) => { verr = verr || e; },
+    });
+    const ecfg = { ...cfg };
+    if (sim.simAnnexB && rung.name === 'high-avcc') ecfg.avc = { format: 'annexb' };
+    ve.configure(ecfg);
+    A.W = sb.W;
+    let checked = false;
+    const early = async (f) => {
+      // fail fast: by frame 8 the first keyframe should be out; it must yield an avcC and decode
+      if (checked || !chunks.length) { if (!checked && f >= 90) throw codedErr('E-MP4V', 'no_output'); return; }
+      checked = true;
+      const v = normalizeVideo(chunks.filter(Boolean).slice(0, 3), desc, null);
+      A.early = { desc: v.descSrc, annexB: v.annexB, codec: v.codec, decode: await decodeTest(v, sb.W, sb.H) };
+      if (/^fail|no_output/.test(A.early.decode)) throw codedErr('E-MP4V', 'decode_test ' + A.early.decode);
+    };
+    const sink = {
+      async push(canvas, f) {
+        if (verr) throw verr;
+        if (sim.simEncErrorAt != null && f === sim.simEncErrorAt && A.rung === 'high-avcc') throw codedErr('E-ENC', 'simulated encoder error');
+        if (ve.state === 'closed') throw codedErr('E-ENC', 'encoder closed');
+        const vf = new VideoFrame(canvas, { timestamp: Math.round(f * 1e6 / 30), duration: Math.round(1e6 / 30), alpha: 'discard' });
+        try { ve.encode(vf, { keyFrame: f % 60 === 0 }); } finally { vf.close(); }
+        while (ve.encodeQueueSize > 4) { if (verr) throw verr; await Promise.race([once(ve, 'dequeue', 50), sleep(10)]); }
+        if (f === 8 || f === 30 || f === 90) await early(f);
+      },
+    };
+    try {
+      await this.frames(sb, sink, onProgress, signal, preview);
+      await ve.flush();
+      if (verr) throw verr;
+      if (!checked) await early(999);
+    } catch (e) {
+      if (e && e.code !== 'E-ABORT' && e.code !== 'E-BG' && e.code !== 'E-GUARD' && !e.code) throw codedErr('E-ENC', String(e.message || e));
+      throw e;
+    } finally { try { if (ve.state !== 'closed') ve.close(); } catch (_) {} }
+    A.chunks = chunks.length; A.metaWithConfig = metaN;
+    if (chunks.some((c) => !c)) throw codedErr('E-MP4V', `frame_count ${chunks.filter(Boolean).length}/${sb.frames} (dropped)`);
+    const v = normalizeVideo(chunks, desc, sb.frames);
+    chunks.length = 0; // the normalized copy is all we need: keep peak memory ≈ 3× the file, not 5×
+    Object.assign(A, { desc: v.descSrc, annexB: v.annexB, reorder: v.reorder, codecOut: v.codec, videoBytes: v.bytes });
+    if (v.bytes < sb.frames * 300) throw codedErr('E-MP4V', 'video_too_small ' + v.bytes);
+    const shift = Math.round(v.reorder * 1e6 / 30);
+    const info = audio ? { codec: audio.codec, sampleRate: audio.sampleRate, channels: audio.channels } : null;
+    let main = null, hasAudio = !!audio, note = audioNote(audio);
+    if (audio) {
+      try {
+        main = muxMp4(v, audio, sb.W, sb.H, shift, info);
+        const ck = Mp4Check.validate(main, { frames: sb.frames, audio: audio.samples.length });
+        A.checkMain = ck.ok ? 'ok' : ck.reason;
+        if (!ck.ok) { Diag.err('mux_audio', ck.reason); main = null; }
+      } catch (e) { Diag.err('mux_audio', e); main = null; }
+      if (!main) { hasAudio = false; note = 'no-audio'; Diag.data.audio.status = 'dropped (mux)'; }
+    }
+    const silent = muxMp4(v, null, sb.W, sb.H, 0, null);
+    const ck2 = Mp4Check.validate(silent, { frames: sb.frames });
+    A.checkSilent = ck2.ok ? 'ok' : ck2.reason;
+    if (!ck2.ok) throw codedErr('E-MP4V', 'mp4_check ' + ck2.reason);
+    if (sim.simCorruptMp4 && A.rung === 'high-avcc') throw codedErr('E-MP4V', 'mp4_check simulated');
+    const dt = await decodeTest(v, sb.W, sb.H); A.decode = dt;
+    if (/^fail|no_output/.test(dt)) throw codedErr('E-MP4V', 'decode_test ' + dt);
+    let mainB = new Blob([main || silent], { type: 'video/mp4' }), silentB = hasAudio ? new Blob([silent], { type: 'video/mp4' }) : mainB;
+    if (mainB.size !== (main || silent).length) throw codedErr('E-MP4V', 'blob_size');
+    // the platform's own player must accept it (dimensions, duration, seekable)
+    let bad = await verifyMp4(mainB, sb, hasAudio);
+    A.verifyMain = bad || 'ok';
+    if (bad && hasAudio) {
+      const bad2 = await verifyMp4(silentB, sb, false); A.verifySilent = bad2 || 'ok';
+      if (!bad2) { Diag.err('verify_main', bad); Diag.data.audio.status = 'dropped (player rejected)'; mainB = silentB; hasAudio = false; note = 'no-audio'; bad = null; }
+    }
+    if (bad) throw codedErr('E-MP4V', 'player_check ' + bad);
+    return { main: mainB, silent: silentB, meta: { hasAudio, audioCodec: hasAudio ? audio.codec : null, videoCodec: v.codec, latencyMode: cfg.latencyMode || 'quality', width: sb.W, height: sb.H, frames: sb.frames, durationSec: r3(sb.frames / FPS), note, src: this.lastSrc, encBench: Caps._lat || null } };
+  },
+  // last resort: Safari/Chrome record the canvas natively (real-time paced, 720p)
+  async viaRecorder(sb, audioBuffer, onProgress, signal, preview, A) {
+    if (!('MediaRecorder' in window) || !HTMLCanvasElement.prototype.captureStream) throw codedErr('E-MR', 'no MediaRecorder');
+    const mime = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4'].find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } });
+    if (!mime) throw codedErr('E-MR', 'no mp4 MediaRecorder');
+    A.mime = mime;
+    let ac = null, srcNode = null, tracks = [];
+    const sink = {
+      started: false,
+      async begin(canvas) {
+        const stream = canvas.captureStream(0);
+        this.vt = stream.getVideoTracks()[0];
+        if (audioBuffer) {
+          try {
+            ac = new AudioContext({ sampleRate: audioBuffer.sampleRate });
+            if (ac.state !== 'running') await Promise.race([ac.resume(), sleep(800)]);
+            if (ac.state === 'running') {
+              const dest = ac.createMediaStreamDestination(); srcNode = ac.createBufferSource(); srcNode.buffer = audioBuffer; srcNode.connect(dest);
+              stream.addTrack(dest.stream.getAudioTracks()[0]); A.mrAudio = true;
+            }
+          } catch (e) { Diag.err('mr_audio', e); }
+        }
+        tracks = stream.getTracks();
+        this.parts = [];
+        this.rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+        this.rec.ondataavailable = (e) => { if (e.data && e.data.size) this.parts.push(e.data); };
+        this.rec.start(1000);
+        this.t0 = performance.now(); this.late = 0;
+        if (srcNode) srcNode.start();
+      },
+      async push(canvas, f) {
+        if (!this.rec) await this.begin(canvas);
+        if (this.vt.requestFrame) this.vt.requestFrame();
+        const due = this.t0 + (f + 1) * 1000 / 30, now = performance.now();
+        if (now > due + 34) this.late++;
+        if (due > now) await sleep(due - now);
+      },
+      async end() {
+        const done = new Promise((r) => { this.rec.onstop = r; });
+        this.rec.stop(); await Promise.race([done, sleep(5000)]);
+        for (const t of tracks) try { t.stop(); } catch (_) {}
+        try { ac && ac.close(); } catch (_) {}
+        return new Blob(this.parts, { type: 'video/mp4' });
+      },
+    };
+    await this.frames(sb, sink, onProgress, signal, preview, { realtime: true });
+    const blob = await sink.end();
+    A.lateFrames = sink.late; A.bytes = blob.size;
+    const u = new Uint8Array(await blob.arrayBuffer());
+    const top = Mp4Check.boxes(u, 0, u.length);
+    if (!top || !top.find((b) => b.type === 'ftyp') || !top.find((b) => b.type === 'moov' || b.type === 'moof') || blob.size < 50_000) throw codedErr('E-MR', 'recorder output invalid');
+    const bad = await verifyMp4(blob, sb, false, true); A.verifyMain = bad || 'ok';
+    if (bad) throw codedErr('E-MR', 'player_check ' + bad);
+    return { main: blob, silent: blob, meta: { hasAudio: !!A.mrAudio, audioCodec: A.mrAudio ? 'aac' : null, videoCodec: 'mediarecorder', latencyMode: 'recorder', width: sb.W, height: sb.H, frames: sb.frames, durationSec: r3(sb.frames / FPS), note: A.mrAudio ? null : 'no-audio', src: this.lastSrc, encBench: Caps._lat || null } };
+  },
+  // the frame loop: compositor + source path (playback capture or seeking) → sink
+  async frames(sb, sink, onProgress, signal, preview, o = {}) {
+    const caps = await Caps.detect();
+    const W = sb.W, H = sb.H;
+    const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let wake = null;
+    const lock = async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch (_) {} };
+    await lock();
+    Compositor.setup(sb);
+    SrcStats.reset(); SrcStats.delayMs = TESTMODE.active ? (OPTS.testSeekDelayMs || 0) : 0;
+    const usePB = PB.usable(caps);
+    if (usePB) { await PB.calibrate(); PB.start(sb, caps); }
+    const onHidden = () => { if (document.hidden && PB.active) PB.pauseAll(); };
+    document.addEventListener('visibilitychange', onHidden);
+    let hiddenSeen = false;
+    try {
+      Compositor.logOn = true;
+      let lastUi = 0;
+      Eta.reset(sb.frames);
+      for (let f = 0; f < sb.frames; f++) {
+        if (signal && signal.aborted) throw abortErr();
+        if (document.hidden) {
+          if (o.realtime) throw codedErr('E-BG', 'hidden during recording');
+          hiddenSeen = true;
+          if (PB.active) PB.pauseAll();
+          onProgress && onProgress(f / sb.frames, null, 'paused');
+          while (document.hidden) { if (signal && signal.aborted) throw abortErr(); await once(document, 'visibilitychange', 1000); }
+          await lock();
+          Eta.hist = [];
+          if (PB.active) PB.resumeAll();
+        }
+        if (PB.active) PB.tick(f);
+        await Compositor.renderFrame(ctx, f);
+        try { await sink.push(canvas, f); } catch (e) { if (hiddenSeen && e && !e.code) throw codedErr('E-BG', String(e.message || e)); throw e; }
+        if (f % 3 === 0 && preview) preview(canvas);
+        const now = performance.now();
+        const eta = Eta.push(f + 1);
+        if (now - lastUi > 150 || f === sb.frames - 1) { lastUi = now; onProgress && onProgress((f + 1) / sb.frames, eta, 'run'); }
+      }
+    } finally {
+      document.removeEventListener('visibilitychange', onHidden);
+      Compositor.logOn = false;
+      if (PB.active) { PB.stop(); this.lastSrc = { path: 'playback', ...PB.stats, seeks: SrcStats.seeks, rvTimeouts: SrcStats.rvTimeouts }; }
+      else this.lastSrc = { path: 'seek', seeks: SrcStats.seeks };
+      if (this.lastSrc.trace && !OPTS.pbTrace) delete this.lastSrc.trace;
+      SrcStats.delayMs = 0;
+      Sources.release();
+      try { wake && wake.release(); } catch (_) {}
+      canvas.width = canvas.height = 0;
+      Compositor.teardown();
+    }
+  },
+};
+function audioNote(a) { return a ? null : 'no-audio'; }
+// the platform player must accept the file: right size, right duration, seekable (catches avcC/esds/sample-table damage)
+async function verifyMp4(blob, sb, wantAudio, loose) {
+  if (TESTMODE.active && OPTS.simPlayerReject === 'audio' && wantAudio) return 'sim_audio';
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata';
+  hiddenContainer().appendChild(v);
+  const url = URL.createObjectURL(blob);
+  try {
+    const p = Promise.race([once(v, 'loadedmetadata', 10000), once(v, 'error', 10000).then(() => false)]);
+    v.src = url;
+    if (!(await p) || v.error) return 'load';
+    if (v.videoWidth !== sb.W || v.videoHeight !== sb.H) return `dims ${v.videoWidth}x${v.videoHeight}`;
+    const want = sb.frames / FPS;
+    if (isFinite(v.duration) && !(Math.abs(v.duration - want) < (loose ? 2 : 0.35))) return 'duration ' + r3(v.duration);
+    if (wantAudio && v.audioTracks && v.audioTracks.length === 0) return 'audio'; // Safari exposes audioTracks
+    if (isFinite(v.duration)) { const sp = once(v, 'seeked', 6000); v.currentTime = Math.min(v.duration, want) * 0.6; if (!(await sp)) return 'seek'; }
+    return null;
+  } finally { try { v.removeAttribute('src'); v.load(); v.remove(); } catch (_) {} URL.revokeObjectURL(url); }
+}
+
+
 // ===================== 70 UI, PIPELINE, TEST HOOK, BOOT =====================
 const DROP_HE = {
   blurry: 'מטושטש מדי', irrelevant: 'לא קשור לטיפול', too_dark: 'חשוך מדי', too_short: 'קצר מדי', duplicate: 'דומה מדי לקטע אחר',
-  user_excluded: 'סימנת להוציא', unsupported: 'פורמט לא נתמך', unsupported_hevc: 'פורמט HEVC שהדפדפן לא פותח', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
+  user_excluded: 'סימנת להוציא', unsupported: 'פורמט לא נתמך', unsupported_hevc: 'פורמט HEVC שהדפדפן לא פותח', unsupported_heic: 'תמונת HEIC שהדפדפן לא פותח', unreadable: 'לא הצלחתי לקרוא את הסרטון', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
 };
 const MARK_HE = { before: 'לפני', after: 'אחרי', exclude: 'הוצא', auto: '' };
 const $ = (id) => document.getElementById(id);
@@ -5341,11 +6364,33 @@ const UI = {
     $('silentBtn').addEventListener('click', () => this.save('silent'));
     $('copyBtn').addEventListener('click', () => this.copyCaption());
     $('retryBtn').addEventListener('click', () => Pipeline.start(true, { reuseSB: true }));
+    $('tip4kX').addEventListener('click', () => { $('tip4k').hidden = true; });
+    this.initDiag();
     $('resTitle').addEventListener('click', () => { if (++this.titleTaps >= 5) { $('debug').hidden = !$('debug').hidden; this.titleTaps = 0; } });
     $('aiNote').hidden = !hasClaude;
     this.setBadge(hasClaude && OPTS.ai);
     this.renderGrid();
     this.show('upload');
+  },
+  // hidden diagnostics: long-press any status badge, or open with ?debug=1
+  initDiag() {
+    const open = () => { $('diagTxt').textContent = Diag.text(); $('diag').hidden = false; };
+    $('diagClose').addEventListener('click', () => { $('diag').hidden = true; });
+    $('diagCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('diagTxt').textContent); this.toast('הועתק ✓'); } catch (_) { this.toast('צלמי מסך של החלון'); } });
+    for (const b of document.querySelectorAll('.badge')) {
+      let t = null;
+      const start = () => { clearTimeout(t); t = setTimeout(open, 700); };
+      const stop = () => clearTimeout(t);
+      b.addEventListener('pointerdown', start); b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    if (/[?&]debug=1\b/.test(location.search)) { $('diagBtn').hidden = false; $('diagBtn').addEventListener('click', open); }
+  },
+  // one-time, non-blocking tip when a large (4K / big HEVC) clip is added
+  tip4k() {
+    if (this.tipShown || Store.get(KEY_TIP4K, 0)) return;
+    this.tipShown = true; Store.set(KEY_TIP4K, 1);
+    $('tip4k').hidden = false;
   },
   saveSettings() { Store.set(KEY_SETTINGS, { facts: OPTS.facts, handle: OPTS.handle }); },
   show(name) {
@@ -5353,7 +6398,7 @@ const UI = {
     for (const [k, id] of [['upload', 'scrUpload'], ['progress', 'scrProgress'], ['result', 'scrResult'], ['error', 'scrUpload']]) { $(id).hidden = true; void k; }
     $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload' }[name]).hidden = false;
     document.body.dataset.screen = name;
-    if (name !== 'result') { const v = $('resVideo'); try { v.pause(); } catch (_) {} }
+    if (name !== 'result') { const v = $('resVideo'); try { v.pause(); if (name === 'progress') { v.removeAttribute('src'); v.load(); } } catch (_) {} }
     window.scrollTo(0, 0);
   },
   setBadge(smart) {
@@ -5398,7 +6443,8 @@ const UI = {
       x.addEventListener('click', (e) => { e.stopPropagation(); Ingest.remove(it.id); this.renderGrid(); });
       tile.appendChild(x);
       const open = async () => {
-        if (it.status !== 'ok' || S.running) return;
+        if (S.running) return;
+        if (it.status !== 'ok') { UI.toast(`${it.name}: ${DROP_HE[it.dropReason] || DROP_HE.unsupported}`, 5000); return; }
         const v = await this.sheet(it.name, [['לפני', 'before'], ['אחרי', 'after'], ['להוציא מהריל', 'exclude'], ['אוטומטי', 'auto'], ['ביטול', null, 'ghost']]);
         if (v) { it.mark = v; S.analysis = null; S.aiCls = null; Store.set(KEY_HINT, 1); this.renderGrid(); }
       };
@@ -5407,8 +6453,10 @@ const UI = {
       g.appendChild(tile);
     }
     const usable = S.items.some((i) => i.status === 'ok' && i.mark !== 'exclude');
-    $('goBtn').disabled = !usable || S.running;
-    $('goHelp').hidden = usable;
+    const probing = S.items.some((i) => i.probing);
+    $('goBtn').disabled = !usable || probing || S.running;
+    $('goHelp').hidden = usable && !probing;
+    $('goHelp').textContent = probing ? 'רגע, טוענת את הקבצים…' : 'העלי לפחות סרטון או תמונה אחת';
     $('hint').hidden = !(S.items.some((i) => i.status === 'ok') && !Store.get(KEY_HINT, 0));
     $('countLine').textContent = S.items.length ? `${S.items.length} קבצים נבחרו` : '';
   },
@@ -5435,13 +6483,25 @@ const UI = {
   async save(which) {
     const blobs = S.lastBlobs; if (!blobs) return;
     const btn = which === 'main' ? $('saveBtn') : $('silentBtn');
+    const blob0 = which === 'main' ? blobs.main : blobs.silent;
+    // public site on a phone: the share sheet is the way into Photos / WhatsApp / Instagram ("שמירת סרטון").
+    // Called first, while the tap is still fresh.
+    if (S.downloads === null && navigator.canShare && /iP(hone|ad|od)|Android/.test(navigator.userAgent + (navigator.maxTouchPoints > 1 ? ' iPad' : ''))) {
+      try {
+        const file = new File([blob0], Export.filename(), { type: 'video/mp4' });
+        if (navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file] }); return; }
+          catch (e) { if (e && e.name === 'AbortError') { $('saveFallback').hidden = false; return; } }
+        }
+      } catch (_) {}
+    }
     btn.disabled = true;
     try {
       if (S.downloads === undefined) S.downloads = await Promise.race([downloadsPromise, sleep(500).then(() => undefined)]);
       const blob = which === 'main' ? blobs.main : blobs.silent;
       const r = await Export.save(blob, Export.filename());
       if (r && r.status === 'saved') this.toast('נשמר! ✓');
-      else if (r && r.status === 'no_downloads') { $('saveFallback').hidden = false; this.anchorDownload(blob); }
+      else if (r && r.status === 'no_downloads') { this.anchorDownload(blob); setTimeout(() => { $('saveFallback').hidden = false; }, 1500); }
       else {
         const code = r && r.code;
         if (code === 'declined') this.toast('השמירה בוטלה. אפשר לנסות שוב.');
@@ -5455,7 +6515,8 @@ const UI = {
     } finally { btn.disabled = false; }
   },
   anchorDownload(blob) {
-    try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = Export.filename(); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); } catch (_) {}
+    // the URL stays alive until the next download / next export (iOS asks "Download?" first and may take a while)
+    try { if (this.dlUrl) URL.revokeObjectURL(this.dlUrl); const a = document.createElement('a'); a.href = this.dlUrl = URL.createObjectURL(blob); a.download = Export.filename(); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); } catch (_) {}
   },
   async copyCaption() {
     const ta = $('caption');
@@ -5470,7 +6531,7 @@ const UI = {
     $('resSub').textContent = `${Math.round(sb.duration)} שניות · ${RECIPE_HE[sb.recipe]} · ${res.meta.hasAudio ? MOOD_HE[sb.mood] : MOOD_HE.silent}`;
     $('unmuteHint').hidden = !res.meta.hasAudio;
     $('silentWrap').hidden = !res.meta.hasAudio;
-    $('saveFallback').hidden = S.downloads !== null || !S.downloadsKnown;
+    $('saveFallback').hidden = true; // only after a save attempt
     $('saveHelp').hidden = !S.downloads;
     const notes = $('notes'); notes.textContent = '';
     const addNote = (t) => { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; notes.appendChild(p); };
@@ -5496,7 +6557,9 @@ const UI = {
       else { st.className = 'out'; st.textContent = 'לא נכנס · ' + DROP_HE[ai.status === 'dropped' ? ai.dropReason : (it.status === 'dropped' ? it.dropReason : 'not_needed')]; }
       tx.append(nm, st); li.appendChild(tx); ul.appendChild(li);
     }
-    $('debug').textContent = `${sb.seed} · ${sb.recipe} · ${sb.mood} · ${sb.tset} · ${sb.tpack} · ${res.meta.videoCodec} · ${res.meta.ms}ms · copy:${copy.source}`;
+    const src = res.meta.src || {};
+    const srcTxt = src.path === 'playback' ? `pb seeks:${src.seeks} streams:${src.streams} miss:${src.missed} fb:${src.seekStreams} hz:${src.hz}` : `seek seeks:${src.seeks}`;
+    $('debug').textContent = `${sb.seed} · ${sb.recipe} · ${sb.mood} · ${sb.tset} · ${sb.tpack} · ${res.meta.videoCodec}/${res.meta.latencyMode} · ${res.meta.ms}ms · ${srcTxt} · copy:${copy.source}`;
     this.show('result');
   },
 };
@@ -5512,8 +6575,15 @@ const Pipeline = {
   last: null,
   async start(again, o = {}) {
     if (S.running) return null;
-    const r = await this.run({ again, ...o });
-    return r;
+    VPool.prime(); // inside the tap: lets the export's playback elements play on iOS
+    // keep the screen on for the whole run (analysis included), re-acquired when the page comes back
+    S.wake = null;
+    const lock = () => { try { navigator.wakeLock && navigator.wakeLock.request('screen').then((w) => { S.wake = w; }, () => {}); } catch (_) {} };
+    lock();
+    const relock = () => { if (!document.hidden && S.running && (!S.wake || S.wake.released)) lock(); };
+    document.addEventListener('visibilitychange', relock);
+    try { return await this.run({ again, ...o }); }
+    finally { document.removeEventListener('visibilitychange', relock); try { S.wake && S.wake.release(); } catch (_) {} S.wake = null; }
   },
   async run({ again = false, reuseSB = false, force720 = false } = {}) {
     S.running = true; Log.warnings = []; Guard.violations = [];
@@ -5522,6 +6592,8 @@ const Pipeline = {
     const T0 = performance.now();
     const out = { ok: false, analysis: null, storyboard: null, copy: null, drawLog: [], dropped: [], used: [], result: null, timings, warnings: Log.warnings };
     $('goBtn').disabled = true;
+    $('retryBox').hidden = true;
+    let phase = 'analyze';
     try {
       // --- AI availability (in the click chain) ---
       let sample = null, maxImg = 0;
@@ -5536,19 +6608,20 @@ const Pipeline = {
       UI.previewThumbs();
       // ---------- 1. analyze ----------
       let t = performance.now();
-      if (!again || !S.analysis || S.analysisAi !== !!sample) {
+      if (!S.analysis || S.analysisAi !== !!sample) {
         UI.steps(0, 'run');
         Ingest.applyVideoCap(false);
         const n0 = S.items.filter((i) => i.status === 'ok').length;
         if (!n0) throw codedErr('E-NOUSABLE');
         S.aiOnForRun = !!sample;
-        const { analysis, tmp } = await Analyzer.analyzeAll(S.items, (i, n) => UI.steps(0, 'run', `בודקת חדות ותאורה (${i}/${n})`), ac.signal, !!sample && maxImg > 0);
+        const { analysis, tmp } = await Analyzer.analyzeAll(S.items, (i, n) => { UI.steps(0, 'run', `בודקת חדות ותאורה (${i}/${n})`); $('pctBar').style.width = Math.round(35 * i / Math.max(1, n)) + '%'; }, ac.signal, !!sample && maxImg > 0);
         Categorize.heuristic(analysis, !!sample);
         S.analysis = analysis; S.tmp = tmp; S.aiCls = null; S.resultStrips = []; S.analysisAi = !!sample;
       }
       const A = S.analysis;
       timings.analyze = Math.round(performance.now() - t);
-      UI.steps(0, 'done', 'בודקת חדות ותאורה ✓');
+      UI.steps(0, 'done', 'בודקת חדות ותאורה ✓'); $('pctBar').style.width = '35%';
+      phase = 'select';
       if (!Storyboard.usableSegs(A).length && !sample) throw codedErr('E-NOUSABLE');
       if (!again && !TESTMODE.active) {
         if (A.usableVideoSec + 2 * A.stills < 6) {
@@ -5613,6 +6686,7 @@ const Pipeline = {
       timings.select = Math.round(performance.now() - t);
       UI.steps(1, 'done');
       // ---------- 3. edit ----------
+      phase = 'edit'; $('pctBar').style.width = '38%';
       t = performance.now();
       UI.steps(2, 'run');
       const caps = await Caps.detect();
@@ -5620,12 +6694,25 @@ const Pipeline = {
       if (!caps.video1080) res1080 = false;
       let W = res1080 ? 1080 : 720, H = res1080 ? 1920 : 1280;
       let sb;
-      const mplan = Music.plan(mood, rngM);
-      if (reuseSB && S.lastSB && S.lastSB.copy) { sb = JSON.parse(JSON.stringify(S.lastSB)); sb.W = W; sb.H = H; copy = sb.copy; }
+      let mplan = Music.plan(mood, rngM);
+      const base = reuseSB ? (S.failedSB || S.lastSB) : null;
+      if (base && base.copy) { sb = JSON.parse(JSON.stringify(base)); sb.W = W; sb.H = H; copy = sb.copy; if (sb.music) mplan = sb.music; }
       else {
         sb = Storyboard.build(A, recipe, { rng: rngS, copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
+        // a recipe whose required slots could not be filled is not that recipe any more: rebuild with a tolerant one
+        const need = { countdown: ['reason1', 'reason2', 'reason3'], myth_truth: ['myth', 'truth'], this_or_that: ['opt1', 'opt2'] }[recipe] || [];
+        if (need.some((k) => !sb.beats.some((b) => b.key === k))) {
+          Log.warn('recipe_degraded', recipe);
+          recipe = Variety.requires('calm_process', A) ? 'calm_process' : 'pov';
+          angle = Variety.chooseAngle(rngV, recipe, hist); tset = Variety.chooseTSet(rngV, recipe, hist); tpack = Variety.chooseTPack(rngV, recipe, hist);
+          req = mkReq(recipe, mood, angle); copy = Copy.fallback(req, rngC); copy.angle = angle; Guard.checkCopy(copy, req, rngC);
+          sb = Storyboard.build(A, recipe, { rng: RNG.derive(seed, 6), copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
+        }
+        sb.music = mplan; // the exact music plan the beat grid was built on
+        sb.copy = sb.copy || copy;
         const w2 = Guard.checkStoryboard(sb, A); w2.forEach((w) => Log.warn('storyboard', w));
       }
+      S.failedSB = sb; // cleared on success: "נסי שוב" re-exports this very reel
       let audio = null;
       if (audioCfg && sb.mood !== 'silent' && mplan.mood !== 'silent') {
         try {
@@ -5636,13 +6723,24 @@ const Pipeline = {
       timings.edit = Math.round(performance.now() - t);
       UI.steps(2, 'done');
       // ---------- 4. export ----------
+      phase = 'export';
       t = performance.now();
       UI.steps(3, 'run', '0%');
-      const prog = (p, sec) => { UI.steps(3, 'run', `${Math.round(p * 100)}% · נשארו בערך ${Math.max(1, Math.round(sec))} שניות`); $('pctBar').style.width = Math.round(p * 100) + '%'; };
+      const prog = (p, sec, phase) => {
+        const pct = Math.round(p * 100);
+        let txt;
+        if (phase === 'prep') txt = 'מכינה את הסרטונים…';
+        else if (phase === 'retry') txt = 'מנסה שוב בהגדרות בטוחות יותר…';
+        else if (phase === 'paused') txt = `${pct}% · מושהה – השאירי את המסך פתוח`;
+        else if (sec == null) txt = `${pct}% · מחשבת זמן…`;
+        else if (sec >= 90) txt = `${pct}% · נשארו בערך ${Math.round(sec / 60)} דקות`;
+        else txt = `${pct}% · נשארו בערך ${Math.max(1, Math.round(sec / (sec > 20 ? 5 : 1)) * (sec > 20 ? 5 : 1))} שניות`;
+        UI.steps(3, 'run', txt); $('pctBar').style.width = Math.round(40 + 0.6 * pct) + '%';
+      };
       let res;
       try { res = await Encoder.render(sb, audio, audioCfg, prog, ac.signal, (c) => UI.drawPreview(c)); }
       catch (e) {
-        if (e && (e.code === 'E-ABORT' || e.code === 'E-GUARD')) throw e;
+        if (e && (e.code === 'E-ABORT' || e.code === 'E-GUARD' || e.code === 'E-BG' || e.code === 'E-MP4')) throw e;
         Log.err('E-ENC', e);
         if (document.hidden) throw codedErr('E-BG', String(e && e.message || e));
         if (sb.W === 720) throw codedErr('E-ENC', String(e && e.message || e));
@@ -5652,7 +6750,7 @@ const Pipeline = {
       timings.export = Math.round(performance.now() - t);
       UI.steps(3, 'done', '100%');
       S.lastBlobs = { main: res.main, silent: res.silent };
-      S.lastSB = sb; S.lastCopy = copy; S.lastResult = res.meta;
+      S.lastSB = sb; S.lastCopy = copy; S.lastResult = res.meta; S.failedSB = null;
       if (!reuseSB) Variety.pushHistory({ ts: Date.now(), recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, tpack: sb.tpack, hook: Copy.normHook(copy.hook), ideas: copy.ideas.map((i) => i.title) });
       // transparency lists
       const usedCount = {};
@@ -5661,7 +6759,7 @@ const Pipeline = {
       out.dropped = S.items.filter((i) => !usedCount[i.id]).map((i) => { const ai = A.items.find((x) => x.id === i.id) || i; return { name: i.name, reason: ai.status === 'dropped' ? ai.dropReason : (i.status === 'dropped' ? i.dropReason : 'not_needed') }; });
       timings.total = Math.round(performance.now() - T0);
       out.ok = true; out.analysis = A; out.storyboard = sb; out.copy = copy; out.drawLog = Compositor.drawLog;
-      out.result = { mime: res.main.type, size: res.main.size, silentSize: res.silent.size, hasAudio: res.meta.hasAudio, audioCodec: res.meta.audioCodec, videoCodec: res.meta.videoCodec, width: res.meta.width, height: res.meta.height, frames: res.meta.frames, durationSec: res.meta.durationSec, path: 'webcodecs', ms: res.meta.ms };
+      out.result = { mime: res.main.type, size: res.main.size, silentSize: res.silent.size, hasAudio: res.meta.hasAudio, audioCodec: res.meta.audioCodec, videoCodec: res.meta.videoCodec, width: res.meta.width, height: res.meta.height, frames: res.meta.frames, durationSec: res.meta.durationSec, path: 'webcodecs', ms: res.meta.ms, latencyMode: res.meta.latencyMode, src: res.meta.src, encBench: res.meta.encBench, attempts: res.meta.attempts, diag: TESTMODE.active ? Diag.data : undefined };
       out.warnings = [...Log.warnings];
       S.downloadsKnown = true;
       UI.showResult(res, sb, copy, A);
@@ -5672,13 +6770,19 @@ const Pipeline = {
       else if (code !== 'E-ABORT') Log.err(code, e);
       Sources.release();
       out.error = { code, message: String((e && e.message) || e) };
+      if (TESTMODE.active) out.diag = Diag.data;
       out.analysis = S.analysis; out.warnings = [...Log.warnings];
       timings.total = Math.round(performance.now() - T0);
       if (code === 'E-ABORT') UI.show('upload');
       else if (code === 'E-NOUSABLE') { UI.show('upload'); UI.toast('לא מצאתי חומר מספיק חד או קשור לטיפול. נסי להעלות סרטונים קרובים של העין, באור טוב.', 7000); }
       else if (code === 'E-BG') { UI.show('upload'); this.showRetry('הייצוא נעצר כי המסך נסגר. נסי שוב והשאירי את המסך פתוח.'); }
+      else if (code === 'E-MP4') { UI.show('upload'); UI.toast('לא הצלחתי ליצור קובץ וידאו תקין במכשיר הזה. נסי שוב, או פתחי את הכלי בכרום / עדכני את iOS. (פרטים לתמיכה: לחיצה ארוכה על התג "מצב בסיסי")', 12000); }
       else if (code === 'E-ENC') { UI.show('upload'); UI.toast('הדפדפן הזה לא מצליח לייצא וידאו. נסי בכרום או בספארי מעודכנים.', 7000); }
-      else { UI.show('upload'); UI.toast('משהו השתבש בייצוא. נסי שוב.', 5000); }
+      else if (code === 'E-SEEK') { UI.show('upload'); this.showRetry('הסרטון כבד מדי לעריכה בטלפון (כנראה 4K). צלמי ב-1080p או שלחי את הסרטון לעצמך בוואטסאפ ונסי שוב.'); }
+      else if (code === 'E-MEM') { UI.show('upload'); UI.toast('לטלפון נגמר הזיכרון באמצע. סגרי אפליקציות אחרות ונסי שוב, או השתמשי בפחות סרטונים.', 8000); }
+      else if (phase === 'analyze') { UI.show('upload'); UI.toast('משהו השתבש בבדיקת הקבצים. נסי להסיר את הקובץ האחרון ולנסות שוב.', 6000); }
+      else { UI.show('upload'); UI.toast('משהו השתבש ביצירת הסרטון. נסי שוב.', 5000); }
+      $('debug').textContent = `error ${code} @${phase}: ${String((e && e.message) || e).slice(0, 120)}`;
       S.screen = code === 'E-ABORT' ? 'upload' : 'error';
       return out;
     } finally {
@@ -5782,6 +6886,33 @@ async function unitTests() {
       }
     }
     return { pass: !bad.length, detail: bad.join('; ') };
+  });
+  T('mp4: Annex-B + B-frames → avcC rebuilt, ctts, valid MP4', () => {
+    const sps = new Uint8Array([0x67, 0x64, 0x00, 0x28, 0xac, 0xd9]), pps = new Uint8Array([0x68, 0xeb, 0xe3, 0xcb]);
+    const ab = (...nals) => { const parts = []; for (const n of nals) parts.push(0, 0, 0, 1, ...n); return new Uint8Array(parts); };
+    const order = [0, 3, 1, 2, 6, 4, 5];
+    const ch = order.map((pi, i) => ({ data: i === 0 ? ab([0x09, 0xf0], sps, pps, [0x65, 0x88, 1, 2, 3]) : ab([0x41, 0x9a, i, 7]), type: i === 0 ? 'key' : 'delta', ts: Math.round(pi * 1e6 / 30) }));
+    const v = normalizeVideo(ch, null, 7);
+    const p = H264.parseAvcC(v.avcC);
+    const okIn = v.descSrc === 'built' && v.annexB && v.reorder === 1 && p && p.sps[0].length === sps.length && v.codec === 'avc1.640028';
+    const dts = v.samples.map((c) => c.pts - c.cto);
+    const mono = dts.every((d, i) => i === 0 || d > dts[i - 1]) && v.samples.every((c) => c.cto >= 0);
+    const mp4 = muxMp4(v, null, 64, 64, 0, null);
+    const ck = Mp4Check.validate(mp4, { frames: 7 });
+    return { pass: okIn && mono && ck.reason === 'video_too_small', detail: JSON.stringify({ desc: v.descSrc, reorder: v.reorder, codec: v.codec, mono, ck: ck.reason || 'ok', tracks: ck.tracks }) };
+  });
+  T('mp4: AAC ADTS stripped + ASC rebuilt, muxed with video', () => {
+    const adts = (i) => new Uint8Array([0xff, 0xf1, 0x4c, 0x80, 0x02, 0x1f, 0xfc, 0x21, 0x10, i]);
+    const a = normalizeAudio([0, 1, 2].map((i) => ({ data: adts(i), ts: Math.round(i * 1024e6 / 48000), dur: Math.round(1024e6 / 48000) })), null, 'aac', 48000, 2);
+    const okA = a && a.adts && a.descSrc === 'built' && a.description[0] === 0x11 && a.description[1] === 0x90 && a.samples[0].data.length === 3;
+    const sps = new Uint8Array([0x67, 0x42, 0x00, 0x1f, 0xac]), pps = new Uint8Array([0x68, 0xce]);
+    const v = normalizeVideo([{ data: H264.toAvcc([sps, pps, new Uint8Array([0x65, ...new Array(60).fill(7)])]), type: 'key', ts: 0 }], null, 1);
+    const ck = Mp4Check.validate(muxMp4(v, a, 64, 64, 0, { codec: 'aac', sampleRate: 48000, channels: 2 }), { frames: 1, audio: 3 });
+    return { pass: okA && ck.ok, detail: JSON.stringify({ okA, ck: ck.reason || 'ok', tracks: ck.tracks }) };
+  });
+  T('mp4: missing avcC is rejected', () => {
+    let r = null; try { normalizeVideo([{ data: new Uint8Array([0, 0, 0, 5, 0x65, 1, 2, 3, 4]), type: 'key', ts: 0 }], null, 1); } catch (e) { r = e.message; }
+    return { pass: r === 'no_avcC', detail: r };
   });
   return out;
 }

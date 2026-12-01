@@ -28,7 +28,7 @@ button,input,textarea{font-family:inherit}
 .hdr{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
 .hdr img{width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(24,18,16,.08)}
 .hdr h1{font-size:20px;font-weight:700;margin:0;flex:1;letter-spacing:-.2px}
-.badge{font-size:12px;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.badge{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:12px;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .badge.smart{color:var(--rose);border-color:var(--blush)}
 h2{font-size:24px;font-weight:700;margin:6px 0 14px;line-height:1.25}
 h3{font-size:17px;font-weight:700;margin:0 0 8px}
@@ -67,7 +67,7 @@ details[open]>summary::after{transform:rotate(90deg)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{position:relative}
 .chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.chips span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--cream);font-size:15px;font-weight:700}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--cream);font-size:15px;font-weight:700}
 .chips input:checked+span{background:var(--ink);color:var(--cream);border-color:var(--ink)}
 .chips input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
 .small{font-size:13px;color:var(--muted);line-height:1.5}
@@ -125,6 +125,17 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
 .sheet .panel h3{text-align:center;font-size:16px;color:var(--ink);unicode-bidi:plaintext;word-break:break-word;margin:0 0 4px;line-height:1.5}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 .retry{margin-top:14px}
+.tip{display:flex;gap:10px;align-items:flex-start}
+.tip span{flex:1}
+.tip button{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:rgba(24,18,16,.08);color:var(--ink);font-size:14px;cursor:pointer}
+#diag{position:fixed;inset:0;z-index:50;background:rgba(24,18,16,.55);display:flex;align-items:flex-end}
+#diag[hidden]{display:none}
+#diag .in{background:#fff;width:100%;max-height:85vh;border-radius:18px 18px 0 0;padding:12px;display:flex;flex-direction:column;gap:8px}
+#diagTxt{flex:1;overflow:auto;direction:ltr;text-align:left;font:11px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;margin:0;background:var(--cream);border-radius:10px;padding:8px}
+#diag .row{display:flex;gap:8px}
+#diagBtn{position:fixed;left:8px;bottom:90px;z-index:20}
+#pbBox{position:fixed;left:0;bottom:0;width:16px;height:4px;opacity:.01;pointer-events:none;overflow:hidden;z-index:0}
+#pbBox video{width:4px;height:4px;display:block;float:left}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:600px){.hdr{padding-top:22px}}
@@ -148,6 +159,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
     </label>
     <p class="count" id="countLine"></p>
     <div id="grid" class="grid"></div>
+    <p id="tip4k" class="note tip" role="note" hidden><span>טיפ: צילום ב-1080p מזרז את היצירה (הגדרות › מצלמה › הקלטת וידאו)</span><button type="button" id="tip4kX" aria-label="סגירה">✕</button></p>
     <p id="hint" class="hint" hidden>אפשר להקיש על תמונה כדי לסמן 'לפני' או 'אחרי'</p>
     <div id="retryBox" class="note retry" hidden><p id="retryMsg"></p><button type="button" id="retryBtn" class="mini">נסי שוב</button></div>
     <details class="opts">
@@ -196,6 +208,8 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
     </div></div>
   </section>
 
+ <div id="diag" hidden role="dialog" aria-label="אבחון"><div class="in"><pre id="diagTxt"></pre><div class="row"><button type="button" id="diagCopy" class="mini">העתקה</button><button type="button" id="diagClose" class="mini">סגירה</button></div></div></div>
+  <button type="button" id="diagBtn" class="mini" hidden>אבחון</button>
   <section id="scrProgress" class="screen" hidden aria-labelledby="prTitle">
     <h2 id="prTitle">עובדת על הריל שלך…</h2>
     <div class="prog">
@@ -223,7 +237,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
     </div>
     <button type="button" id="saveBtn" class="primary">שמירת הסרטון</button>
     <p id="saveHelp" class="help">בחלון שנפתח בחרי 'שמירת וידאו' כדי שיופיע בגלריה</p>
-    <p id="saveFallback" class="note" hidden>אם הסרטון לא נשמר: לחצי לחיצה ארוכה על הסרטון ובחרי 'שמירת סרטון'.</p>
+    <p id="saveFallback" class="note" hidden>לא נשמר? הקישי שוב על "שמירת הסרטון", ובחלון שנפתח בחרי "שמירת סרטון" כדי שיופיע בגלריה.</p>
     <div id="silentWrap"><button type="button" id="silentBtn" class="secondary">גרסה בלי מוזיקה</button><p class="help">להוספת סאונד טרנדי באינסטגרם/טיקטוק</p></div>
     <button type="button" id="againBtn" class="secondary">עוד גרסה</button>
     <p class="help">סגנון, מוזיקה ופתיח אחרים</p>

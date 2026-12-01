@@ -1,7 +1,7 @@
 // ===================== 70 UI, PIPELINE, TEST HOOK, BOOT =====================
 const DROP_HE = {
   blurry: 'מטושטש מדי', irrelevant: 'לא קשור לטיפול', too_dark: 'חשוך מדי', too_short: 'קצר מדי', duplicate: 'דומה מדי לקטע אחר',
-  user_excluded: 'סימנת להוציא', unsupported: 'פורמט לא נתמך', unsupported_hevc: 'פורמט HEVC שהדפדפן לא פותח', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
+  user_excluded: 'סימנת להוציא', unsupported: 'פורמט לא נתמך', unsupported_hevc: 'פורמט HEVC שהדפדפן לא פותח', unsupported_heic: 'תמונת HEIC שהדפדפן לא פותח', unreadable: 'לא הצלחתי לקרוא את הסרטון', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
 };
 const MARK_HE = { before: 'לפני', after: 'אחרי', exclude: 'הוצא', auto: '' };
 const $ = (id) => document.getElementById(id);
@@ -41,11 +41,33 @@ const UI = {
     $('silentBtn').addEventListener('click', () => this.save('silent'));
     $('copyBtn').addEventListener('click', () => this.copyCaption());
     $('retryBtn').addEventListener('click', () => Pipeline.start(true, { reuseSB: true }));
+    $('tip4kX').addEventListener('click', () => { $('tip4k').hidden = true; });
+    this.initDiag();
     $('resTitle').addEventListener('click', () => { if (++this.titleTaps >= 5) { $('debug').hidden = !$('debug').hidden; this.titleTaps = 0; } });
     $('aiNote').hidden = !hasClaude;
     this.setBadge(hasClaude && OPTS.ai);
     this.renderGrid();
     this.show('upload');
+  },
+  // hidden diagnostics: long-press any status badge, or open with ?debug=1
+  initDiag() {
+    const open = () => { $('diagTxt').textContent = Diag.text(); $('diag').hidden = false; };
+    $('diagClose').addEventListener('click', () => { $('diag').hidden = true; });
+    $('diagCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('diagTxt').textContent); this.toast('הועתק ✓'); } catch (_) { this.toast('צלמי מסך של החלון'); } });
+    for (const b of document.querySelectorAll('.badge')) {
+      let t = null;
+      const start = () => { clearTimeout(t); t = setTimeout(open, 700); };
+      const stop = () => clearTimeout(t);
+      b.addEventListener('pointerdown', start); b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    if (/[?&]debug=1\b/.test(location.search)) { $('diagBtn').hidden = false; $('diagBtn').addEventListener('click', open); }
+  },
+  // one-time, non-blocking tip when a large (4K / big HEVC) clip is added
+  tip4k() {
+    if (this.tipShown || Store.get(KEY_TIP4K, 0)) return;
+    this.tipShown = true; Store.set(KEY_TIP4K, 1);
+    $('tip4k').hidden = false;
   },
   saveSettings() { Store.set(KEY_SETTINGS, { facts: OPTS.facts, handle: OPTS.handle }); },
   show(name) {
@@ -53,7 +75,7 @@ const UI = {
     for (const [k, id] of [['upload', 'scrUpload'], ['progress', 'scrProgress'], ['result', 'scrResult'], ['error', 'scrUpload']]) { $(id).hidden = true; void k; }
     $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload' }[name]).hidden = false;
     document.body.dataset.screen = name;
-    if (name !== 'result') { const v = $('resVideo'); try { v.pause(); } catch (_) {} }
+    if (name !== 'result') { const v = $('resVideo'); try { v.pause(); if (name === 'progress') { v.removeAttribute('src'); v.load(); } } catch (_) {} }
     window.scrollTo(0, 0);
   },
   setBadge(smart) {
@@ -98,7 +120,8 @@ const UI = {
       x.addEventListener('click', (e) => { e.stopPropagation(); Ingest.remove(it.id); this.renderGrid(); });
       tile.appendChild(x);
       const open = async () => {
-        if (it.status !== 'ok' || S.running) return;
+        if (S.running) return;
+        if (it.status !== 'ok') { UI.toast(`${it.name}: ${DROP_HE[it.dropReason] || DROP_HE.unsupported}`, 5000); return; }
         const v = await this.sheet(it.name, [['לפני', 'before'], ['אחרי', 'after'], ['להוציא מהריל', 'exclude'], ['אוטומטי', 'auto'], ['ביטול', null, 'ghost']]);
         if (v) { it.mark = v; S.analysis = null; S.aiCls = null; Store.set(KEY_HINT, 1); this.renderGrid(); }
       };
@@ -107,8 +130,10 @@ const UI = {
       g.appendChild(tile);
     }
     const usable = S.items.some((i) => i.status === 'ok' && i.mark !== 'exclude');
-    $('goBtn').disabled = !usable || S.running;
-    $('goHelp').hidden = usable;
+    const probing = S.items.some((i) => i.probing);
+    $('goBtn').disabled = !usable || probing || S.running;
+    $('goHelp').hidden = usable && !probing;
+    $('goHelp').textContent = probing ? 'רגע, טוענת את הקבצים…' : 'העלי לפחות סרטון או תמונה אחת';
     $('hint').hidden = !(S.items.some((i) => i.status === 'ok') && !Store.get(KEY_HINT, 0));
     $('countLine').textContent = S.items.length ? `${S.items.length} קבצים נבחרו` : '';
   },
@@ -135,13 +160,25 @@ const UI = {
   async save(which) {
     const blobs = S.lastBlobs; if (!blobs) return;
     const btn = which === 'main' ? $('saveBtn') : $('silentBtn');
+    const blob0 = which === 'main' ? blobs.main : blobs.silent;
+    // public site on a phone: the share sheet is the way into Photos / WhatsApp / Instagram ("שמירת סרטון").
+    // Called first, while the tap is still fresh.
+    if (S.downloads === null && navigator.canShare && /iP(hone|ad|od)|Android/.test(navigator.userAgent + (navigator.maxTouchPoints > 1 ? ' iPad' : ''))) {
+      try {
+        const file = new File([blob0], Export.filename(), { type: 'video/mp4' });
+        if (navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file] }); return; }
+          catch (e) { if (e && e.name === 'AbortError') { $('saveFallback').hidden = false; return; } }
+        }
+      } catch (_) {}
+    }
     btn.disabled = true;
     try {
       if (S.downloads === undefined) S.downloads = await Promise.race([downloadsPromise, sleep(500).then(() => undefined)]);
       const blob = which === 'main' ? blobs.main : blobs.silent;
       const r = await Export.save(blob, Export.filename());
       if (r && r.status === 'saved') this.toast('נשמר! ✓');
-      else if (r && r.status === 'no_downloads') { $('saveFallback').hidden = false; this.anchorDownload(blob); }
+      else if (r && r.status === 'no_downloads') { this.anchorDownload(blob); setTimeout(() => { $('saveFallback').hidden = false; }, 1500); }
       else {
         const code = r && r.code;
         if (code === 'declined') this.toast('השמירה בוטלה. אפשר לנסות שוב.');
@@ -155,7 +192,8 @@ const UI = {
     } finally { btn.disabled = false; }
   },
   anchorDownload(blob) {
-    try { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = Export.filename(); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); } catch (_) {}
+    // the URL stays alive until the next download / next export (iOS asks "Download?" first and may take a while)
+    try { if (this.dlUrl) URL.revokeObjectURL(this.dlUrl); const a = document.createElement('a'); a.href = this.dlUrl = URL.createObjectURL(blob); a.download = Export.filename(); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); } catch (_) {}
   },
   async copyCaption() {
     const ta = $('caption');
@@ -170,7 +208,7 @@ const UI = {
     $('resSub').textContent = `${Math.round(sb.duration)} שניות · ${RECIPE_HE[sb.recipe]} · ${res.meta.hasAudio ? MOOD_HE[sb.mood] : MOOD_HE.silent}`;
     $('unmuteHint').hidden = !res.meta.hasAudio;
     $('silentWrap').hidden = !res.meta.hasAudio;
-    $('saveFallback').hidden = S.downloads !== null || !S.downloadsKnown;
+    $('saveFallback').hidden = true; // only after a save attempt
     $('saveHelp').hidden = !S.downloads;
     const notes = $('notes'); notes.textContent = '';
     const addNote = (t) => { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; notes.appendChild(p); };
@@ -196,7 +234,9 @@ const UI = {
       else { st.className = 'out'; st.textContent = 'לא נכנס · ' + DROP_HE[ai.status === 'dropped' ? ai.dropReason : (it.status === 'dropped' ? it.dropReason : 'not_needed')]; }
       tx.append(nm, st); li.appendChild(tx); ul.appendChild(li);
     }
-    $('debug').textContent = `${sb.seed} · ${sb.recipe} · ${sb.mood} · ${sb.tset} · ${sb.tpack} · ${res.meta.videoCodec} · ${res.meta.ms}ms · copy:${copy.source}`;
+    const src = res.meta.src || {};
+    const srcTxt = src.path === 'playback' ? `pb seeks:${src.seeks} streams:${src.streams} miss:${src.missed} fb:${src.seekStreams} hz:${src.hz}` : `seek seeks:${src.seeks}`;
+    $('debug').textContent = `${sb.seed} · ${sb.recipe} · ${sb.mood} · ${sb.tset} · ${sb.tpack} · ${res.meta.videoCodec}/${res.meta.latencyMode} · ${res.meta.ms}ms · ${srcTxt} · copy:${copy.source}`;
     this.show('result');
   },
 };
@@ -212,8 +252,15 @@ const Pipeline = {
   last: null,
   async start(again, o = {}) {
     if (S.running) return null;
-    const r = await this.run({ again, ...o });
-    return r;
+    VPool.prime(); // inside the tap: lets the export's playback elements play on iOS
+    // keep the screen on for the whole run (analysis included), re-acquired when the page comes back
+    S.wake = null;
+    const lock = () => { try { navigator.wakeLock && navigator.wakeLock.request('screen').then((w) => { S.wake = w; }, () => {}); } catch (_) {} };
+    lock();
+    const relock = () => { if (!document.hidden && S.running && (!S.wake || S.wake.released)) lock(); };
+    document.addEventListener('visibilitychange', relock);
+    try { return await this.run({ again, ...o }); }
+    finally { document.removeEventListener('visibilitychange', relock); try { S.wake && S.wake.release(); } catch (_) {} S.wake = null; }
   },
   async run({ again = false, reuseSB = false, force720 = false } = {}) {
     S.running = true; Log.warnings = []; Guard.violations = [];
@@ -222,6 +269,8 @@ const Pipeline = {
     const T0 = performance.now();
     const out = { ok: false, analysis: null, storyboard: null, copy: null, drawLog: [], dropped: [], used: [], result: null, timings, warnings: Log.warnings };
     $('goBtn').disabled = true;
+    $('retryBox').hidden = true;
+    let phase = 'analyze';
     try {
       // --- AI availability (in the click chain) ---
       let sample = null, maxImg = 0;
@@ -236,19 +285,20 @@ const Pipeline = {
       UI.previewThumbs();
       // ---------- 1. analyze ----------
       let t = performance.now();
-      if (!again || !S.analysis || S.analysisAi !== !!sample) {
+      if (!S.analysis || S.analysisAi !== !!sample) {
         UI.steps(0, 'run');
         Ingest.applyVideoCap(false);
         const n0 = S.items.filter((i) => i.status === 'ok').length;
         if (!n0) throw codedErr('E-NOUSABLE');
         S.aiOnForRun = !!sample;
-        const { analysis, tmp } = await Analyzer.analyzeAll(S.items, (i, n) => UI.steps(0, 'run', `בודקת חדות ותאורה (${i}/${n})`), ac.signal, !!sample && maxImg > 0);
+        const { analysis, tmp } = await Analyzer.analyzeAll(S.items, (i, n) => { UI.steps(0, 'run', `בודקת חדות ותאורה (${i}/${n})`); $('pctBar').style.width = Math.round(35 * i / Math.max(1, n)) + '%'; }, ac.signal, !!sample && maxImg > 0);
         Categorize.heuristic(analysis, !!sample);
         S.analysis = analysis; S.tmp = tmp; S.aiCls = null; S.resultStrips = []; S.analysisAi = !!sample;
       }
       const A = S.analysis;
       timings.analyze = Math.round(performance.now() - t);
-      UI.steps(0, 'done', 'בודקת חדות ותאורה ✓');
+      UI.steps(0, 'done', 'בודקת חדות ותאורה ✓'); $('pctBar').style.width = '35%';
+      phase = 'select';
       if (!Storyboard.usableSegs(A).length && !sample) throw codedErr('E-NOUSABLE');
       if (!again && !TESTMODE.active) {
         if (A.usableVideoSec + 2 * A.stills < 6) {
@@ -313,6 +363,7 @@ const Pipeline = {
       timings.select = Math.round(performance.now() - t);
       UI.steps(1, 'done');
       // ---------- 3. edit ----------
+      phase = 'edit'; $('pctBar').style.width = '38%';
       t = performance.now();
       UI.steps(2, 'run');
       const caps = await Caps.detect();
@@ -320,12 +371,25 @@ const Pipeline = {
       if (!caps.video1080) res1080 = false;
       let W = res1080 ? 1080 : 720, H = res1080 ? 1920 : 1280;
       let sb;
-      const mplan = Music.plan(mood, rngM);
-      if (reuseSB && S.lastSB && S.lastSB.copy) { sb = JSON.parse(JSON.stringify(S.lastSB)); sb.W = W; sb.H = H; copy = sb.copy; }
+      let mplan = Music.plan(mood, rngM);
+      const base = reuseSB ? (S.failedSB || S.lastSB) : null;
+      if (base && base.copy) { sb = JSON.parse(JSON.stringify(base)); sb.W = W; sb.H = H; copy = sb.copy; if (sb.music) mplan = sb.music; }
       else {
         sb = Storyboard.build(A, recipe, { rng: rngS, copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
+        // a recipe whose required slots could not be filled is not that recipe any more: rebuild with a tolerant one
+        const need = { countdown: ['reason1', 'reason2', 'reason3'], myth_truth: ['myth', 'truth'], this_or_that: ['opt1', 'opt2'] }[recipe] || [];
+        if (need.some((k) => !sb.beats.some((b) => b.key === k))) {
+          Log.warn('recipe_degraded', recipe);
+          recipe = Variety.requires('calm_process', A) ? 'calm_process' : 'pov';
+          angle = Variety.chooseAngle(rngV, recipe, hist); tset = Variety.chooseTSet(rngV, recipe, hist); tpack = Variety.chooseTPack(rngV, recipe, hist);
+          req = mkReq(recipe, mood, angle); copy = Copy.fallback(req, rngC); copy.angle = angle; Guard.checkCopy(copy, req, rngC);
+          sb = Storyboard.build(A, recipe, { rng: RNG.derive(seed, 6), copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
+        }
+        sb.music = mplan; // the exact music plan the beat grid was built on
+        sb.copy = sb.copy || copy;
         const w2 = Guard.checkStoryboard(sb, A); w2.forEach((w) => Log.warn('storyboard', w));
       }
+      S.failedSB = sb; // cleared on success: "נסי שוב" re-exports this very reel
       let audio = null;
       if (audioCfg && sb.mood !== 'silent' && mplan.mood !== 'silent') {
         try {
@@ -336,13 +400,24 @@ const Pipeline = {
       timings.edit = Math.round(performance.now() - t);
       UI.steps(2, 'done');
       // ---------- 4. export ----------
+      phase = 'export';
       t = performance.now();
       UI.steps(3, 'run', '0%');
-      const prog = (p, sec) => { UI.steps(3, 'run', `${Math.round(p * 100)}% · נשארו בערך ${Math.max(1, Math.round(sec))} שניות`); $('pctBar').style.width = Math.round(p * 100) + '%'; };
+      const prog = (p, sec, phase) => {
+        const pct = Math.round(p * 100);
+        let txt;
+        if (phase === 'prep') txt = 'מכינה את הסרטונים…';
+        else if (phase === 'retry') txt = 'מנסה שוב בהגדרות בטוחות יותר…';
+        else if (phase === 'paused') txt = `${pct}% · מושהה – השאירי את המסך פתוח`;
+        else if (sec == null) txt = `${pct}% · מחשבת זמן…`;
+        else if (sec >= 90) txt = `${pct}% · נשארו בערך ${Math.round(sec / 60)} דקות`;
+        else txt = `${pct}% · נשארו בערך ${Math.max(1, Math.round(sec / (sec > 20 ? 5 : 1)) * (sec > 20 ? 5 : 1))} שניות`;
+        UI.steps(3, 'run', txt); $('pctBar').style.width = Math.round(40 + 0.6 * pct) + '%';
+      };
       let res;
       try { res = await Encoder.render(sb, audio, audioCfg, prog, ac.signal, (c) => UI.drawPreview(c)); }
       catch (e) {
-        if (e && (e.code === 'E-ABORT' || e.code === 'E-GUARD')) throw e;
+        if (e && (e.code === 'E-ABORT' || e.code === 'E-GUARD' || e.code === 'E-BG' || e.code === 'E-MP4')) throw e;
         Log.err('E-ENC', e);
         if (document.hidden) throw codedErr('E-BG', String(e && e.message || e));
         if (sb.W === 720) throw codedErr('E-ENC', String(e && e.message || e));
@@ -352,7 +427,7 @@ const Pipeline = {
       timings.export = Math.round(performance.now() - t);
       UI.steps(3, 'done', '100%');
       S.lastBlobs = { main: res.main, silent: res.silent };
-      S.lastSB = sb; S.lastCopy = copy; S.lastResult = res.meta;
+      S.lastSB = sb; S.lastCopy = copy; S.lastResult = res.meta; S.failedSB = null;
       if (!reuseSB) Variety.pushHistory({ ts: Date.now(), recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, tpack: sb.tpack, hook: Copy.normHook(copy.hook), ideas: copy.ideas.map((i) => i.title) });
       // transparency lists
       const usedCount = {};
@@ -361,7 +436,7 @@ const Pipeline = {
       out.dropped = S.items.filter((i) => !usedCount[i.id]).map((i) => { const ai = A.items.find((x) => x.id === i.id) || i; return { name: i.name, reason: ai.status === 'dropped' ? ai.dropReason : (i.status === 'dropped' ? i.dropReason : 'not_needed') }; });
       timings.total = Math.round(performance.now() - T0);
       out.ok = true; out.analysis = A; out.storyboard = sb; out.copy = copy; out.drawLog = Compositor.drawLog;
-      out.result = { mime: res.main.type, size: res.main.size, silentSize: res.silent.size, hasAudio: res.meta.hasAudio, audioCodec: res.meta.audioCodec, videoCodec: res.meta.videoCodec, width: res.meta.width, height: res.meta.height, frames: res.meta.frames, durationSec: res.meta.durationSec, path: 'webcodecs', ms: res.meta.ms };
+      out.result = { mime: res.main.type, size: res.main.size, silentSize: res.silent.size, hasAudio: res.meta.hasAudio, audioCodec: res.meta.audioCodec, videoCodec: res.meta.videoCodec, width: res.meta.width, height: res.meta.height, frames: res.meta.frames, durationSec: res.meta.durationSec, path: 'webcodecs', ms: res.meta.ms, latencyMode: res.meta.latencyMode, src: res.meta.src, encBench: res.meta.encBench, attempts: res.meta.attempts, diag: TESTMODE.active ? Diag.data : undefined };
       out.warnings = [...Log.warnings];
       S.downloadsKnown = true;
       UI.showResult(res, sb, copy, A);
@@ -372,13 +447,19 @@ const Pipeline = {
       else if (code !== 'E-ABORT') Log.err(code, e);
       Sources.release();
       out.error = { code, message: String((e && e.message) || e) };
+      if (TESTMODE.active) out.diag = Diag.data;
       out.analysis = S.analysis; out.warnings = [...Log.warnings];
       timings.total = Math.round(performance.now() - T0);
       if (code === 'E-ABORT') UI.show('upload');
       else if (code === 'E-NOUSABLE') { UI.show('upload'); UI.toast('לא מצאתי חומר מספיק חד או קשור לטיפול. נסי להעלות סרטונים קרובים של העין, באור טוב.', 7000); }
       else if (code === 'E-BG') { UI.show('upload'); this.showRetry('הייצוא נעצר כי המסך נסגר. נסי שוב והשאירי את המסך פתוח.'); }
+      else if (code === 'E-MP4') { UI.show('upload'); UI.toast('לא הצלחתי ליצור קובץ וידאו תקין במכשיר הזה. נסי שוב, או פתחי את הכלי בכרום / עדכני את iOS. (פרטים לתמיכה: לחיצה ארוכה על התג "מצב בסיסי")', 12000); }
       else if (code === 'E-ENC') { UI.show('upload'); UI.toast('הדפדפן הזה לא מצליח לייצא וידאו. נסי בכרום או בספארי מעודכנים.', 7000); }
-      else { UI.show('upload'); UI.toast('משהו השתבש בייצוא. נסי שוב.', 5000); }
+      else if (code === 'E-SEEK') { UI.show('upload'); this.showRetry('הסרטון כבד מדי לעריכה בטלפון (כנראה 4K). צלמי ב-1080p או שלחי את הסרטון לעצמך בוואטסאפ ונסי שוב.'); }
+      else if (code === 'E-MEM') { UI.show('upload'); UI.toast('לטלפון נגמר הזיכרון באמצע. סגרי אפליקציות אחרות ונסי שוב, או השתמשי בפחות סרטונים.', 8000); }
+      else if (phase === 'analyze') { UI.show('upload'); UI.toast('משהו השתבש בבדיקת הקבצים. נסי להסיר את הקובץ האחרון ולנסות שוב.', 6000); }
+      else { UI.show('upload'); UI.toast('משהו השתבש ביצירת הסרטון. נסי שוב.', 5000); }
+      $('debug').textContent = `error ${code} @${phase}: ${String((e && e.message) || e).slice(0, 120)}`;
       S.screen = code === 'E-ABORT' ? 'upload' : 'error';
       return out;
     } finally {
@@ -482,6 +563,33 @@ async function unitTests() {
       }
     }
     return { pass: !bad.length, detail: bad.join('; ') };
+  });
+  T('mp4: Annex-B + B-frames → avcC rebuilt, ctts, valid MP4', () => {
+    const sps = new Uint8Array([0x67, 0x64, 0x00, 0x28, 0xac, 0xd9]), pps = new Uint8Array([0x68, 0xeb, 0xe3, 0xcb]);
+    const ab = (...nals) => { const parts = []; for (const n of nals) parts.push(0, 0, 0, 1, ...n); return new Uint8Array(parts); };
+    const order = [0, 3, 1, 2, 6, 4, 5];
+    const ch = order.map((pi, i) => ({ data: i === 0 ? ab([0x09, 0xf0], sps, pps, [0x65, 0x88, 1, 2, 3]) : ab([0x41, 0x9a, i, 7]), type: i === 0 ? 'key' : 'delta', ts: Math.round(pi * 1e6 / 30) }));
+    const v = normalizeVideo(ch, null, 7);
+    const p = H264.parseAvcC(v.avcC);
+    const okIn = v.descSrc === 'built' && v.annexB && v.reorder === 1 && p && p.sps[0].length === sps.length && v.codec === 'avc1.640028';
+    const dts = v.samples.map((c) => c.pts - c.cto);
+    const mono = dts.every((d, i) => i === 0 || d > dts[i - 1]) && v.samples.every((c) => c.cto >= 0);
+    const mp4 = muxMp4(v, null, 64, 64, 0, null);
+    const ck = Mp4Check.validate(mp4, { frames: 7 });
+    return { pass: okIn && mono && ck.reason === 'video_too_small', detail: JSON.stringify({ desc: v.descSrc, reorder: v.reorder, codec: v.codec, mono, ck: ck.reason || 'ok', tracks: ck.tracks }) };
+  });
+  T('mp4: AAC ADTS stripped + ASC rebuilt, muxed with video', () => {
+    const adts = (i) => new Uint8Array([0xff, 0xf1, 0x4c, 0x80, 0x02, 0x1f, 0xfc, 0x21, 0x10, i]);
+    const a = normalizeAudio([0, 1, 2].map((i) => ({ data: adts(i), ts: Math.round(i * 1024e6 / 48000), dur: Math.round(1024e6 / 48000) })), null, 'aac', 48000, 2);
+    const okA = a && a.adts && a.descSrc === 'built' && a.description[0] === 0x11 && a.description[1] === 0x90 && a.samples[0].data.length === 3;
+    const sps = new Uint8Array([0x67, 0x42, 0x00, 0x1f, 0xac]), pps = new Uint8Array([0x68, 0xce]);
+    const v = normalizeVideo([{ data: H264.toAvcc([sps, pps, new Uint8Array([0x65, ...new Array(60).fill(7)])]), type: 'key', ts: 0 }], null, 1);
+    const ck = Mp4Check.validate(muxMp4(v, a, 64, 64, 0, { codec: 'aac', sampleRate: 48000, channels: 2 }), { frames: 1, audio: 3 });
+    return { pass: okA && ck.ok, detail: JSON.stringify({ okA, ck: ck.reason || 'ok', tracks: ck.tracks }) };
+  });
+  T('mp4: missing avcC is rejected', () => {
+    let r = null; try { normalizeVideo([{ data: new Uint8Array([0, 0, 0, 5, 0x65, 1, 2, 3, 4]), type: 'key', ts: 0 }], null, 1); } catch (e) { r = e.message; }
+    return { pass: r === 'no_avcC', detail: r };
   });
   return out;
 }

@@ -43,6 +43,10 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 const OPTS = {
   seed: null, recipe: 'auto', mood: 'auto', facts: '', handle: '', ai: true,
   resolution: null, audioCodec: 'auto', strictGuard: false, stubStorageThrow: false,
+  sourcePath: 'auto',     // export source acquisition: auto | playback | seek
+  testSeekDelayMs: 0,     // test hook only: artificial delay added to every export-time seek
+  benchEncoder: false,    // test hook only: run the latency-mode benchmark outside WebKit too
+  logAllFrames: false,    // test hook only: draw log for every frame
 };
 const TESTMODE = { active: false };
 
@@ -86,7 +90,7 @@ const Store = {
     try { if (OPTS.stubStorageThrow) throw new Error('stub'); window.localStorage.removeItem(k); } catch (_) {}
   },
 };
-const KEY_HISTORY = 'hani.history.v2', KEY_SETTINGS = 'hani.settings.v2', KEY_HINT = 'hani.hint.v2';
+const KEY_HISTORY = 'hani.history.v2', KEY_SETTINGS = 'hani.settings.v2', KEY_HINT = 'hani.hint.v2', KEY_TIP4K = 'hani.tip4k.v1';
 
 // ---------- RNG ----------
 function mulberry32(a) {

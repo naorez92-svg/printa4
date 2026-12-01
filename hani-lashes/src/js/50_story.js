@@ -10,6 +10,10 @@ const REQ_HE = {
   calm_process: 'לסגנון הזה צריך לפחות שני סרטוני תהליך – בחרתי סגנון אחר',
   speed_ramp: 'לסגנון הזה צריך סרטוני תהליך ותוצאה – בחרתי סגנון אחר',
   beat_sync: 'לסגנון הזה צריך כמה סרטונים – בחרתי סגנון אחר',
+  countdown: 'ל"3 סיבות" צריך לפחות 3 קטעים שונים, כולל תוצאה – בחרתי סגנון אחר',
+  pov: 'לסגנון POV צריך סרטון תהליך וסרטון תוצאה – בחרתי סגנון אחר',
+  myth_truth: 'ל"מיתוס או אמת" צריך סרטון תהליך וסרטון תוצאה – בחרתי סגנון אחר',
+  cinematic: 'לקלוז־אפ הסינמטי צריך סרטון תהליך וסרטון תוצאה – בחרתי סגנון אחר',
 };
 const MOOD_HE = { luxury_lofi: 'יוקרתי רגוע', pop_glam: 'פופ זוהר', afro_house: 'אפרו האוס', silent: 'בלי מוזיקה' };
 // [purpose for the AI, max words per line, bank key, bank only (never AI-written)]
@@ -48,7 +52,7 @@ const RECIPES = {
     ],
   },
   ba_reveal: {
-    moods: { luxury_lofi: 3, pop_glam: 2 }, angles: ['ba_shock', 'no_filter', 'confidence', 'reaction'], tsets: ['soft', 'glam'], tpacks: ['classic', 'marker', 'soft'], style: 'beat',
+    moods: { luxury_lofi: 3, pop_glam: 2 }, angles: ['ba_shock', 'no_filter', 'confidence'], tsets: ['soft', 'glam'], tpacks: ['classic', 'marker', 'soft'], style: 'beat',
     slots: [
       { key: 'hook', dur: 1.5, want: ['before'], fx: [KB(1, 1.06)], label: 'before', text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'mont', dur: 2.5, kind: 'montage', want: ['process'], speed: [1.5, 1.5], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|crossfade' },
@@ -429,8 +433,10 @@ const Storyboard = {
           const kind = Layout.baKindFor(items[bef.itemId], items[aft.itemId], rng, sl.baMode);
           plan.push({ sl, kind, t0, dur: sl.dur, segs: [bef, aft] }); tN += sl.dur; prevItem = aft.itemId; continue;
         }
-        if (sl.orHero) {
-          const s = pickFor({ ...sl, best: true }, ['result', 'after'], t0);
+        // the hero slot follows from the same pool: with a single result file this would show it twice in a row
+        const resFiles = new Set(usable.filter((s) => ['result', 'after'].includes(s.cat)).map((s) => s.itemId)).size;
+        if (sl.orHero && resFiles >= 2) {
+          const s = pickFor({ ...sl, best: true }, ['result', 'after'], t0, { exclude: [prevItem] });
           if (s) { markUse(s, t0, 'kb'); plan.push({ sl: { ...sl, fx: [{ type: 'kenBurns', from: 1, to: 1.05 }], text: null, want: ['result'] }, kind: isVid(s) ? 'clip' : 'still', t0, dur: sl.dur, segs: [s] }); tN += sl.dur; prevItem = s.itemId; continue; }
         }
         if (sl.optional) continue;
@@ -475,7 +481,9 @@ const Storyboard = {
       } else p.cap = Infinity;
     }
     // ---- 3. target T ----
-    const T = clamp(Math.round(0.9 * A.usableVideoSec + 2.0 * A.stills + 2.0), 15, 30);
+    // little material → a shorter reel instead of looping one clip (≥ 8 s)
+    const floor = clamp(Math.round(2.2 * A.usableVideoSec + 2.0 * A.stills + 2.0), 8, 15);
+    const T = clamp(Math.round(0.9 * A.usableVideoSec + 2.0 * A.stills + 2.0), floor, 30);
     // ---- 4. snapping on the music grid, with fit-to-T ----
     const durs = plan.map((p) => p.dur);
     let layout = null, grid = null;
@@ -506,14 +514,14 @@ const Storyboard = {
     };
     layout = doSnap();
     const total = () => layout[layout.length - 1].t1;
-    const goal = Math.max(15, T);
+    const goal = T; // ≥ 15 with normal material, shorter (≥ 8) when there is very little
     // extend hero/result slots (then any) toward the goal
-    const prio = ['hero', 'r1', 'reveal', 'reason1', 'truth', 'slow', 'vote', 'ba', 'reason2', 'p1', 'mont', 'ramp', 'rapid', 'myth', 'opt1', 'opt2', 'p2', 'reason3', 'detail', 'rapid2'];
+    const prio = ['hero', 'r1', 'reveal', 'reason1', 'truth', 'slow', 'vote', 'ba', 'reason2', 'p1', 'mont', 'ramp', 'rapid', 'myth', 'opt1', 'opt2', 'p2', 'reason3', 'detail', 'rapid2', 'hook'];
     for (let guard = 0; guard < 40 && total() < goal - 0.05; guard++) {
       let grown = false;
       for (const key of prio) {
         const i = plan.findIndex((p) => p.sl.key === key);
-        if (i <= 0) continue;
+        if (i < 0 || (i === 0 && plan[0].kind !== 'still')) continue; // a single photo may hold longer as the hook
         const p = plan[i];
         const maxD = Math.min(1.6 * p.dur, Math.max(0.6 * p.dur, p.cap));
         const cur = layout[i].t1 - layout[i].t0;
