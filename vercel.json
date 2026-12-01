@@ -14,6 +14,17 @@
   },
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "hani.beshvili.com"
+        }
+      ],
+      "destination": "/hani/",
+      "permanent": false
+    },
+    {
       "source": "/hani",
       "destination": "/hani/",
       "permanent": false
