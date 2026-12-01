@@ -1,4 +1,4 @@
-name: Hani Lashes subdomain check
+name: Hani Lashes subdomain check (rerun after DNS-only)
 
 on:
   push:
