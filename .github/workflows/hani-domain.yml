@@ -1,0 +1,42 @@
+name: Hani Lashes subdomain (hani.beshvili.com)
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/hani-domain.yml']
+  workflow_dispatch:
+
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    steps:
+      - name: DNS info
+        run: |
+          echo "::notice::NS beshvili.com: $(dig +short NS beshvili.com | tr '\n' ' ')"
+          echo "::notice::www: $(dig +short www.beshvili.com | tr '\n' ' ') | hani: $(dig +short hani.beshvili.com | tr '\n' ' ')"
+      - name: Attach hani.beshvili.com to the printa4 Vercel project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          tok = os.environ["VERCEL_TOKEN"]
+          def call(m, p, b=None):
+              r = urllib.request.Request("https://api.vercel.com" + p, method=m,
+                  data=json.dumps(b).encode() if b is not None else None,
+                  headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+              try:
+                  with urllib.request.urlopen(r) as x: return x.status, json.load(x)
+              except urllib.error.HTTPError as e: return e.code, json.loads(e.read() or b"{}")
+          for scope in ["", "?slug=naor-s-projects"]:
+              c, d = call("GET", "/v9/projects/printa4/domains" + scope)
+              print(f"::notice::scope'{scope}' list HTTP {c}: {[x.get('name') for x in d.get('domains', [])]}")
+              if c == 200: break
+          c, d = call("POST", "/v10/projects/printa4/domains" + scope, {"name": "hani.beshvili.com"})
+          print(f"::notice::add HTTP {c}: {json.dumps(d)[:300]}")
+          c, d = call("GET", "/v9/projects/printa4/domains/hani.beshvili.com" + scope)
+          print(f"::notice::status HTTP {c}: verified={d.get('verified')} {json.dumps(d.get('verification'))[:300]}")
+          sep = "&" if scope else "?"
+          c, d = call("GET", "/v6/domains/hani.beshvili.com/config" + scope)
+          print(f"::notice::config HTTP {c}: {json.dumps(d)[:300]}")
+          PY
