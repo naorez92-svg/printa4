@@ -22,10 +22,12 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           if [ -z "$VERCEL_TOKEN" ]; then echo "::error::VERCEL_TOKEN secret is missing"; exit 1; fi
-          CODE=$(curl -s -o /tmp/u.json -w "%{http_code}" -H "Authorization: Bearer $VERCEL_TOKEN" https://api.vercel.com/v2/user)
-          if [ "$CODE" != "200" ]; then echo "::error::Vercel token rejected (HTTP $CODE): $(jq -c '.error // .' /tmp/u.json | head -c 300)"; exit 1; fi
-          TEAMS=$(curl -s -H "Authorization: Bearer $VERCEL_TOKEN" https://api.vercel.com/v2/teams)
+          H="Authorization: Bearer $VERCEL_TOKEN"
+          TEAMS=$(curl -s -H "$H" https://api.vercel.com/v2/teams)
           SLUG=$(echo "$TEAMS" | jq -r '[.teams[]? | select(.slug == "naor-s-projects")][0].slug // .teams[0].slug // empty')
+          Q=""; [ -n "$SLUG" ] && Q="?slug=$SLUG"
+          CODE=$(curl -s -o /tmp/p.json -w "%{http_code}" -H "$H" "https://api.vercel.com/v9/projects$Q")
+          if [ "$CODE" != "200" ]; then echo "::error::Vercel token rejected (HTTP $CODE, scope=${SLUG:-none}): $(head -c 300 /tmp/p.json) teams=$(echo "$TEAMS" | head -c 200)"; exit 1; fi
           echo "::notice::token ok, scope=${SLUG:-personal}"
           echo "SCOPE=$SLUG" >> "$GITHUB_ENV"
 
