@@ -37,8 +37,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import base64, json, os, urllib.request, urllib.error
-          tok = os.environ["VERCEL_TOKEN"]; scope = os.environ.get("SCOPE") or ""
-          q = f"?slug={scope}" if scope else ""
+          tok = os.environ["VERCEL_TOKEN"]
+          q = ""
           def call(method, path, body=None):
               req = urllib.request.Request("https://api.vercel.com" + path + q, method=method,
                     data=json.dumps(body).encode() if body is not None else None,
@@ -53,9 +53,17 @@ jobs:
                   fp = os.path.join(dp, fn)
                   files.append({"file": os.path.relpath(fp, root), "encoding": "base64",
                                 "data": base64.b64encode(open(fp, "rb").read()).decode()})
-          code, res = call("POST", "/v13/deployments", {
+          body = {
               "name": "hani-reel-studio", "target": "production", "files": files,
-              "projectSettings": {"framework": None, "buildCommand": None, "installCommand": None, "outputDirectory": None}})
+              "projectSettings": {"framework": None, "buildCommand": None, "installCommand": None, "outputDirectory": None}}
+          for cand in ["?slug=naor-s-projects", "?slug=" + (os.environ.get("SCOPE") or "naor-s-projects"), ""]:
+              q = cand
+              pc, pr = call("GET", "/v9/projects")
+              names = [x.get("name") for x in pr.get("projects", [])][:12]
+              print(f"::notice::scope '{cand}': projects HTTP {pc} {names}")
+              code, res = call("POST", "/v13/deployments", body)
+              print(f"::notice::scope '{cand}': deploy HTTP {code} {json.dumps(res)[:200]}")
+              if code < 300: break
           if code >= 300:
               print(f"::error::deploy failed HTTP {code}: {json.dumps(res)[:500]}"); raise SystemExit(1)
           print(f"::notice::deployment {res.get('id')} url=https://{res.get('url')} state={res.get('readyState')}")
