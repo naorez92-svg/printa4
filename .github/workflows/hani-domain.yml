@@ -1,4 +1,4 @@
-name: Hani Lashes subdomain (hani.beshvili.com)
+name: Hani Lashes subdomain check
 
 on:
   push:
@@ -7,40 +7,30 @@ on:
   workflow_dispatch:
 
 jobs:
-  domain:
+  check:
     runs-on: ubuntu-latest
     steps:
-      - name: DNS info
+      - name: DNS and HTTP checks
         run: |
-          echo "::notice::NS beshvili.com: $(dig +short NS beshvili.com | tr '\n' ' ')"
-          for u in https://hani.beshvili.com/ https://hani.beshvili.com/hani/ https://www.beshvili.com/hani/; do
-            R=$(curl -sL -m 20 -o /tmp/p.html -w "%{http_code} %{url_effective}" "$u"); T=$(grep -o '<title>[^<]*' /tmp/p.html | head -1)
-            echo "::notice::$u -> $R $T"
+          for r in 8.8.8.8 1.1.1.1 9.9.9.9; do
+            echo "::notice::@$r A=$(dig +short A hani.beshvili.com @$r | tr '\n' ' ') AAAA=$(dig +short AAAA hani.beshvili.com @$r | tr '\n' ' ')"
           done
-          echo "::notice::www: $(dig +short www.beshvili.com | tr '\n' ' ') | hani: $(dig +short hani.beshvili.com | tr '\n' ' ')"
-      - name: Attach hani.beshvili.com to the printa4 Vercel project
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          for f in -4 -6; do
+            R=$(curl $f -s -m 20 -o /dev/null -w "%{http_code} redirect=%{redirect_url}" https://hani.beshvili.com/ 2>&1) || true
+            echo "::notice::curl $f https://hani.beshvili.com/ -> $R"
+          done
+          R=$(curl -s -m 20 -o /dev/null -w "%{http_code} redirect=%{redirect_url}" http://hani.beshvili.com/) || true
+          echo "::notice::http:// -> $R"
+          echo "::notice::headers: $(curl -sI -m 20 https://hani.beshvili.com/hani/ | grep -iE '^(HTTP|server|cf-ray|x-vercel|content-type|location)' | tr '\r\n' '  ')"
+          echo "::notice::cert: $(echo | openssl s_client -connect hani.beshvili.com:443 -servername hani.beshvili.com 2>/dev/null | openssl x509 -noout -subject -issuer -dates | tr '\n' ' ')"
+      - name: Check from Israel (check-host.net)
         run: |
-          python3 - <<'PY'
-          import json, os, urllib.request, urllib.error
-          tok = os.environ["VERCEL_TOKEN"]
-          def call(m, p, b=None):
-              r = urllib.request.Request("https://api.vercel.com" + p, method=m,
-                  data=json.dumps(b).encode() if b is not None else None,
-                  headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
-              try:
-                  with urllib.request.urlopen(r) as x: return x.status, json.load(x)
-              except urllib.error.HTTPError as e: return e.code, json.loads(e.read() or b"{}")
-          for scope in ["", "?slug=naor-s-projects"]:
-              c, d = call("GET", "/v9/projects/printa4/domains" + scope)
-              print(f"::notice::scope'{scope}' list HTTP {c}: {[x.get('name') for x in d.get('domains', [])]}")
-              if c == 200: break
-          c, d = call("POST", "/v10/projects/printa4/domains" + scope, {"name": "hani.beshvili.com"})
-          print(f"::notice::add HTTP {c}: {json.dumps(d)[:300]}")
-          c, d = call("GET", "/v9/projects/printa4/domains/hani.beshvili.com" + scope)
-          print(f"::notice::status HTTP {c}: verified={d.get('verified')} {json.dumps(d.get('verification'))[:300]}")
-          sep = "&" if scope else "?"
-          c, d = call("GET", "/v6/domains/hani.beshvili.com/config" + scope)
-          print(f"::notice::config HTTP {c}: {json.dumps(d)[:300]}")
-          PY
+          set +e
+          NODES=$(curl -s -H 'Accept: application/json' https://check-host.net/nodes/hosts | jq -r '.nodes | to_entries[] | select(.value.location[0]=="il") | .key' | head -3 | sed 's/^/\&node=/' | tr -d '\n')
+          echo "::notice::israel nodes: $NODES"
+          ID=$(curl -s -H 'Accept: application/json' "https://check-host.net/check-http?host=https://hani.beshvili.com/hani/$NODES" | jq -r '.request_id')
+          sleep 20
+          echo "::notice::israel http: $(curl -s -H 'Accept: application/json' https://check-host.net/check-result/$ID | jq -c . | head -c 800)"
+          ID=$(curl -s -H 'Accept: application/json' "https://check-host.net/check-dns?host=hani.beshvili.com$NODES" | jq -r '.request_id')
+          sleep 15
+          echo "::notice::israel dns: $(curl -s -H 'Accept: application/json' https://check-host.net/check-result/$ID | jq -c . | head -c 800)"
