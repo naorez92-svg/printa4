@@ -1,7 +1,7 @@
 name: Deploy Hani Lashes reel studio to Vercel
 
 # Static single-file app in hani-lashes/public, deployed as its own Vercel
-# project `hani-reel-studio` (created automatically by `vercel link`).
+# project `hani-reel-studio` (created automatically by `vercel link`). Token renewed 2026-12-01.
 
 on:
   push:
