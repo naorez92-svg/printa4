@@ -13,6 +13,10 @@ jobs:
       - name: DNS info
         run: |
           echo "::notice::NS beshvili.com: $(dig +short NS beshvili.com | tr '\n' ' ')"
+          for u in https://hani.beshvili.com/ https://hani.beshvili.com/hani/ https://www.beshvili.com/hani/; do
+            R=$(curl -sL -m 20 -o /tmp/p.html -w "%{http_code} %{url_effective}" "$u"); T=$(grep -o '<title>[^<]*' /tmp/p.html | head -1)
+            echo "::notice::$u -> $R $T"
+          done
           echo "::notice::www: $(dig +short www.beshvili.com | tr '\n' ' ') | hani: $(dig +short hani.beshvili.com | tr '\n' ' ')"
       - name: Attach hani.beshvili.com to the printa4 Vercel project
         env:
