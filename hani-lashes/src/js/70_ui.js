@@ -1,11 +1,24 @@
 // ===================== 70 UI, PIPELINE, TEST HOOK, BOOT =====================
 const DROP_HE = {
   blurry: 'מטושטש מדי', irrelevant: 'לא קשור לטיפול', too_dark: 'חשוך מדי', too_short: 'קצר מדי', duplicate: 'דומה מדי לקטע אחר',
-  user_excluded: 'סימנת להוציא', unsupported: 'פורמט לא נתמך', unsupported_hevc: 'פורמט HEVC שהדפדפן לא פותח', unsupported_heic: 'תמונת HEIC שהדפדפן לא פותח', unreadable: 'לא הצלחתי לקרוא את הסרטון', cant_open: 'לא הצלחתי לפתוח את הקובץ הזה', empty: 'הקובץ ריק – אולי עדיין יורד מ-iCloud. נסי לבחור אותו שוב', over_limit: 'אפשר עד 12 קבצים – הסירי קובץ אחר ובחרי אותו שוב', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
+  user_excluded: 'סימנת להוציא', unsupported: 'סוג קובץ שהדפדפן הזה לא פותח – נסי בספארי או בכרום מעודכנים', unsupported_hevc: 'סוג סרטון שהדפדפן הזה לא פותח – נסי בספארי או בכרום מעודכנים', unsupported_heic: 'סוג תמונה שהדפדפן הזה לא פותח – צלמי מסך של התמונה ובחרי את צילום המסך', unreadable: 'לא הצלחתי לקרוא את הסרטון – הסירי אותו ונסי לבחור אותו שוב', cant_open: 'לא הצלחתי לפתוח את הקובץ הזה – הסירי אותו ובחרי קובץ אחר', empty: 'הקובץ ריק – אולי עדיין יורד מ-iCloud. נסי לבחור אותו שוב', over_limit: 'אפשר עד 12 קבצים – הסירי קובץ אחר ובחרי אותו שוב', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
 };
 const WHY_HE = { cant_open: 'לא נפתח', empty: 'קובץ ריק', over_limit: 'מעל 12', unsupported: 'לא נתמך', unsupported_hevc: 'לא נתמך', unsupported_heic: 'לא נתמך' };
 const MARK_HE = { before: 'לפני', after: 'אחרי', exclude: 'הוצא', auto: '' };
 const $ = (id) => document.getElementById(id);
+const UA = navigator.userAgent || '';
+const IS_IOS = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/.test(UA);
+// in-app browsers (link opened inside WhatsApp / Instagram / Facebook / TikTok…): downloads and long video work are unreliable there
+function inAppBrowser() {
+  if (/Instagram/i.test(UA)) return 'Instagram';
+  if (/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(UA)) return 'Facebook';
+  if (/WhatsApp/i.test(UA)) return 'WhatsApp';
+  if (/musical_ly|BytedanceWebview|TikTok/i.test(UA)) return 'TikTok';
+  if (/Line\/|Snapchat|Telegram|GSA\//i.test(UA)) return 'app';
+  if (IS_ANDROID && /; wv\)/.test(UA)) return 'app';
+  return '';
+}
 const hasClaude = !!(window.claude && typeof window.claude.use === 'function');
 const samplePromise = hasClaude ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
 const downloadsPromise = hasClaude ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
@@ -44,6 +57,11 @@ const UI = {
     $('retryBtn').addEventListener('click', () => Pipeline.start(true, { reuseSB: true }));
     $('tip4kX').addEventListener('click', () => { $('tip4k').hidden = true; });
     this.initDiag();
+    this.initEnv();
+    $('newBtn').addEventListener('click', () => { Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
+    $('shareBtn').addEventListener('click', () => this.share());
+    // leaving the page mid-work (or before saving the reel) loses it: ask first where the browser allows
+    addEventListener('beforeunload', (e) => { if (S.running || (S.lastBlobs && !S.saved && S.screen === 'result')) { e.preventDefault(); e.returnValue = ''; } });
     $('resTitle').addEventListener('click', () => { if (++this.titleTaps >= 5) { $('debug').hidden = !$('debug').hidden; this.titleTaps = 0; } });
     $('aiNote').hidden = !hasClaude;
     this.setBadge(hasClaude && OPTS.ai);
@@ -68,7 +86,7 @@ const UI = {
       if (!files.length) return;
       try { inp.value = ''; } catch (_) {}
       done();
-      this.setNote('');
+      this.setNote(''); $('retryBox').hidden = true;
       Ingest.addFiles(files).catch((err) => Log.err('E-FILE', err)).finally(() => this.renderGrid());
       void e;
     };
@@ -109,6 +127,30 @@ const UI = {
       b.addEventListener('contextmenu', (e) => e.preventDefault());
     }
     if (/[?&]debug=1\b/.test(location.search)) { $('diagBtn').hidden = false; $('diagBtn').addEventListener('click', open); }
+  },
+  async initEnv() {
+    const app = inAppBrowser();
+    const c = await Caps.detect().catch(() => ({}));
+    const noVideo = !(c.webcodecs && c.muxer && (c.video1080 || c.video720));
+    if (!app && !noVideo) return;
+    const box = $('envBanner'); box.textContent = '';
+    const b = document.createElement('b');
+    const p = document.createElement('div');
+    if (app) {
+      b.textContent = 'לחוויה הכי טובה – פתחי את הקישור בספארי / כרום';
+      p.textContent = app === 'app' ? 'נראה שהקישור נפתח בתוך אפליקציה. שם השמירה לגלריה לא תמיד עובדת.' : `הקישור נפתח בתוך ${app === 'WhatsApp' ? 'וואטסאפ' : app === 'Instagram' ? 'אינסטגרם' : app === 'Facebook' ? 'פייסבוק' : 'טיקטוק'}, ושם השמירה לגלריה לא תמיד עובדת.`;
+      const ol = document.createElement('ol');
+      for (const t of [IS_IOS ? 'הקישי על ⋯ (או על סמל המצפן / ↗) בפינת המסך' : 'הקישי על ⋮ בפינה העליונה', IS_IOS ? 'בחרי "פתיחה בספארי" / "Open in Safari"' : 'בחרי "פתיחה בכרום" / "Open in Chrome"']) { const li = document.createElement('li'); li.textContent = t; ol.appendChild(li); }
+      const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'mini'; cp.textContent = 'העתקת הקישור';
+      cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href.split('#')[0]); this.toast('הקישור הועתק – הדביקי אותו בספארי / כרום'); } catch (_) { this.toast('לחצי לחיצה ארוכה על שורת הכתובת והעתיקי'); } });
+      box.append(b, p, ol, cp);
+    } else {
+      b.textContent = 'הדפדפן הזה לא יכול ליצור סרטונים';
+      p.textContent = IS_IOS ? 'עדכני את האייפון (הגדרות › כללי › עדכון תוכנה) ופתחי את הקישור בספארי.' : 'פתחי את הקישור בכרום מעודכן (או עדכני את הדפדפן מחנות האפליקציות).';
+      box.append(b, p);
+    }
+    box.hidden = false;
+    Log.warn('env', app || 'no_video_encoder');
   },
   // one-time, non-blocking tip when a large (4K / big HEVC) clip is added
   tip4k() {
@@ -157,25 +199,27 @@ const UI = {
     g.textContent = '';
     for (const it of S.items) {
       const side = S.side[it.id] || {};
+      const cell = document.createElement('div'); cell.className = 'cell';
       const tile = document.createElement('div'); tile.className = 'tile' + (it.status !== 'ok' ? ' bad' : '') + (it.mark !== 'auto' ? ' marked' : '');
-      tile.setAttribute('role', 'button'); tile.tabIndex = 0; tile.setAttribute('aria-label', it.name);
+      tile.setAttribute('role', 'button'); tile.tabIndex = 0; tile.setAttribute('aria-label', `${it.kind === 'video' ? 'סרטון' : 'תמונה'} ${it.name}${it.mark !== 'auto' ? ' – ' + MARK_HE[it.mark] : ''}. הקישי לסימון`);
       if (side.thumbUrl && it.status === 'ok') { const img = document.createElement('img'); img.src = side.thumbUrl; img.alt = ''; tile.appendChild(img); }
       else if (it.status !== 'ok') { const b = document.createElement('span'); b.className = 'bang'; b.textContent = '!'; tile.appendChild(b); const w = document.createElement('span'); w.className = 'why'; w.textContent = WHY_HE[it.dropReason] || 'לא נפתח'; tile.appendChild(w); }
       else { const sp = document.createElement('span'); sp.className = 'spin'; tile.appendChild(sp); }
       if (it.kind === 'video' && it.duration) { const d = document.createElement('span'); d.className = 'dur'; d.textContent = it.duration >= 60 ? `${Math.floor(it.duration / 60)}:${String(Math.floor(it.duration % 60)).padStart(2, '0')}` : it.duration.toFixed(1) + '״'; tile.appendChild(d); }
       if (it.mark !== 'auto') { const m = document.createElement('span'); m.className = 'mark ' + it.mark; m.textContent = MARK_HE[it.mark]; tile.appendChild(m); }
-      const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.setAttribute('aria-label', 'הסרה'); x.textContent = '✕';
-      x.addEventListener('click', (e) => { e.stopPropagation(); Ingest.remove(it.id); this.renderGrid(); });
-      tile.appendChild(x);
+      const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.setAttribute('aria-label', 'הסרת ' + it.name); x.textContent = '✕';
+      x.addEventListener('click', (e) => { e.stopPropagation(); if (S.running) return; Ingest.remove(it.id); this.renderGrid(); });
       const open = async () => {
         if (S.running) return;
         if (it.status !== 'ok') { UI.toast(`${it.name}: ${DROP_HE[it.dropReason] || DROP_HE.unsupported}`, 5000); return; }
-        const v = await this.sheet(it.name, [['לפני', 'before'], ['אחרי', 'after'], ['להוציא מהריל', 'exclude'], ['אוטומטי', 'auto'], ['ביטול', null, 'ghost']]);
+        const v = await this.sheet(`מה ${it.kind === 'video' ? 'בסרטון' : 'בתמונה'} הזה?`, [['לפני', 'before'], ['אחרי', 'after'], ['להוציא מהריל', 'exclude'], ['שהאפליקציה תחליט', 'auto'], ['הסרה מהרשימה', 'remove', 'ghost'], ['ביטול', null, 'ghost']]);
+        if (v === 'remove') { Ingest.remove(it.id); this.renderGrid(); return; }
         if (v) { it.mark = v; S.analysis = null; S.aiCls = null; Store.set(KEY_HINT, 1); this.renderGrid(); }
       };
       tile.addEventListener('click', open);
       tile.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
-      g.appendChild(tile);
+      cell.append(tile, x);
+      g.appendChild(cell);
     }
     const usable = S.items.some((i) => i.status === 'ok' && i.mark !== 'exclude');
     const probing = S.items.some((i) => i.probing);
@@ -183,12 +227,14 @@ const UI = {
     gb.disabled = !usable || probing || S.running;
     if (wasOff && !gb.disabled) { gb.classList.remove('ready'); void gb.offsetWidth; gb.classList.add('ready'); }
     $('goHelp').hidden = usable && !probing;
-    $('goHelp').textContent = probing ? 'רגע, טוענת את הקבצים…' : 'העלי לפחות סרטון או תמונה אחת';
+    $('goHelp').textContent = probing ? 'רגע, טוענת את הקבצים…' : S.items.length ? 'צריך לפחות סרטון או תמונה אחת שנפתחו' : 'קודם בוחרים סרטונים ותמונות מהגלריה ☝️';
     const okN = S.items.filter((i) => i.status === 'ok' && !i.probing).length;
     $('hint').hidden = !(okN && !probing && !Store.get(KEY_HINT, 0));
     $('pickBtn').hidden = S.items.length > 0;
     $('selBar').hidden = !S.items.length;
-    $('countLine').textContent = okN ? `נבחרו ${okN === 1 ? 'קובץ אחד' : okN + ' קבצים'} ✓` : probing ? '' : 'עוד לא נוסף קובץ תקין';
+    $('countLine').classList.toggle('none', !okN);
+    $('privacyLine').hidden = S.items.length > 0;
+    $('countLine').textContent = okN ? `נבחרו ${okN === 1 ? 'קובץ אחד' : okN + ' קבצים'} ✓` : probing ? '' : 'אין עדיין קובץ שנפתח';
     if (!S.items.length && S.ingestNote && /^נוספו/.test(S.ingestNote)) S.ingestNote = '';
     this.setNote(S.ingestNote);
     this.renderStatus();
@@ -217,14 +263,15 @@ const UI = {
     const blobs = S.lastBlobs; if (!blobs) return;
     const btn = which === 'main' ? $('saveBtn') : $('silentBtn');
     const blob0 = which === 'main' ? blobs.main : blobs.silent;
-    // public site on a phone: the share sheet is the way into Photos / WhatsApp / Instagram ("שמירת סרטון").
-    // Called first, while the tap is still fresh.
-    if (S.downloads === null && navigator.canShare && /iP(hone|ad|od)|Android/.test(navigator.userAgent + (navigator.maxTouchPoints > 1 ? ' iPad' : ''))) {
+    const fb = (t) => { $('saveFallback').textContent = t; $('saveFallback').hidden = false; };
+    // iPhone on the public site: the share sheet is the way into Photos ("שמירת סרטון"). Called first, while the tap is still fresh.
+    // Android: a normal download lands in Downloads, which the gallery shows; the share sheet there has no "save" entry.
+    if (S.downloads === null && IS_IOS && navigator.canShare) {
       try {
         const file = new File([blob0], Export.filename(), { type: 'video/mp4' });
         if (navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file] }); return; }
-          catch (e) { if (e && e.name === 'AbortError') { $('saveFallback').hidden = false; return; } }
+          try { await navigator.share({ files: [file] }); S.saved = true; fb('נשמר? הריל נמצא באפליקציית "תמונות". לא רואה אותו? הקישי שוב ובחרי "שמירת סרטון" (Save Video) – לא "שמירה בקבצים".'); return; }
+          catch (e) { if (e && e.name === 'AbortError') { fb('החלון נסגר בלי לשמור. הקישי שוב על "שמירה לגלריה" וגללי בחלון עד "שמירת סרטון".'); return; } }
         }
       } catch (_) {}
     }
@@ -233,19 +280,33 @@ const UI = {
       if (S.downloads === undefined) S.downloads = await Promise.race([downloadsPromise, sleep(500).then(() => undefined)]);
       const blob = which === 'main' ? blobs.main : blobs.silent;
       const r = await Export.save(blob, Export.filename());
-      if (r && r.status === 'saved') this.toast('נשמר! ✓');
-      else if (r && r.status === 'no_downloads') { this.anchorDownload(blob); setTimeout(() => { $('saveFallback').hidden = false; }, 1500); }
+      if (r && r.status === 'saved') { S.saved = true; this.toast('נשמר! ✓'); }
+      else if (r && r.status === 'no_downloads') {
+        this.anchorDownload(blob); S.saved = true;
+        this.toast('הסרטון יורד… ✓');
+        setTimeout(() => fb(IS_IOS ? 'באייפון: הקישי על סמל ההורדות (⬇) בשורת הכתובת › הקובץ › שיתוף › "שמירת סרטון" כדי שיופיע בתמונות.'
+          : IS_ANDROID ? 'הסרטון נשמר בתיקיית "הורדות" (Download) ויופיע בגלריה. לא מוצאת? פתחי את אפליקציית "קבצים" › הורדות.'
+          : 'הסרטון נשמר בתיקיית ההורדות.'), 1200);
+      }
       else {
         const code = r && r.code;
         if (code === 'declined') this.toast('השמירה בוטלה. אפשר לנסות שוב.');
         else if (code === 'host_unavailable') this.toast('באפליקציה הזאת אי אפשר לשמור קבצים – פתחי את הכלי בדפדפן ונסי שוב.', 6000);
         else if (code === 'rate_limited') this.toast('רגע… נסי שוב בעוד כמה שניות.');
         else if (code === 'too_large') {
-          const v = await this.sheet('הקובץ גדול מדי לשמירה כאן – נסי שוב באיכות 720p', [['ייצוא ב-720p', 'r720', 'primary'], ['ביטול', null, 'ghost']]);
+          const v = await this.sheet('הקובץ גדול מדי לשמירה כאן – אפשר ליצור אותו שוב בקובץ קטן יותר', [['ליצור שוב בקובץ קטן יותר', 'r720', 'primary'], ['ביטול', null, 'ghost']]);
           if (v) Pipeline.start(true, { reuseSB: true, force720: true });
-        } else { $('saveFallback').hidden = false; }
+        } else { fb('לא הצלחתי לשמור. הקישי שוב על "שמירה לגלריה". אם זה לא עובד – פתחי את הקישור בספארי / כרום.'); }
       }
     } finally { btn.disabled = false; }
+  },
+  async share() {
+    const blob = S.lastBlobs && S.lastBlobs.main; if (!blob) return;
+    try {
+      const file = new File([blob], Export.filename(), { type: 'video/mp4' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: $('caption').value }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    this.toast('הדפדפן הזה לא תומך בשליחה ישירה – שמרי לגלריה והעלי משם.', 5000);
   },
   anchorDownload(blob) {
     // the URL stays alive until the next download / next export (iOS asks "Download?" first and may take a while)
@@ -265,11 +326,15 @@ const UI = {
     $('unmuteHint').hidden = !res.meta.hasAudio;
     $('silentWrap').hidden = !res.meta.hasAudio;
     $('saveFallback').hidden = true; // only after a save attempt
-    $('saveHelp').hidden = !S.downloads;
+    S.saved = false;
+    $('saveHelp').hidden = !(S.downloads || (IS_IOS && navigator.canShare) || IS_ANDROID);
+    if (IS_ANDROID && !S.downloads) $('saveHelp').textContent = 'הסרטון יישמר בתיקיית "הורדות" ויופיע בגלריה';
+    let canShareFiles = false; try { canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.mp4', { type: 'video/mp4' })] })); } catch (_) {}
+    $('shareBtn').hidden = !(canShareFiles && !IS_IOS && S.downloads === null);
     const notes = $('notes'); notes.textContent = '';
     const addNote = (t) => { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; notes.appendChild(p); };
-    if (res.meta.width === 720) addNote('הסרטון יצא באיכות 720p');
-    if (!res.meta.hasAudio && sb.mood !== 'silent') addNote('הדפדפן הזה לא תומך בהוספת סאונד – הוסיפי סאונד טרנדי באינסטגרם/טיקטוק');
+    if (res.meta.width === 720) addNote('כדי שהסרטון ייווצר בטלפון הזה הוא נשמר באיכות מעט נמוכה יותר (720p). זה עדיין נראה טוב באינסטגרם.');
+    if (!res.meta.hasAudio && sb.mood !== 'silent') addNote('בדפדפן הזה אי אפשר להוסיף מוזיקה לסרטון – הוסיפי שיר טרנדי באינסטגרם (שלב 3 למטה).');
     $('caption').value = captionText(copy);
     $('soundTip').textContent = copy.soundTip;
     $('soundCard').classList.toggle('loud', !res.meta.hasAudio);
@@ -347,7 +412,7 @@ const Pipeline = {
         const n0 = S.items.filter((i) => i.status === 'ok').length;
         if (!n0) throw codedErr('E-NOUSABLE');
         S.aiOnForRun = !!sample;
-        const { analysis, tmp } = await Analyzer.analyzeAll(S.items, (i, n) => { UI.steps(0, 'run', `בודקת חדות ותאורה (${i}/${n})`); $('pctBar').style.width = Math.round(35 * i / Math.max(1, n)) + '%'; }, ac.signal, !!sample && maxImg > 0);
+        const { analysis, tmp } = await Analyzer.analyzeAll(S.items, (i, n) => { UI.steps(0, 'run', `בודקת חדות ותאורה · ${Math.round(100 * i / Math.max(1, n))}%`); $('pctBar').style.width = Math.round(35 * i / Math.max(1, n)) + '%'; }, ac.signal, !!sample && maxImg > 0);
         Categorize.heuristic(analysis, !!sample);
         S.analysis = analysis; S.tmp = tmp; S.aiCls = null; S.resultStrips = []; S.analysisAi = !!sample;
       }
@@ -507,14 +572,14 @@ const Pipeline = {
       out.analysis = S.analysis; out.warnings = [...Log.warnings];
       timings.total = Math.round(performance.now() - T0);
       if (code === 'E-ABORT') UI.show('upload');
-      else if (code === 'E-NOUSABLE') { UI.show('upload'); UI.toast('לא מצאתי חומר מספיק חד או קשור לטיפול. נסי להעלות סרטונים קרובים של העין, באור טוב.', 7000); }
-      else if (code === 'E-BG') { UI.show('upload'); this.showRetry('הייצוא נעצר כי המסך נסגר. נסי שוב והשאירי את המסך פתוח.'); }
-      else if (code === 'E-MP4') { UI.show('upload'); UI.toast('לא הצלחתי ליצור קובץ וידאו תקין במכשיר הזה. נסי שוב, או פתחי את הכלי בכרום / עדכני את iOS. (פרטים לתמיכה: לחיצה ארוכה על הלוגו)', 12000); }
-      else if (code === 'E-ENC') { UI.show('upload'); UI.toast('הדפדפן הזה לא מצליח לייצא וידאו. נסי בכרום או בספארי מעודכנים.', 7000); }
-      else if (code === 'E-SEEK') { UI.show('upload'); this.showRetry('הסרטון כבד מדי לעריכה בטלפון (כנראה 4K). צלמי ב-1080p או שלחי את הסרטון לעצמך בוואטסאפ ונסי שוב.'); }
-      else if (code === 'E-MEM') { UI.show('upload'); UI.toast('לטלפון נגמר הזיכרון באמצע. סגרי אפליקציות אחרות ונסי שוב, או השתמשי בפחות סרטונים.', 8000); }
-      else if (phase === 'analyze') { UI.show('upload'); UI.toast('משהו השתבש בבדיקת הקבצים. נסי להסיר את הקובץ האחרון ולנסות שוב.', 6000); }
-      else { UI.show('upload'); UI.toast('משהו השתבש ביצירת הסרטון. נסי שוב.', 5000); }
+      else if (code === 'E-NOUSABLE') { UI.show('upload'); this.showRetry('לא מצאתי מספיק חומר חד שקשור לטיפול. הוסיפי סרטונים קרובים של העין, שצולמו באור טוב, ונסי שוב.', false); }
+      else if (code === 'E-BG') { UI.show('upload'); this.showRetry('היצירה נעצרה כי המסך נכבה או שעברת לאפליקציה אחרת. הקישי "נסי שוב" והשאירי את המסך דלוק עד הסוף.'); }
+      else if (code === 'E-MP4') { UI.show('upload'); this.showRetry('לא הצלחתי ליצור קובץ וידאו תקין בטלפון הזה. נסי שוב; אם זה חוזר – עדכני את הטלפון או פתחי בכרום. (לפרטים לתמיכה: לחיצה ארוכה על הלוגו)'); }
+      else if (code === 'E-ENC') { UI.show('upload'); this.showRetry('הדפדפן הזה לא מצליח ליצור סרטון. פתחי את הקישור בספארי (אייפון) או בכרום (אנדרואיד) מעודכנים.', false); }
+      else if (code === 'E-SEEK') { UI.show('upload'); this.showRetry('הסרטון כבד מדי לעריכה בטלפון (כנראה 4K). שלחי את הסרטון לעצמך בוואטסאפ, שמרי אותו מחדש ובחרי אותו שוב – או צלמי ב-1080p.', false); }
+      else if (code === 'E-MEM') { UI.show('upload'); this.showRetry('לטלפון נגמר הזיכרון באמצע. סגרי אפליקציות אחרות ונסי שוב, או הסירי כמה סרטונים ארוכים.'); }
+      else if (phase === 'analyze') { UI.show('upload'); this.showRetry('משהו השתבש בבדיקת הקבצים. הסירי את הקובץ האחרון שהוספת ונסי שוב.', false); }
+      else { UI.show('upload'); this.showRetry('משהו השתבש ביצירת הסרטון. הקבצים שלך נשארו כאן – הקישי "נסי שוב".'); }
       $('debug').textContent = `error ${code} @${phase}: ${String((e && e.message) || e).slice(0, 120)}`;
       S.screen = code === 'E-ABORT' ? 'upload' : 'error';
       return out;
@@ -523,7 +588,7 @@ const Pipeline = {
       UI.renderGrid();
     }
   },
-  showRetry(msg) { $('retryMsg').textContent = msg; $('retryBox').hidden = false; },
+  showRetry(msg, canRetry = true) { $('retryMsg').textContent = msg; $('retryBtn').hidden = !canRetry; $('retryBox').hidden = false; requestAnimationFrame(() => { try { $('retryBox').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }); },
 };
 
 // every offline string the app can put on screen or in a caption, through the same guard as AI copy

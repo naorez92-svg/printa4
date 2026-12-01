@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF2ED">
+<meta name="color-scheme" content="light only">
 <link rel="icon" type="image/png" href="/hani/favicon.png">
 <link rel="apple-touch-icon" href="/hani/apple-touch-icon.png">
 <link rel="manifest" href="/hani/manifest.webmanifest">
@@ -19,11 +20,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <title>Hani Lashes – עורכת ריל אוטומטית</title>
 <style>
-:root{--cream:#FBF2ED;--blush:#E2A8A0;--rose:#BE6E70;--gold:#CDA86E;--ink:#181210;--muted:#7a6a64;--line:#ecdcd3;--card:#fffaf7;--r:18px}
+:root{--cream:#FBF2ED;--blush:#E2A8A0;--rose:#BE6E70;--gold:#CDA86E;--ink:#181210;--muted:#7a6a64;--line:#ecdcd3;--rose-t:#A4585B;--card:#fffaf7;--r:18px}
 *{box-sizing:border-box}
+html{color-scheme:light}
 html,body{margin:0;background:var(--cream);color:var(--ink);font-family:Heebo,system-ui,Arial,sans-serif;font-weight:400;-webkit-text-size-adjust:100%}
 body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,input,textarea{font-family:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{-webkit-tap-highlight-color:rgba(190,110,112,.15)}
 .wrap{max-width:560px;margin:0 auto;padding:0 16px}
 .hdr{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
 .hdr img,.hdr h1{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -41,6 +45,7 @@ h3{font-size:17px;font-weight:700;margin:0 0 8px}
 .pick-sub{font-size:14px;color:var(--muted)}
 .count{font-size:13px;color:var(--muted);margin:10px 2px 0;min-height:1em}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.cell{position:relative}
 .tile{position:relative;aspect-ratio:1;border-radius:14px;background:var(--blush);overflow:hidden;cursor:pointer;outline-offset:2px}
 .tile img{width:100%;height:100%;object-fit:contain;display:block}
 .tile.bad{background:#d9d4d2}
@@ -48,61 +53,68 @@ h3{font-size:17px;font-weight:700;margin:0 0 8px}
 .tile .bang,.bang{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:34px;font-weight:700;color:#fff}
 .bang.sm{width:44px;height:44px;border-radius:10px;background:#d9d4d2;font-size:22px;flex:none}
 .tile .dur{position:absolute;bottom:6px;left:6px;background:rgba(24,18,16,.65);color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:2px 6px;direction:ltr}
-.tile .mark{position:absolute;bottom:6px;right:6px;background:var(--cream);color:var(--ink);font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px}
+.tile .mark{position:absolute;bottom:6px;right:6px;background:var(--cream);color:var(--ink);font-size:13px;font-weight:700;border-radius:8px;padding:2px 8px}
 .tile .mark.exclude{background:var(--ink);color:var(--cream)}
-.tile .x{position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(24,18,16,.6);color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.tile .x::after{content:"";position:absolute;inset:-9px}
+.cell .x{position:absolute;top:4px;left:4px;z-index:1;width:30px;height:30px;border-radius:50%;border:0;background:rgba(24,18,16,.6);color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cell .x::after{content:"";position:absolute;inset:-7px}
 .spin{display:block;width:26px;height:26px;margin:calc(50% - 13px) auto;border:3px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .lead{font-size:16px;line-height:1.5;color:var(--muted);margin:-6px 2px 14px}
 .selbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
 .selbar .count{margin:0;font-size:16px;font-weight:700;color:#3e7a4f}
-.addmore{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--rose);background:#fff;color:var(--rose);font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
-.status{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:var(--rose);margin:10px 2px}
+.selbar .count.none{color:var(--rose-t)}
+.addmore{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--rose);background:#fff;color:var(--rose-t);font-weight:700;font-size:16px;cursor:pointer;white-space:nowrap}
+.status{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:var(--rose-t);margin:10px 2px}
 .status .spin.sm{width:18px;height:18px;margin:0;border-width:2.5px;border-color:var(--blush);border-top-color:var(--rose);flex:none}
 .tile .why{position:absolute;bottom:6px;left:6px;right:6px;background:rgba(24,18,16,.72);color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:2px 4px;text-align:center;line-height:1.3}
 button.primary.ready{animation:rdy 1.6s ease-out 1}
 @keyframes rdy{0%{box-shadow:0 0 0 0 rgba(190,110,112,.6)}100%{box-shadow:0 0 0 14px rgba(190,110,112,0),0 8px 22px rgba(190,110,112,.35)}}
-.hint{font-size:14px;color:var(--muted);margin:10px 2px}
+.hint{font-size:15px;color:var(--muted);margin:10px 2px}
+.privacy{font-size:14px;color:var(--muted);margin:12px 2px 0;line-height:1.5}
+.env{background:#fff;border:1.5px solid var(--gold);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;font-size:15px;line-height:1.55}
+.env b{display:block;font-size:16px;margin-bottom:4px}
+.env ol{margin:6px 0 0;padding-inline-start:20px}
+.env button{margin-top:10px}
 details.opts{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:0 14px}
 details>summary{cursor:pointer;font-weight:700;padding:14px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px}
 details>summary::-webkit-details-marker{display:none}
-details>summary::after{content:"‹";transform:rotate(-90deg);font-size:20px;color:var(--muted);transition:transform .2s}
-details[open]>summary::after{transform:rotate(90deg)}
+details>summary::after{content:"‹";transform:rotate(90deg);font-size:20px;color:var(--muted);transition:transform .2s}
+details[open]>summary::after{transform:rotate(-90deg)}
 .field{margin:4px 0 16px}
 .field label.lbl{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
 .field textarea,.field input[type=text]{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:var(--cream);color:var(--ink);resize:vertical}
 .field input[type=text]{direction:ltr;text-align:left}
-.helper{font-size:13px;color:var(--muted);margin:6px 2px 0}
+.helper{font-size:14px;color:var(--muted);margin:6px 2px 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{position:relative}
 .chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--cream);font-size:15px;font-weight:700}
 .chips input:checked+span{background:var(--ink);color:var(--cream);border-color:var(--ink)}
 .chips input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
-.small{font-size:13px;color:var(--muted);line-height:1.5}
+.small{font-size:14px;color:var(--muted);line-height:1.5}
 .sticky{position:fixed;bottom:0;left:0;right:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--cream) 70%,rgba(251,242,237,0));z-index:5}
 .sticky .in{max-width:528px;margin:0 auto}
 button.primary{width:100%;min-height:58px;border:0;border-radius:var(--r);background:var(--rose);color:var(--cream);font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(190,110,112,.35);transition:transform .1s}
 button.primary:active{transform:scale(.98)}
+button.primary .n1{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--cream);color:var(--rose-t);font-size:16px;margin-inline-end:10px;vertical-align:2px}
 button.primary:disabled{background:#d8bcb8;box-shadow:none;cursor:not-allowed}
-button.secondary{width:100%;min-height:50px;border:1.5px solid var(--rose);border-radius:var(--r);background:#fff;color:var(--rose);font-size:17px;font-weight:700;cursor:pointer}
+button.secondary{width:100%;min-height:50px;border:1.5px solid var(--rose);border-radius:var(--r);background:#fff;color:var(--rose-t);font-size:17px;font-weight:700;cursor:pointer}
 button.ghost{width:100%;min-height:48px;border:0;background:transparent;color:var(--muted);font-size:16px;font-weight:700;cursor:pointer;text-decoration:underline}
 button.mini{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:var(--cream);font-weight:700;font-size:15px;cursor:pointer}
-.help{font-size:13px;color:var(--muted);text-align:center;margin:6px 0 14px}
+.help{font-size:14px;color:var(--muted);text-align:center;margin:6px 0 14px;line-height:1.45}
 .sticky .help{margin:6px 0 0}
 .prog{display:flex;flex-direction:column;align-items:center}
-#preview{height:min(480px,42vh);width:auto;max-width:70vw;aspect-ratio:9/16;border-radius:18px;border:3px solid var(--gold);background:#fff;box-shadow:0 14px 34px rgba(24,18,16,.18)}
-.bar{width:min(270px,23.6vh);max-width:70vw;height:6px;border-radius:3px;background:var(--line);margin:12px 0 4px;overflow:hidden}
+#preview{height:min(480px,38vh);width:auto;max-width:70vw;aspect-ratio:9/16;border-radius:18px;border:3px solid var(--gold);background:#fff;box-shadow:0 14px 34px rgba(24,18,16,.18)}
+.bar{width:min(270px,21.4vh);max-width:70vw;height:6px;border-radius:3px;background:var(--line);margin:12px 0 4px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 #stepper{list-style:none;padding:0;margin:14px 0;width:100%}
-#stepper li{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid var(--line)}
+#stepper li{display:flex;gap:12px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line)}
 #stepper .ic{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff}
 #stepper li[data-state=run] .ic{border-color:var(--blush);border-top-color:var(--rose);animation:sp 1s linear infinite}
 #stepper li[data-state=done] .ic{background:var(--gold);border-color:var(--gold)}
 #stepper li[data-state=done] .ic::after{content:"✓"}
 #stepper .t{font-weight:700;font-size:16px}
-#stepper .sub{display:block;font-size:13px;color:var(--muted);margin-top:2px;min-height:1em}
+#stepper .sub{display:block;font-size:14px;color:var(--muted);margin-top:2px;min-height:1em}
 #stepper li[data-state=wait] .t{color:var(--muted)}
 .player{display:flex;flex-direction:column;align-items:center;margin-bottom:16px}
 #resVideo{width:auto;max-width:100%;max-height:62vh;aspect-ratio:9/16;border-radius:18px;background:var(--ink);border:3px solid var(--gold);box-shadow:0 14px 34px rgba(24,18,16,.2)}
@@ -111,8 +123,12 @@ button.mini{min-height:44px;padding:0 18px;border:0;border-radius:12px;backgroun
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:14px 0}
 details.card{padding:0 14px}
 details.card[open]{padding-bottom:14px}
-.card textarea{unicode-bidi:plaintext;width:100%;min-height:170px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;line-height:1.55;background:var(--cream);color:var(--ink);resize:vertical}
+.card textarea{unicode-bidi:plaintext;width:100%;min-height:170px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;line-height:1.55;background:var(--cream);color:var(--ink);resize:vertical}
 .card .row{display:flex;justify-content:flex-start;margin-top:10px}
+.card h3 .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;font-size:15px;margin-inline-end:8px}
+ol.howto{margin:0;padding-inline-start:22px;line-height:1.6;font-size:16px}
+ol.howto li{margin:0 0 6px}
+.stack{display:flex;flex-direction:column;gap:10px;margin:10px 0}
 #soundCard.loud{border-color:var(--gold);background:#fff8ec}
 .idea{padding:10px 0;border-bottom:1px solid var(--line)}
 .idea:last-child{border-bottom:0}
@@ -121,12 +137,11 @@ details.card[open]{padding-bottom:14px}
 #usedList{list-style:none;padding:0;margin:0}
 #usedList li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 #usedList img{width:44px;height:44px;object-fit:cover;border-radius:10px;flex:none;background:var(--blush)}
-#usedList .nm{display:block;font-size:13px;color:var(--muted);direction:ltr;text-align:right;word-break:break-all}
+#usedList .nm{display:block;font-size:14px;color:var(--muted);direction:ltr;text-align:right;word-break:break-all}
 #usedList .in{font-weight:700;color:#3e7a4f;font-size:15px}
 #usedList .out{font-weight:700;color:var(--rose);font-size:15px}
 .note{background:#fff8ec;border:1px solid #efd9b2;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0;line-height:1.5}
 .debug{font-size:11px;color:#aaa;direction:ltr;text-align:left;word-break:break-all}
-footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150px;max-width:560px;margin:0 auto}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--cream);padding:12px 18px;border-radius:14px;font-size:15px;line-height:1.45;max-width:min(92vw,520px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:20;text-align:center;box-shadow:0 10px 30px rgba(24,18,16,.3)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .sheet{position:fixed;inset:0;z-index:30}
@@ -137,7 +152,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
 .retry{margin-top:14px}
 .tip{display:flex;gap:10px;align-items:flex-start}
 .tip span{flex:1}
-.tip button{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:rgba(24,18,16,.08);color:var(--ink);font-size:14px;cursor:pointer}
+.tip button{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(24,18,16,.08);color:var(--ink);font-size:14px;cursor:pointer}
 #diag{position:fixed;inset:0;z-index:50;background:rgba(24,18,16,.55);display:flex;align-items:flex-end}
 #diag[hidden]{display:none}
 #diag .in{background:#fff;width:100%;max-height:85vh;border-radius:18px 18px 0 0;padding:12px;display:flex;flex-direction:column;gap:8px}
@@ -160,14 +175,16 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
   </header>
 
   <section id="scrUpload" class="screen" aria-labelledby="upTitle">
+    <div id="envBanner" class="env" role="note" hidden></div>
     <h2 id="upTitle">העלי סרטונים ותמונות מהטיפול</h2>
     <p class="lead">בחרי 3–10 סרטונים ותמונות מהטיפול: תהליך, תוצאה, ואם יש – לפני ואחרי</p>
     <input type="file" id="fileInput" multiple accept="video/*,image/*" hidden>
     <label class="pick" id="pickBtn" for="fileInput">
       <span class="pick-ico" aria-hidden="true">+</span>
-      <span class="pick-main">הוספת סרטונים ותמונות מהגלריה</span>
+      <span class="pick-main">בחירת סרטונים ותמונות מהגלריה</span>
       <span class="pick-sub">עד 12 קבצים · אפשר גם סרטונים ארוכים</span>
     </label>
+    <p class="privacy" id="privacyLine">🔒 הכול קורה בתוך הטלפון שלך – הסרטונים לא נשלחים ולא נשמרים אצלנו.</p>
     <div class="selbar" id="selBar" hidden>
       <p class="count" id="countLine" aria-live="polite"></p>
       <label class="addmore" id="addMoreBtn" for="fileInput" role="button" tabindex="0">+ הוספת עוד</label>
@@ -176,7 +193,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
     <p class="note" id="ingestNote" role="status" hidden></p>
     <div id="grid" class="grid"></div>
     <p id="tip4k" class="note tip" role="note" hidden><span>טיפ: צילום ב-1080p מזרז את היצירה (הגדרות › מצלמה › הקלטת וידאו)</span><button type="button" id="tip4kX" aria-label="סגירה">✕</button></p>
-    <p id="hint" class="hint" hidden>אפשר להקיש על תמונה כדי לסמן 'לפני' או 'אחרי'</p>
+    <p id="hint" class="hint" hidden>טיפ: הקישי על תמונה או סרטון כדי לסמן 'לפני' / 'אחרי' – או פשוט לחצי "צרי ריל"</p>
     <div id="retryBox" class="note retry" hidden><p id="retryMsg"></p><button type="button" id="retryBtn" class="mini">נסי שוב</button></div>
     <details class="opts">
       <summary>אפשרויות</summary>
@@ -189,7 +206,7 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
         <span class="lbl" style="display:block;font-weight:700;margin-bottom:8px">סגנון</span>
         <div class="chips">
           <label><input type="radio" name="style" value="auto" checked><span>הפתיעי אותי</span></label>
-          <label><input type="radio" name="style" value="pov"><span>POV</span></label>
+          <label><input type="radio" name="style" value="pov"><span>מנקודת המבט שלה (POV)</span></label>
           <label><input type="radio" name="style" value="ba_reveal"><span>לפני ← אחרי</span></label>
           <label><input type="radio" name="style" value="countdown"><span>3 סיבות</span></label>
           <label><input type="radio" name="style" value="calm_process"><span>תהליך רגוע</span></label>
@@ -203,13 +220,13 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
       <div class="field" role="radiogroup" aria-label="מוזיקה">
         <span class="lbl" style="display:block;font-weight:700;margin-bottom:8px">מוזיקה</span>
         <div class="chips">
-          <label><input type="radio" name="mood" value="auto" checked><span>בחירה אוטומטית</span></label>
+          <label><input type="radio" name="mood" value="auto" checked><span>הפתיעי אותי</span></label>
           <label><input type="radio" name="mood" value="luxury_lofi"><span>יוקרתי רגוע</span></label>
           <label><input type="radio" name="mood" value="pop_glam"><span>פופ זוהר</span></label>
           <label><input type="radio" name="mood" value="afro_house"><span>אפרו האוס</span></label>
           <label><input type="radio" name="mood" value="silent"><span>בלי מוזיקה</span></label>
         </div>
-        <p class="helper">המוזיקה נוצרת כאן ומותרת לשימוש. לשיר טרנדי – הורידי גרסה בלי מוזיקה והוסיפי סאונד באפליקציה.</p>
+        <p class="helper">המוזיקה נוצרת כאן ומותרת לשימוש. רוצה שיר טרנדי? אחרי היצירה שמרי את "הגרסה בלי מוזיקה" והוסיפי את השיר באינסטגרם.</p>
       </div>
       <div class="field">
         <label class="lbl" for="handle">שם משתמש באינסטגרם / טלפון (לא חובה)</label>
@@ -236,39 +253,51 @@ footer{text-align:center;font-size:12px;color:var(--muted);padding:12px 16px 150
         <li data-state="wait"><span class="ic"></span><div><span class="t">ניתוח החומרים</span><span class="sub"></span></div></li>
         <li data-state="wait"><span class="ic"></span><div><span class="t">בחירת הרגעים וכתיבת טקסטים</span><span class="sub"></span></div></li>
         <li data-state="wait"><span class="ic"></span><div><span class="t">עריכה ומוזיקה</span><span class="sub"></span></div></li>
-        <li data-state="wait"><span class="ic"></span><div><span class="t">ייצוא הסרטון</span><span class="sub"></span></div></li>
+        <li data-state="wait"><span class="ic"></span><div><span class="t">הכנת הסרטון הסופי</span><span class="sub"></span></div></li>
       </ol>
-      <p class="hint">השאירי את המסך פתוח עד הסוף</p>
-      <button type="button" id="skipAi" class="secondary" hidden>המשיכי בלי AI</button>
-      <button type="button" id="cancelBtn" class="ghost">ביטול</button>
     </div>
+    <div class="sticky"><div class="in">
+      <p class="help" style="margin:0 0 4px">📱 השאירי את המסך דלוק והאתר פתוח עד הסוף</p>
+      <button type="button" id="skipAi" class="secondary" hidden>להמשיך בלי עזרת Claude</button>
+      <button type="button" id="cancelBtn" class="ghost">ביטול וחזרה לקבצים</button>
+    </div></div>
   </section>
 
   <section id="scrResult" class="screen" hidden aria-labelledby="resTitle">
-    <h2 id="resTitle">הריל מוכן!</h2>
+    <h2 id="resTitle">הריל מוכן! 🎉</h2>
     <p id="resSub"></p>
     <div class="player">
       <video id="resVideo" controls playsinline loop muted autoplay></video>
       <p id="unmuteHint" class="small">הקישי על הסרטון כדי להפעיל סאונד</p>
     </div>
-    <button type="button" id="saveBtn" class="primary">שמירת הסרטון</button>
-    <p id="saveHelp" class="help">בחלון שנפתח בחרי 'שמירת וידאו' כדי שיופיע בגלריה</p>
-    <p id="saveFallback" class="note" hidden>לא נשמר? הקישי שוב על "שמירת הסרטון", ובחלון שנפתח בחרי "שמירת סרטון" כדי שיופיע בגלריה.</p>
-    <div id="silentWrap"><button type="button" id="silentBtn" class="secondary">גרסה בלי מוזיקה</button><p class="help">להוספת סאונד טרנדי באינסטגרם/טיקטוק</p></div>
-    <button type="button" id="againBtn" class="secondary">עוד גרסה</button>
-    <p class="help">סגנון, מוזיקה ופתיח אחרים</p>
+    <button type="button" id="saveBtn" class="primary"><span class="n1" aria-hidden="true">1</span>שמירה לגלריה ⬇</button>
+    <p id="saveHelp" class="help">בחלון שייפתח בחרי <b>"שמירת סרטון"</b> – והריל יופיע בגלריה</p>
+    <p id="saveFallback" class="note" role="status" hidden></p>
+    <button type="button" id="shareBtn" class="secondary" hidden>שליחה לאינסטגרם / וואטסאפ</button>
     <div id="notes"></div>
-    <div class="card"><h3>כיתוב לפוסט</h3><textarea id="caption" readonly aria-label="כיתוב לפוסט"></textarea><div class="row"><button type="button" id="copyBtn" class="mini">העתקה</button></div></div>
+    <div class="card"><h3><span class="n">2</span>מעתיקים את הכיתוב לפוסט</h3><textarea id="caption" readonly aria-label="כיתוב לפוסט"></textarea><div class="row"><button type="button" id="copyBtn" class="mini">העתקת הכיתוב</button></div></div>
+    <div class="card" id="howtoCard"><h3><span class="n">3</span>מעלים לאינסטגרם</h3>
+      <ol class="howto">
+        <li>פותחים אינסטגרם › <b>+</b> › <b>ריל</b>, ובוחרים את הסרטון מהגלריה.</li>
+        <li>לסאונד טרנדי: מקישים על <b>🎵 אודיו</b> ובוחרים שיר שמסומן בחץ ↗ (טרנדי). אם בסרטון כבר יש מוזיקה – מורידים את "אודיו מקורי" לאפס, או שומרים את הגרסה בלי מוזיקה (למטה).</li>
+        <li>מדביקים את הכיתוב שהעתקת.</li>
+        <li>בוחרים <b>תמונת שער</b> (Cover) – רגע שבו רואים את התוצאה.</li>
+      </ol>
+    </div>
     <div class="card" id="soundCard"><h3>טיפ לסאונד</h3><p id="soundTip" style="margin:0;line-height:1.55"></p></div>
+    <div class="stack">
+      <div id="silentWrap"><button type="button" id="silentBtn" class="secondary">שמירת גרסה בלי מוזיקה</button><p class="help">כדי להוסיף שיר טרנדי באינסטגרם / טיקטוק</p></div>
+      <div><button type="button" id="againBtn" class="secondary">ריל אחר מאותם קבצים</button><p class="help">סגנון, מוזיקה ופתיח אחרים</p></div>
+    </div>
     <details class="card"><summary>רעיונות לפוסטים הבאים</summary><div id="ideas"></div></details>
-    <details class="card"><summary>מה נכנס לריל</summary><ul id="usedList"></ul>
+    <details class="card"><summary>מה נכנס לריל (ולשנות קבצים)</summary><ul id="usedList"></ul>
       <p class="small">משהו נפל בטעות? חזרי, סמני אותו כ'לפני'/'אחרי' וצרי שוב.</p>
       <button type="button" id="backBtn" class="mini">חזרה לקבצים</button></details>
+    <button type="button" id="newBtn" class="ghost">ריל חדש עם קבצים אחרים</button>
     <p class="small">מה שרואים בסרטון זה בדיוק מה שצולם – בלי פילטרים ובלי שינוי בעיניים או בריסים.</p>
     <p id="debug" class="debug" hidden></p>
   </section>
 </div>
-<footer>הכול קורה בתוך הטלפון שלך. הסרטונים לא נשמרים אצלנו.</footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="sheet" class="sheet" hidden><div class="bd" id="sheetBackdrop"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h3 id="sheetTitle"></h3><div id="sheetBtns" style="display:flex;flex-direction:column;gap:10px"></div></div></div>
 <script>
@@ -6386,11 +6415,24 @@ async function verifyMp4(blob, sb, wantAudio, loose) {
 // ===================== 70 UI, PIPELINE, TEST HOOK, BOOT =====================
 const DROP_HE = {
   blurry: 'מטושטש מדי', irrelevant: 'לא קשור לטיפול', too_dark: 'חשוך מדי', too_short: 'קצר מדי', duplicate: 'דומה מדי לקטע אחר',
-  user_excluded: 'סימנת להוציא', unsupported: 'פורמט לא נתמך', unsupported_hevc: 'פורמט HEVC שהדפדפן לא פותח', unsupported_heic: 'תמונת HEIC שהדפדפן לא פותח', unreadable: 'לא הצלחתי לקרוא את הסרטון', cant_open: 'לא הצלחתי לפתוח את הקובץ הזה', empty: 'הקובץ ריק – אולי עדיין יורד מ-iCloud. נסי לבחור אותו שוב', over_limit: 'אפשר עד 12 קבצים – הסירי קובץ אחר ובחרי אותו שוב', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
+  user_excluded: 'סימנת להוציא', unsupported: 'סוג קובץ שהדפדפן הזה לא פותח – נסי בספארי או בכרום מעודכנים', unsupported_hevc: 'סוג סרטון שהדפדפן הזה לא פותח – נסי בספארי או בכרום מעודכנים', unsupported_heic: 'סוג תמונה שהדפדפן הזה לא פותח – צלמי מסך של התמונה ובחרי את צילום המסך', unreadable: 'לא הצלחתי לקרוא את הסרטון – הסירי אותו ונסי לבחור אותו שוב', cant_open: 'לא הצלחתי לפתוח את הקובץ הזה – הסירי אותו ובחרי קובץ אחר', empty: 'הקובץ ריק – אולי עדיין יורד מ-iCloud. נסי לבחור אותו שוב', over_limit: 'אפשר עד 12 קבצים – הסירי קובץ אחר ובחרי אותו שוב', eye_closed: 'העין סגורה ברוב הקטע', not_needed: 'לא היה מקום בריל הזה',
 };
 const WHY_HE = { cant_open: 'לא נפתח', empty: 'קובץ ריק', over_limit: 'מעל 12', unsupported: 'לא נתמך', unsupported_hevc: 'לא נתמך', unsupported_heic: 'לא נתמך' };
 const MARK_HE = { before: 'לפני', after: 'אחרי', exclude: 'הוצא', auto: '' };
 const $ = (id) => document.getElementById(id);
+const UA = navigator.userAgent || '';
+const IS_IOS = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/.test(UA);
+// in-app browsers (link opened inside WhatsApp / Instagram / Facebook / TikTok…): downloads and long video work are unreliable there
+function inAppBrowser() {
+  if (/Instagram/i.test(UA)) return 'Instagram';
+  if (/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(UA)) return 'Facebook';
+  if (/WhatsApp/i.test(UA)) return 'WhatsApp';
+  if (/musical_ly|BytedanceWebview|TikTok/i.test(UA)) return 'TikTok';
+  if (/Line\/|Snapchat|Telegram|GSA\//i.test(UA)) return 'app';
+  if (IS_ANDROID && /; wv\)/.test(UA)) return 'app';
+  return '';
+}
 const hasClaude = !!(window.claude && typeof window.claude.use === 'function');
 const samplePromise = hasClaude ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
 const downloadsPromise = hasClaude ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
@@ -6429,6 +6471,11 @@ const UI = {
     $('retryBtn').addEventListener('click', () => Pipeline.start(true, { reuseSB: true }));
     $('tip4kX').addEventListener('click', () => { $('tip4k').hidden = true; });
     this.initDiag();
+    this.initEnv();
+    $('newBtn').addEventListener('click', () => { Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
+    $('shareBtn').addEventListener('click', () => this.share());
+    // leaving the page mid-work (or before saving the reel) loses it: ask first where the browser allows
+    addEventListener('beforeunload', (e) => { if (S.running || (S.lastBlobs && !S.saved && S.screen === 'result')) { e.preventDefault(); e.returnValue = ''; } });
     $('resTitle').addEventListener('click', () => { if (++this.titleTaps >= 5) { $('debug').hidden = !$('debug').hidden; this.titleTaps = 0; } });
     $('aiNote').hidden = !hasClaude;
     this.setBadge(hasClaude && OPTS.ai);
@@ -6453,7 +6500,7 @@ const UI = {
       if (!files.length) return;
       try { inp.value = ''; } catch (_) {}
       done();
-      this.setNote('');
+      this.setNote(''); $('retryBox').hidden = true;
       Ingest.addFiles(files).catch((err) => Log.err('E-FILE', err)).finally(() => this.renderGrid());
       void e;
     };
@@ -6494,6 +6541,30 @@ const UI = {
       b.addEventListener('contextmenu', (e) => e.preventDefault());
     }
     if (/[?&]debug=1\b/.test(location.search)) { $('diagBtn').hidden = false; $('diagBtn').addEventListener('click', open); }
+  },
+  async initEnv() {
+    const app = inAppBrowser();
+    const c = await Caps.detect().catch(() => ({}));
+    const noVideo = !(c.webcodecs && c.muxer && (c.video1080 || c.video720));
+    if (!app && !noVideo) return;
+    const box = $('envBanner'); box.textContent = '';
+    const b = document.createElement('b');
+    const p = document.createElement('div');
+    if (app) {
+      b.textContent = 'לחוויה הכי טובה – פתחי את הקישור בספארי / כרום';
+      p.textContent = app === 'app' ? 'נראה שהקישור נפתח בתוך אפליקציה. שם השמירה לגלריה לא תמיד עובדת.' : `הקישור נפתח בתוך ${app === 'WhatsApp' ? 'וואטסאפ' : app === 'Instagram' ? 'אינסטגרם' : app === 'Facebook' ? 'פייסבוק' : 'טיקטוק'}, ושם השמירה לגלריה לא תמיד עובדת.`;
+      const ol = document.createElement('ol');
+      for (const t of [IS_IOS ? 'הקישי על ⋯ (או על סמל המצפן / ↗) בפינת המסך' : 'הקישי על ⋮ בפינה העליונה', IS_IOS ? 'בחרי "פתיחה בספארי" / "Open in Safari"' : 'בחרי "פתיחה בכרום" / "Open in Chrome"']) { const li = document.createElement('li'); li.textContent = t; ol.appendChild(li); }
+      const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'mini'; cp.textContent = 'העתקת הקישור';
+      cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href.split('#')[0]); this.toast('הקישור הועתק – הדביקי אותו בספארי / כרום'); } catch (_) { this.toast('לחצי לחיצה ארוכה על שורת הכתובת והעתיקי'); } });
+      box.append(b, p, ol, cp);
+    } else {
+      b.textContent = 'הדפדפן הזה לא יכול ליצור סרטונים';
+      p.textContent = IS_IOS ? 'עדכני את האייפון (הגדרות › כללי › עדכון תוכנה) ופתחי את הקישור בספארי.' : 'פתחי את הקישור בכרום מעודכן (או עדכני את הדפדפן מחנות האפליקציות).';
+      box.append(b, p);
+    }
+    box.hidden = false;
+    Log.warn('env', app || 'no_video_encoder');
   },
   // one-time, non-blocking tip when a large (4K / big HEVC) clip is added
   tip4k() {
@@ -6542,25 +6613,27 @@ const UI = {
     g.textContent = '';
     for (const it of S.items) {
       const side = S.side[it.id] || {};
+      const cell = document.createElement('div'); cell.className = 'cell';
       const tile = document.createElement('div'); tile.className = 'tile' + (it.status !== 'ok' ? ' bad' : '') + (it.mark !== 'auto' ? ' marked' : '');
-      tile.setAttribute('role', 'button'); tile.tabIndex = 0; tile.setAttribute('aria-label', it.name);
+      tile.setAttribute('role', 'button'); tile.tabIndex = 0; tile.setAttribute('aria-label', `${it.kind === 'video' ? 'סרטון' : 'תמונה'} ${it.name}${it.mark !== 'auto' ? ' – ' + MARK_HE[it.mark] : ''}. הקישי לסימון`);
       if (side.thumbUrl && it.status === 'ok') { const img = document.createElement('img'); img.src = side.thumbUrl; img.alt = ''; tile.appendChild(img); }
       else if (it.status !== 'ok') { const b = document.createElement('span'); b.className = 'bang'; b.textContent = '!'; tile.appendChild(b); const w = document.createElement('span'); w.className = 'why'; w.textContent = WHY_HE[it.dropReason] || 'לא נפתח'; tile.appendChild(w); }
       else { const sp = document.createElement('span'); sp.className = 'spin'; tile.appendChild(sp); }
       if (it.kind === 'video' && it.duration) { const d = document.createElement('span'); d.className = 'dur'; d.textContent = it.duration >= 60 ? `${Math.floor(it.duration / 60)}:${String(Math.floor(it.duration % 60)).padStart(2, '0')}` : it.duration.toFixed(1) + '״'; tile.appendChild(d); }
       if (it.mark !== 'auto') { const m = document.createElement('span'); m.className = 'mark ' + it.mark; m.textContent = MARK_HE[it.mark]; tile.appendChild(m); }
-      const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.setAttribute('aria-label', 'הסרה'); x.textContent = '✕';
-      x.addEventListener('click', (e) => { e.stopPropagation(); Ingest.remove(it.id); this.renderGrid(); });
-      tile.appendChild(x);
+      const x = document.createElement('button'); x.className = 'x'; x.type = 'button'; x.setAttribute('aria-label', 'הסרת ' + it.name); x.textContent = '✕';
+      x.addEventListener('click', (e) => { e.stopPropagation(); if (S.running) return; Ingest.remove(it.id); this.renderGrid(); });
       const open = async () => {
         if (S.running) return;
         if (it.status !== 'ok') { UI.toast(`${it.name}: ${DROP_HE[it.dropReason] || DROP_HE.unsupported}`, 5000); return; }
-        const v = await this.sheet(it.name, [['לפני', 'before'], ['אחרי', 'after'], ['להוציא מהריל', 'exclude'], ['אוטומטי', 'auto'], ['ביטול', null, 'ghost']]);
+        const v = await this.sheet(`מה ${it.kind === 'video' ? 'בסרטון' : 'בתמונה'} הזה?`, [['לפני', 'before'], ['אחרי', 'after'], ['להוציא מהריל', 'exclude'], ['שהאפליקציה תחליט', 'auto'], ['הסרה מהרשימה', 'remove', 'ghost'], ['ביטול', null, 'ghost']]);
+        if (v === 'remove') { Ingest.remove(it.id); this.renderGrid(); return; }
         if (v) { it.mark = v; S.analysis = null; S.aiCls = null; Store.set(KEY_HINT, 1); this.renderGrid(); }
       };
       tile.addEventListener('click', open);
       tile.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
-      g.appendChild(tile);
+      cell.append(tile, x);
+      g.appendChild(cell);
     }
     const usable = S.items.some((i) => i.status === 'ok' && i.mark !== 'exclude');
     const probing = S.items.some((i) => i.probing);
@@ -6568,12 +6641,14 @@ const UI = {
     gb.disabled = !usable || probing || S.running;
     if (wasOff && !gb.disabled) { gb.classList.remove('ready'); void gb.offsetWidth; gb.classList.add('ready'); }
     $('goHelp').hidden = usable && !probing;
-    $('goHelp').textContent = probing ? 'רגע, טוענת את הקבצים…' : 'העלי לפחות סרטון או תמונה אחת';
+    $('goHelp').textContent = probing ? 'רגע, טוענת את הקבצים…' : S.items.length ? 'צריך לפחות סרטון או תמונה אחת שנפתחו' : 'קודם בוחרים סרטונים ותמונות מהגלריה ☝️';
     const okN = S.items.filter((i) => i.status === 'ok' && !i.probing).length;
     $('hint').hidden = !(okN && !probing && !Store.get(KEY_HINT, 0));
     $('pickBtn').hidden = S.items.length > 0;
     $('selBar').hidden = !S.items.length;
-    $('countLine').textContent = okN ? `נבחרו ${okN === 1 ? 'קובץ אחד' : okN + ' קבצים'} ✓` : probing ? '' : 'עוד לא נוסף קובץ תקין';
+    $('countLine').classList.toggle('none', !okN);
+    $('privacyLine').hidden = S.items.length > 0;
+    $('countLine').textContent = okN ? `נבחרו ${okN === 1 ? 'קובץ אחד' : okN + ' קבצים'} ✓` : probing ? '' : 'אין עדיין קובץ שנפתח';
     if (!S.items.length && S.ingestNote && /^נוספו/.test(S.ingestNote)) S.ingestNote = '';
     this.setNote(S.ingestNote);
     this.renderStatus();
@@ -6602,14 +6677,15 @@ const UI = {
     const blobs = S.lastBlobs; if (!blobs) return;
     const btn = which === 'main' ? $('saveBtn') : $('silentBtn');
     const blob0 = which === 'main' ? blobs.main : blobs.silent;
-    // public site on a phone: the share sheet is the way into Photos / WhatsApp / Instagram ("שמירת סרטון").
-    // Called first, while the tap is still fresh.
-    if (S.downloads === null && navigator.canShare && /iP(hone|ad|od)|Android/.test(navigator.userAgent + (navigator.maxTouchPoints > 1 ? ' iPad' : ''))) {
+    const fb = (t) => { $('saveFallback').textContent = t; $('saveFallback').hidden = false; };
+    // iPhone on the public site: the share sheet is the way into Photos ("שמירת סרטון"). Called first, while the tap is still fresh.
+    // Android: a normal download lands in Downloads, which the gallery shows; the share sheet there has no "save" entry.
+    if (S.downloads === null && IS_IOS && navigator.canShare) {
       try {
         const file = new File([blob0], Export.filename(), { type: 'video/mp4' });
         if (navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file] }); return; }
-          catch (e) { if (e && e.name === 'AbortError') { $('saveFallback').hidden = false; return; } }
+          try { await navigator.share({ files: [file] }); S.saved = true; fb('נשמר? הריל נמצא באפליקציית "תמונות". לא רואה אותו? הקישי שוב ובחרי "שמירת סרטון" (Save Video) – לא "שמירה בקבצים".'); return; }
+          catch (e) { if (e && e.name === 'AbortError') { fb('החלון נסגר בלי לשמור. הקישי שוב על "שמירה לגלריה" וגללי בחלון עד "שמירת סרטון".'); return; } }
         }
       } catch (_) {}
     }
@@ -6618,19 +6694,33 @@ const UI = {
       if (S.downloads === undefined) S.downloads = await Promise.race([downloadsPromise, sleep(500).then(() => undefined)]);
       const blob = which === 'main' ? blobs.main : blobs.silent;
       const r = await Export.save(blob, Export.filename());
-      if (r && r.status === 'saved') this.toast('נשמר! ✓');
-      else if (r && r.status === 'no_downloads') { this.anchorDownload(blob); setTimeout(() => { $('saveFallback').hidden = false; }, 1500); }
+      if (r && r.status === 'saved') { S.saved = true; this.toast('נשמר! ✓'); }
+      else if (r && r.status === 'no_downloads') {
+        this.anchorDownload(blob); S.saved = true;
+        this.toast('הסרטון יורד… ✓');
+        setTimeout(() => fb(IS_IOS ? 'באייפון: הקישי על סמל ההורדות (⬇) בשורת הכתובת › הקובץ › שיתוף › "שמירת סרטון" כדי שיופיע בתמונות.'
+          : IS_ANDROID ? 'הסרטון נשמר בתיקיית "הורדות" (Download) ויופיע בגלריה. לא מוצאת? פתחי את אפליקציית "קבצים" › הורדות.'
+          : 'הסרטון נשמר בתיקיית ההורדות.'), 1200);
+      }
       else {
         const code = r && r.code;
         if (code === 'declined') this.toast('השמירה בוטלה. אפשר לנסות שוב.');
         else if (code === 'host_unavailable') this.toast('באפליקציה הזאת אי אפשר לשמור קבצים – פתחי את הכלי בדפדפן ונסי שוב.', 6000);
         else if (code === 'rate_limited') this.toast('רגע… נסי שוב בעוד כמה שניות.');
         else if (code === 'too_large') {
-          const v = await this.sheet('הקובץ גדול מדי לשמירה כאן – נסי שוב באיכות 720p', [['ייצוא ב-720p', 'r720', 'primary'], ['ביטול', null, 'ghost']]);
+          const v = await this.sheet('הקובץ גדול מדי לשמירה כאן – אפשר ליצור אותו שוב בקובץ קטן יותר', [['ליצור שוב בקובץ קטן יותר', 'r720', 'primary'], ['ביטול', null, 'ghost']]);
           if (v) Pipeline.start(true, { reuseSB: true, force720: true });
-        } else { $('saveFallback').hidden = false; }
+        } else { fb('לא הצלחתי לשמור. הקישי שוב על "שמירה לגלריה". אם זה לא עובד – פתחי את הקישור בספארי / כרום.'); }
       }
     } finally { btn.disabled = false; }
+  },
+  async share() {
+    const blob = S.lastBlobs && S.lastBlobs.main; if (!blob) return;
+    try {
+      const file = new File([blob], Export.filename(), { type: 'video/mp4' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: $('caption').value }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    this.toast('הדפדפן הזה לא תומך בשליחה ישירה – שמרי לגלריה והעלי משם.', 5000);
   },
   anchorDownload(blob) {
     // the URL stays alive until the next download / next export (iOS asks "Download?" first and may take a while)
@@ -6650,11 +6740,15 @@ const UI = {
     $('unmuteHint').hidden = !res.meta.hasAudio;
     $('silentWrap').hidden = !res.meta.hasAudio;
     $('saveFallback').hidden = true; // only after a save attempt
-    $('saveHelp').hidden = !S.downloads;
+    S.saved = false;
+    $('saveHelp').hidden = !(S.downloads || (IS_IOS && navigator.canShare) || IS_ANDROID);
+    if (IS_ANDROID && !S.downloads) $('saveHelp').textContent = 'הסרטון יישמר בתיקיית "הורדות" ויופיע בגלריה';
+    let canShareFiles = false; try { canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.mp4', { type: 'video/mp4' })] })); } catch (_) {}
+    $('shareBtn').hidden = !(canShareFiles && !IS_IOS && S.downloads === null);
     const notes = $('notes'); notes.textContent = '';
     const addNote = (t) => { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; notes.appendChild(p); };
-    if (res.meta.width === 720) addNote('הסרטון יצא באיכות 720p');
-    if (!res.meta.hasAudio && sb.mood !== 'silent') addNote('הדפדפן הזה לא תומך בהוספת סאונד – הוסיפי סאונד טרנדי באינסטגרם/טיקטוק');
+    if (res.meta.width === 720) addNote('כדי שהסרטון ייווצר בטלפון הזה הוא נשמר באיכות מעט נמוכה יותר (720p). זה עדיין נראה טוב באינסטגרם.');
+    if (!res.meta.hasAudio && sb.mood !== 'silent') addNote('בדפדפן הזה אי אפשר להוסיף מוזיקה לסרטון – הוסיפי שיר טרנדי באינסטגרם (שלב 3 למטה).');
     $('caption').value = captionText(copy);
     $('soundTip').textContent = copy.soundTip;
     $('soundCard').classList.toggle('loud', !res.meta.hasAudio);
@@ -6732,7 +6826,7 @@ const Pipeline = {
         const n0 = S.items.filter((i) => i.status === 'ok').length;
         if (!n0) throw codedErr('E-NOUSABLE');
         S.aiOnForRun = !!sample;
-        const { analysis, tmp } = await Analyzer.analyzeAll(S.items, (i, n) => { UI.steps(0, 'run', `בודקת חדות ותאורה (${i}/${n})`); $('pctBar').style.width = Math.round(35 * i / Math.max(1, n)) + '%'; }, ac.signal, !!sample && maxImg > 0);
+        const { analysis, tmp } = await Analyzer.analyzeAll(S.items, (i, n) => { UI.steps(0, 'run', `בודקת חדות ותאורה · ${Math.round(100 * i / Math.max(1, n))}%`); $('pctBar').style.width = Math.round(35 * i / Math.max(1, n)) + '%'; }, ac.signal, !!sample && maxImg > 0);
         Categorize.heuristic(analysis, !!sample);
         S.analysis = analysis; S.tmp = tmp; S.aiCls = null; S.resultStrips = []; S.analysisAi = !!sample;
       }
@@ -6892,14 +6986,14 @@ const Pipeline = {
       out.analysis = S.analysis; out.warnings = [...Log.warnings];
       timings.total = Math.round(performance.now() - T0);
       if (code === 'E-ABORT') UI.show('upload');
-      else if (code === 'E-NOUSABLE') { UI.show('upload'); UI.toast('לא מצאתי חומר מספיק חד או קשור לטיפול. נסי להעלות סרטונים קרובים של העין, באור טוב.', 7000); }
-      else if (code === 'E-BG') { UI.show('upload'); this.showRetry('הייצוא נעצר כי המסך נסגר. נסי שוב והשאירי את המסך פתוח.'); }
-      else if (code === 'E-MP4') { UI.show('upload'); UI.toast('לא הצלחתי ליצור קובץ וידאו תקין במכשיר הזה. נסי שוב, או פתחי את הכלי בכרום / עדכני את iOS. (פרטים לתמיכה: לחיצה ארוכה על הלוגו)', 12000); }
-      else if (code === 'E-ENC') { UI.show('upload'); UI.toast('הדפדפן הזה לא מצליח לייצא וידאו. נסי בכרום או בספארי מעודכנים.', 7000); }
-      else if (code === 'E-SEEK') { UI.show('upload'); this.showRetry('הסרטון כבד מדי לעריכה בטלפון (כנראה 4K). צלמי ב-1080p או שלחי את הסרטון לעצמך בוואטסאפ ונסי שוב.'); }
-      else if (code === 'E-MEM') { UI.show('upload'); UI.toast('לטלפון נגמר הזיכרון באמצע. סגרי אפליקציות אחרות ונסי שוב, או השתמשי בפחות סרטונים.', 8000); }
-      else if (phase === 'analyze') { UI.show('upload'); UI.toast('משהו השתבש בבדיקת הקבצים. נסי להסיר את הקובץ האחרון ולנסות שוב.', 6000); }
-      else { UI.show('upload'); UI.toast('משהו השתבש ביצירת הסרטון. נסי שוב.', 5000); }
+      else if (code === 'E-NOUSABLE') { UI.show('upload'); this.showRetry('לא מצאתי מספיק חומר חד שקשור לטיפול. הוסיפי סרטונים קרובים של העין, שצולמו באור טוב, ונסי שוב.', false); }
+      else if (code === 'E-BG') { UI.show('upload'); this.showRetry('היצירה נעצרה כי המסך נכבה או שעברת לאפליקציה אחרת. הקישי "נסי שוב" והשאירי את המסך דלוק עד הסוף.'); }
+      else if (code === 'E-MP4') { UI.show('upload'); this.showRetry('לא הצלחתי ליצור קובץ וידאו תקין בטלפון הזה. נסי שוב; אם זה חוזר – עדכני את הטלפון או פתחי בכרום. (לפרטים לתמיכה: לחיצה ארוכה על הלוגו)'); }
+      else if (code === 'E-ENC') { UI.show('upload'); this.showRetry('הדפדפן הזה לא מצליח ליצור סרטון. פתחי את הקישור בספארי (אייפון) או בכרום (אנדרואיד) מעודכנים.', false); }
+      else if (code === 'E-SEEK') { UI.show('upload'); this.showRetry('הסרטון כבד מדי לעריכה בטלפון (כנראה 4K). שלחי את הסרטון לעצמך בוואטסאפ, שמרי אותו מחדש ובחרי אותו שוב – או צלמי ב-1080p.', false); }
+      else if (code === 'E-MEM') { UI.show('upload'); this.showRetry('לטלפון נגמר הזיכרון באמצע. סגרי אפליקציות אחרות ונסי שוב, או הסירי כמה סרטונים ארוכים.'); }
+      else if (phase === 'analyze') { UI.show('upload'); this.showRetry('משהו השתבש בבדיקת הקבצים. הסירי את הקובץ האחרון שהוספת ונסי שוב.', false); }
+      else { UI.show('upload'); this.showRetry('משהו השתבש ביצירת הסרטון. הקבצים שלך נשארו כאן – הקישי "נסי שוב".'); }
       $('debug').textContent = `error ${code} @${phase}: ${String((e && e.message) || e).slice(0, 120)}`;
       S.screen = code === 'E-ABORT' ? 'upload' : 'error';
       return out;
@@ -6908,7 +7002,7 @@ const Pipeline = {
       UI.renderGrid();
     }
   },
-  showRetry(msg) { $('retryMsg').textContent = msg; $('retryBox').hidden = false; },
+  showRetry(msg, canRetry = true) { $('retryMsg').textContent = msg; $('retryBtn').hidden = !canRetry; $('retryBox').hidden = false; requestAnimationFrame(() => { try { $('retryBox').scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }); },
 };
 
 // every offline string the app can put on screen or in a caption, through the same guard as AI copy
