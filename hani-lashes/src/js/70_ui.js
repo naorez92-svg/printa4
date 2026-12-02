@@ -59,6 +59,7 @@ const UI = {
     $('tip4kX').addEventListener('click', () => { $('tip4k').hidden = true; });
     this.initDiag();
     this.initEnv();
+    try { PlannerUI.init(); } catch (e) { Log.err('E-PLANNER', e); }
     $('newBtn').addEventListener('click', async () => { if (Extras.job) { Extras.cancel(); await Extras.idle(); } Plan.st = null; Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
     $('shareBtn').addEventListener('click', () => this.share());
     // leaving the page mid-work (or before saving the reel) loses it: ask first where the browser allows
@@ -162,10 +163,10 @@ const UI = {
   saveSettings() { Store.set(KEY_SETTINGS, { facts: OPTS.facts, handle: OPTS.handle }); },
   show(name) {
     S.screen = name;
-    for (const id of ['scrUpload', 'scrProgress', 'scrResult', 'scrPlan']) $(id).hidden = true;
-    $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload', plan: 'scrPlan' }[name]).hidden = false;
+    for (const id of ['scrUpload', 'scrProgress', 'scrResult', 'scrPlan', 'scrIdeas']) $(id).hidden = true;
+    $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload', plan: 'scrPlan', ideas: 'scrIdeas' }[name]).hidden = false;
     if (name !== 'plan') Plan.stopPlay();
-    if (name !== 'result') Extras.cancel();
+    if (name !== 'result' && name !== 'ideas') Extras.cancel(); // a peek at the planner keeps a post/carousel being made
     document.body.dataset.screen = name;
     if (name !== 'result') { const v = $('resVideo'); try { v.pause(); if (name === 'progress') { v.removeAttribute('src'); v.load(); } } catch (_) {} }
     window.scrollTo(0, 0);
@@ -705,6 +706,14 @@ function bankAudit() {
     const tpls = Copy.captionTemplates(rid);
     for (let i = 0; i < tpls.length; i++) for (const h of RECIPES[rid].fixedHook ? [COUNTDOWN_HOOK] : hooks) { const c = Copy.caption(h, '', null, i, rid); chk(Copy.validCaption(c, ''), c); }
   }
+  // weekly planner: every idea / shot / tip / hook / caption / hashtag
+  for (const x of Planner.auditList()) {
+    if (x.kind === 'text') chk(Copy.guardText(x.s, x.facts).ok, x.s);
+    else if (x.kind === 'hook') chk(Copy.validHook(x.s, x.facts), x.s);
+    else if (x.kind === 'cap') chk(Copy.validCaption(x.s, x.facts), x.s);
+    else if (x.kind === 'tag') chk(/^#[\p{L}\p{N}_]{2,30}$/u.test(x.s) && Copy.guardText(x.s.slice(1), '', { allowHash: true }).ok, x.s);
+    else chk(false, x.s);
+  }
   return { hooks: hooks.length, angles: Object.keys(ANGLES).length, checked, bad };
 }
 
@@ -874,6 +883,11 @@ window.__haniTest = {
   lastHook() { const sb = S.lastSB; return sb ? { hook: sb.copy.hook, custom: !!sb.copy.hookCustom, b0: sb.beats[0] && { key: sb.beats[0].key, src: sb.beats[0].sources[0] && { segId: sb.beats[0].sources[0].segId, srcStart: sb.beats[0].sources[0].srcStart, lead: sb.beats[0].sources[0].lead || 0 }, coverHold: sb.beats[0].coverHold || 0 }, W: sb.W } : null; },
   history() { return Variety.history(); },
   bankAudit() { return bankAudit(); },
+  planner: {
+    setDate(d) { Planner.now = d ? new Date(d) : null; if (S.screen === 'ideas') PlannerUI.render(); },
+    summary() { return Planner.summary(); },
+    open() { PlannerUI.open(); return S.screen; },
+  },
   unit() { return readyPromise.then(unitTests); },
   state() { return S.screen; },
 };
