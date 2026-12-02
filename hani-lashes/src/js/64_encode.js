@@ -565,7 +565,7 @@ const Encoder = {
           Eta.hist = [];
           if (PB.active) PB.resumeAll();
         }
-        if (PB.active) PB.tick(f);
+        if (PB.active) PB.tick(f + (sb.story ? sb.story.f0 : 0));
         await Compositor.renderFrame(ctx, f);
         try { await sink.push(canvas, f); } catch (e) { if (hiddenSeen && e && !e.code) throw codedErr('E-BG', String(e.message || e)); throw e; }
         if (f % 3 === 0 && preview) preview(canvas);

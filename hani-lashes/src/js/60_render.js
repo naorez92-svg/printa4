@@ -307,6 +307,7 @@ const Compositor = {
   },
   teardown() {
     if (this.layer) { this.layer.width = this.layer.height = 0; this.layer = null; }
+    if (this.storyC) { this.storyC.width = this.storyC.height = 0; this.storyC = null; this.storyBg = null; }
     for (const k in this.blur) { const b = this.blur[k]; b.a.width = b.a.height = b.b.width = b.b.height = 0; }
     this.blur = {}; this.shadows.clear();
   },
@@ -564,7 +565,37 @@ const Compositor = {
     }
     ctx.restore();
   },
+  // story recipe: the reel frame (f + story.f0) drawn as a card in the top three quarters, the bottom quarter left empty
+  async renderStory(ctx, f) {
+    const sb = this.sb, S1 = sb.W / 1080;
+    if (!this.storyC) { this.storyC = document.createElement('canvas'); this.storyBg = [document.createElement('canvas'), document.createElement('canvas')]; this.storyBg[0].width = 54; this.storyBg[0].height = 96; this.storyBg[1].width = 108; this.storyBg[1].height = 192; }
+    const sc = this.storyC; if (sc.width !== sb.W || sc.height !== sb.H) { sc.width = sb.W; sc.height = sb.H; }
+    const sx = sc.getContext('2d', { alpha: false }); if (!sx) throw codedErr('E-MEM', 'canvas');
+    this.inStory = true;
+    let r; try { r = await this.renderFrame(sx, f + sb.story.f0); } finally { this.inStory = false; }
+    const [a, b] = this.storyBg;
+    const ax = a.getContext('2d'); ax.imageSmoothingEnabled = true; ax.imageSmoothingQuality = 'high'; ax.drawImage(sc, 0, 0, 54, 96);
+    const bx = b.getContext('2d'); bx.imageSmoothingEnabled = true; bx.imageSmoothingQuality = 'high'; bx.drawImage(a, 0, 0, 108, 192);
+    ctx.setTransform(S1, 0, 0, S1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(b, -43, -77, 1166, 2074);
+    ctx.fillStyle = 'rgba(24,18,16,.5)'; ctx.fillRect(0, 0, 1080, 1920);
+    // the empty bottom quarter (IG link / message sticker) a little calmer still
+    const gz = ctx.createLinearGradient(0, STORY_CLEAR - 80, 0, 1920); gz.addColorStop(0, 'rgba(24,18,16,0)'); gz.addColorStop(1, 'rgba(24,18,16,.35)');
+    ctx.fillStyle = gz; ctx.fillRect(0, STORY_CLEAR - 80, 1080, 1920 - STORY_CLEAR + 80);
+    ctx.restore();
+    const w = 1080 * STORY_K, h = 1920 * STORY_K, x = (1080 - w) / 2, y = STORY_Y;
+    const shd = this.shadowFor(w, h);
+    ctx.save(); ctx.globalAlpha = 0.9; ctx.drawImage(shd, x - shd.pad, y - shd.pad); ctx.restore();
+    ctx.save(); roundRectPath(ctx, x, y, w, h, 34); ctx.clip();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sc, 0, 0, sc.width, sc.height, x, y, w, h);
+    ctx.restore();
+    ctx.save(); roundRectPath(ctx, x + 1.5, y + 1.5, w - 3, h - 3, 32.5); ctx.lineWidth = 3; ctx.strokeStyle = COLORS.gold; ctx.stroke(); ctx.restore();
+    return r;
+  },
   async renderFrame(ctx, f) {
+    if (this.sb.story && !this.inStory) return this.renderStory(ctx, f);
     const sb = this.sb, S1 = sb.W / 1080;
     ctx.setTransform(S1, 0, 0, S1, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';

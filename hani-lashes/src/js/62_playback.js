@@ -273,7 +273,8 @@ const PB = {
   // ---- planning: one stream per contiguous run of (source key, item) over the output timeline ----
   plan(sb) {
     const open = new Map(), streams = [];
-    for (let f = 0; f < sb.frames; f++) {
+    const off = sb.story ? sb.story.f0 : 0; // story recipe: output frame f shows reel frame f + off
+    for (let f = off; f < off + sb.frames; f++) {
       for (const beat of Compositor.beatsDrawnAt(f)) for (const { ref, key } of Compositor.refsFor(beat, f)) {
         const it = S.items.find((i) => i.id === ref.itemId);
         if (!it || it.kind !== 'video') continue;
@@ -312,7 +313,7 @@ const PB = {
     this.budget = caps.isIOS ? 100e6 : 220e6;
     this.stats = { streams: this.streams.length, frames: this.streams.reduce((a, s) => a + s.targets.length, 0), draws: 0, missed: 0, bursts: 0, seekStreams: 0, playRejected: 0, misses: 0, waitMs: 0, why: {}, unplanned: 0, maxEls: 0, dbg: [] };
     this.trace = TESTMODE.active && OPTS.pbTrace ? [] : null;
-    this.tick(0);
+    this.tick(sb.story ? sb.story.f0 : 0);
   },
   stop() {
     if (this.trace && this.stats) this.stats.trace = this.trace;

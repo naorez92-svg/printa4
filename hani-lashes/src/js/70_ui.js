@@ -59,7 +59,7 @@ const UI = {
     $('tip4kX').addEventListener('click', () => { $('tip4k').hidden = true; });
     this.initDiag();
     this.initEnv();
-    $('newBtn').addEventListener('click', () => { Plan.st = null; Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
+    $('newBtn').addEventListener('click', async () => { if (Extras.job) { Extras.cancel(); await Extras.idle(); } Plan.st = null; Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
     $('shareBtn').addEventListener('click', () => this.share());
     // leaving the page mid-work (or before saving the reel) loses it: ask first where the browser allows
     addEventListener('beforeunload', (e) => { if (S.running || (S.lastBlobs && !S.saved && S.screen === 'result')) { e.preventDefault(); e.returnValue = ''; } });
@@ -165,6 +165,7 @@ const UI = {
     for (const id of ['scrUpload', 'scrProgress', 'scrResult', 'scrPlan']) $(id).hidden = true;
     $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload', plan: 'scrPlan' }[name]).hidden = false;
     if (name !== 'plan') Plan.stopPlay();
+    if (name !== 'result') Extras.cancel();
     document.body.dataset.screen = name;
     if (name !== 'result') { const v = $('resVideo'); try { v.pause(); if (name === 'progress') { v.removeAttribute('src'); v.load(); } } catch (_) {} }
     window.scrollTo(0, 0);
@@ -269,8 +270,10 @@ const UI = {
     finally { btn.disabled = false; }
   },
   // one save flow for the reel (video) and the cover picture (image)
-  async saveFile(blob0, filename, kind, fbEl) {
-    const vid = kind === 'video';
+  // o: {label: the button to tap again, extra: a story/post from the result screen (not the reel itself)}
+  async saveFile(blob0, filename, kind, fbEl, o = {}) {
+    const vid = kind === 'video', reel = vid && !o.extra;
+    const noun = o.extra && vid ? 'הסטורי' : 'הריל';
     const fb = (t) => { fbEl.textContent = t; fbEl.hidden = false; };
     const mime = vid ? 'video/mp4' : 'image/png';
     // iPhone on the public site: the share sheet is the way into Photos ("שמירת סרטון" / "שמירת תמונה"). Called first, while the tap is still fresh.
@@ -279,17 +282,17 @@ const UI = {
       try {
         const file = new File([blob0], filename, { type: mime });
         if (navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file] }); if (vid) S.saved = true; fb(vid ? 'נשמר? הריל נמצא באפליקציית "תמונות". לא רואה אותו? הקישי שוב ובחרי "שמירת סרטון" (Save Video) – לא "שמירה בקבצים".' : 'נשמרה? התמונה נמצאת באפליקציית "תמונות". לא רואה אותה? הקישי שוב ובחרי "שמירת תמונה" (Save Image).'); return; }
-          catch (e) { if (e && e.name === 'AbortError') { fb(vid ? 'החלון נסגר בלי לשמור. הקישי שוב על "שמירה לגלריה" וגללי בחלון עד "שמירת סרטון".' : 'החלון נסגר בלי לשמור. הקישי שוב וגללי בחלון עד "שמירת תמונה".'); return; } }
+          try { await navigator.share({ files: [file] }); if (reel) S.saved = true; fb(vid ? `נשמר? ${noun} נמצא באפליקציית "תמונות". לא רואה אותו? הקישי שוב ובחרי "שמירת סרטון" (Save Video) – לא "שמירה בקבצים".` : 'נשמרה? התמונה נמצאת באפליקציית "תמונות". לא רואה אותה? הקישי שוב ובחרי "שמירת תמונה" (Save Image).'); return; }
+          catch (e) { if (e && e.name === 'AbortError') { fb(vid ? `החלון נסגר בלי לשמור. הקישי שוב על "${o.label || 'שמירה לגלריה'}" וגללי בחלון עד "שמירת סרטון".` : 'החלון נסגר בלי לשמור. הקישי שוב וגללי בחלון עד "שמירת תמונה".'); return; } }
         }
       } catch (_) {}
     }
     if (S.downloads === undefined) S.downloads = await Promise.race([downloadsPromise, sleep(500).then(() => undefined)]);
     const r = await Export.save(blob0, filename);
     const what = vid ? 'הסרטון' : 'התמונה';
-    if (r && r.status === 'saved') { if (vid) S.saved = true; this.toast(vid ? 'נשמר! ✓' : 'התמונה נשמרה! ✓'); }
+    if (r && r.status === 'saved') { if (reel) S.saved = true; this.toast(vid ? 'נשמר! ✓' : 'התמונה נשמרה! ✓'); }
     else if (r && r.status === 'no_downloads') {
-      this.anchorDownload(blob0, filename); if (vid) S.saved = true;
+      this.anchorDownload(blob0, filename); if (reel) S.saved = true;
       this.toast(vid ? 'הסרטון יורד… ✓' : 'התמונה יורדת… ✓');
       setTimeout(() => fb(IS_IOS ? `באייפון: הקישי על סמל ההורדות (⬇) בשורת הכתובת › הקובץ › שיתוף › "${vid ? 'שמירת סרטון' : 'שמירת תמונה'}" כדי שיופיע בתמונות.`
         : IS_ANDROID ? `${what} ${vid ? 'נשמר' : 'נשמרה'} בתיקיית "הורדות" (Download) ו${vid ? 'יופיע' : 'תופיע'} בגלריה. לא מוצאת? פתחי את אפליקציית "קבצים" › הורדות.`
@@ -300,11 +303,40 @@ const UI = {
       if (code === 'declined') this.toast('השמירה בוטלה. אפשר לנסות שוב.');
       else if (code === 'host_unavailable') this.toast('באפליקציה הזאת אי אפשר לשמור קבצים – פתחי את הכלי בדפדפן ונסי שוב.', 6000);
       else if (code === 'rate_limited') this.toast('רגע… נסי שוב בעוד כמה שניות.');
-      else if (code === 'too_large' && vid) {
+      else if (code === 'too_large' && reel) {
         const v = await this.sheet('הקובץ גדול מדי לשמירה כאן – אפשר ליצור אותו שוב בקובץ קטן יותר', [['ליצור שוב בקובץ קטן יותר', 'r720', 'primary'], ['ביטול', null, 'ghost']]);
         if (v) Pipeline.start(true, { stage: 'export', sb: S.lastSB, force720: true });
-      } else { fb(`לא הצלחתי לשמור. הקישי שוב על "${vid ? 'שמירה לגלריה' : 'שמירת תמונת שער'}". אם זה לא עובד – פתחי את הקישור בספארי / כרום.`); }
+      } else { fb(`לא הצלחתי לשמור. הקישי שוב על "${o.label || (vid ? 'שמירה לגלריה' : 'שמירת תמונת שער')}". אם זה לא עובד – פתחי את הקישור בספארי / כרום.`); }
     }
+  },
+  // several pictures at once (carousel): iPhone – one share sheet with all of them ("שמירת N תמונות");
+  // elsewhere – one download after another (Chrome may ask once to allow several downloads); each slide also has its own save tap
+  async saveFiles(list, fbEl) {
+    if (list.length === 1) return this.saveFile(list[0].blob, list[0].name, 'image', fbEl, { label: 'שמירה' });
+    const fb = (t) => { fbEl.textContent = t; fbEl.hidden = false; };
+    const n = list.length;
+    if (S.downloads === null && IS_IOS && navigator.canShare) {
+      try {
+        const files = list.map((x) => new File([x.blob], x.name, { type: 'image/png' }));
+        if (navigator.canShare({ files })) {
+          try { await navigator.share({ files }); fb(`נשמרו? ${n} התמונות נמצאות באפליקציית "תמונות" לפי הסדר. לא רואה אותן? הקישי שוב ובחרי "שמירת ${n} תמונות" (Save ${n} Images).`); return; }
+          catch (e) { if (e && e.name === 'AbortError') { fb(`החלון נסגר בלי לשמור. הקישי שוב וגללי בחלון עד "שמירת ${n} תמונות".`); return; } }
+        }
+      } catch (_) {}
+    }
+    if (S.downloads === undefined) S.downloads = await Promise.race([downloadsPromise, sleep(500).then(() => undefined)]);
+    if (S.downloads) {
+      let ok = 0;
+      for (const x of list) { const r = await Export.save(x.blob, x.name); if (r && r.status === 'saved') ok++; else if (r && r.code === 'declined') break; }
+      if (ok === n) this.toast(`${n} התמונות נשמרו! ✓`);
+      else fb(`נשמרו ${ok} מתוך ${n}. הקישי על תמונה ברשימה למעלה כדי לשמור רק אותה.`);
+      return;
+    }
+    for (let i = 0; i < n; i++) { this.anchorDownload(list[i].blob, list[i].name, true); if (i < n - 1) await sleep(700); }
+    this.toast('התמונות יורדות… ✓');
+    setTimeout(() => fb(IS_IOS ? `באייפון: הקישי על סמל ההורדות (⬇) בשורת הכתובת › כל תמונה › שיתוף › "שמירת תמונה". חסרה תמונה? הקישי עליה ברשימה למעלה.`
+      : IS_ANDROID ? `${n} התמונות נשמרו בתיקיית "הורדות" (Download) ויופיעו בגלריה. אם הדפדפן שאל "להוריד כמה קבצים?" – הקישי "אפשר" ושמרי שוב. חסרה תמונה? הקישי עליה ברשימה למעלה כדי לשמור רק אותה.`
+      : `${n} התמונות נשמרו בתיקיית ההורדות. חסרה תמונה? הקישי עליה ברשימה למעלה.`), 1200);
   },
   async share() {
     const blob = S.lastBlobs && S.lastBlobs.main; if (!blob) return;
@@ -314,9 +346,14 @@ const UI = {
     } catch (e) { if (e && e.name === 'AbortError') return; }
     this.toast('הדפדפן הזה לא תומך בשליחה ישירה – שמרי לגלריה והעלי משם.', 5000);
   },
-  anchorDownload(blob, name) {
-    // the URL stays alive until the next download / next export (iOS asks "Download?" first and may take a while)
-    try { if (this.dlUrl) URL.revokeObjectURL(this.dlUrl); const a = document.createElement('a'); a.href = this.dlUrl = URL.createObjectURL(blob); a.download = name || Export.filename(); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); } catch (_) {}
+  anchorDownload(blob, name, keep) {
+    // the URL stays alive until the next download / next export (iOS asks "Download?" first and may take a while);
+    // keep: one of several downloads in a row (each URL lives for a minute)
+    try {
+      let href;
+      if (keep) { href = URL.createObjectURL(blob); setTimeout(() => URL.revokeObjectURL(href), 60000); }
+      else { if (this.dlUrl) URL.revokeObjectURL(this.dlUrl); href = this.dlUrl = URL.createObjectURL(blob); }
+      const a = document.createElement('a'); a.href = href; a.download = name || Export.filename(); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); } catch (_) {}
   },
   async copyCaption() {
     const ta = $('caption');
@@ -363,8 +400,9 @@ const UI = {
     }
     const src = res.meta.src || {};
     const srcTxt = src.path === 'playback' ? `pb seeks:${src.seeks} streams:${src.streams} miss:${src.missed} fb:${src.seekStreams} hz:${src.hz}` : `seek seeks:${src.seeks}`;
-    $('debug').textContent = `${sb.seed} · ${sb.recipe} · ${sb.mood} · ${sb.tset} · ${sb.tpack} · ${res.meta.videoCodec}/${res.meta.latencyMode} · ${res.meta.ms}ms · ${srcTxt} · copy:${copy.source}`;
     this.show('result');
+    try { ExtrasUI.reset(); } catch (e) { Log.err('E-EXTRA', e); $('xSec').hidden = true; }
+    $('debug').textContent = `${sb.seed} · ${sb.recipe} · ${sb.mood} · ${sb.tset} · ${sb.tpack} · ${res.meta.videoCodec}/${res.meta.latencyMode} · ${res.meta.ms}ms · ${srcTxt} · copy:${copy.source}`;
   },
 };
 
@@ -379,6 +417,7 @@ const Pipeline = {
   last: null,
   async start(again, o = {}) {
     if (S.running) return null;
+    if (Extras.job) { Extras.cancel(); await Extras.idle(); }
     VPool.prime(); // inside the tap: lets the export's playback elements play on iOS
     // keep the screen on for the whole run (analysis included), re-acquired when the page comes back
     S.wake = null;
@@ -656,6 +695,10 @@ function bankAudit() {
   for (const k of Object.values(HOOK_KIND_DEFAULT)) chk(KINDS.includes(k), 'hookKind:' + k);
   for (const s of BANK.cta) chk(Copy.validCta(s, ''), s);
   for (const s of Object.values(BANK.labels)) chk(Copy.guardText(s).ok, s);
+  for (const h of X_HEADS) chk(Copy.validHook(h, ''), h);
+  for (const k of Object.keys(X_CAPS)) for (const t of X_CAPS[k]) { const c = t.replace('{HOOK}', 'המבט שלך').split('\n').filter((l) => l !== '{FACT}').join('\n'); chk(Copy.validCaption(c, ''), c); }
+  for (const t of X_TAGS_BA) chk(Copy.guardText(t.slice(1), '', { allowHash: true }).ok && /^#[\p{L}\p{N}_]{2,30}$/u.test(t), t);
+  chk(Copy.guardText('החליקי ←').ok && Copy.guardText('רוצה גם?').ok && Copy.guardText('התוצאה').ok, 'extras fixed');
   chk(Copy.guardText(TOT_CTA).ok, TOT_CTA); chk(Copy.guardText(END_CTA).ok, END_CTA);
   for (const k of Object.values(KICKER)) chk(Copy.guardText(k).ok, k);
   for (const rid of Object.keys(RECIPES)) {
@@ -820,6 +863,13 @@ window.__haniTest = {
     return S.lastSB;
   },
   plan() { return Plan.summary(); },
+  extras: {
+    info() { return Extras.info(); },
+    out() { const o = Extras.out; return { post: o.post && { mode: o.post.mode, layout: o.post.layout, layouts: o.post.layouts, variants: o.post.variants, headline: o.post.headline, caption: o.post.caption, log: o.post.log },
+      car: o.car && { mode: o.car.mode, n: o.car.slides.length, hook: o.car.hook, caption: o.car.caption, logs: o.car.logs },
+      story: o.story && { meta: o.story.meta, caption: o.story.caption }, reelSaved: !!S.saved }; },
+    async b64(kind, i = 0) { const o = Extras.out[kind]; const b = kind === 'car' ? o.slides[i] : o.blob; return blobToB64(b); },
+  },
   planCover(k) { Log.warnings = []; Plan.chooseCover(k); return { plan: Plan.summary(), warnings: [...Log.warnings] }; },
   lastHook() { const sb = S.lastSB; return sb ? { hook: sb.copy.hook, custom: !!sb.copy.hookCustom, b0: sb.beats[0] && { key: sb.beats[0].key, src: sb.beats[0].sources[0] && { segId: sb.beats[0].sources[0].segId, srcStart: sb.beats[0].sources[0].srcStart, lead: sb.beats[0].sources[0].lead || 0 }, coverHold: sb.beats[0].coverHold || 0 }, W: sb.W } : null; },
   history() { return Variety.history(); },

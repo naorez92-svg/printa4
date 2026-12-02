@@ -397,7 +397,8 @@ const Categorize = {
     const corr2 = (h1, h2) => { const m1 = mean(h1), m2 = mean(h2); let a = 0, b = 0, c = 0; for (let i = 0; i < h1.length; i++) { const x = h1[i] - m1, y = h2[i] - m2; a += x * y; b += x * x; c += y * y; } return b && c ? a / Math.sqrt(b * c) : 0; };
     for (const it of free) if (!paired.has(it)) {
       const s = stillSeg(it); if (!s) continue;
-      if (LD(it) >= 0.5) { s.cat = 'after'; continue; }
+      // a lone photo with dense lashes is probably a result, but only probably (natural lashes can read dense in a close-up): no claims on screen
+      if (LD(it) >= 0.5) { s.cat = 'after'; s.catGuess = true; continue; }
       const twin = afterStills.find((o) => o !== it && (corr2(A.perItem[it.id].hist, A.perItem[o.id].hist) > 0.6 || Math.abs(it.w / it.h - o.w / o.h) / (o.w / o.h) < 0.02) && LD(o) - LD(it) >= 0.15);
       s.cat = twin || NAME_BEFORE.test(it.name) ? 'before' : 'detail';
     }

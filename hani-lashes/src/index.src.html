@@ -195,6 +195,34 @@ ol.howto li{margin:0 0 6px}
 .own .row2{grid-template-columns:2fr 1fr}
 .own .row2 button{width:100%;padding:0 6px}
 button.secondary.sm{min-height:48px;font-size:16px}
+/* extras on the result screen */
+.xsec{margin:22px 0 8px}
+.xsec h3{font-size:19px;margin:0 0 4px}
+.xlead{margin:0 0 10px;font-size:16px}
+.xsec button.mini,.xsec .note{font-size:16px}
+.xgrid{display:grid;grid-template-columns:1fr;gap:12px}
+.xcard{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.xthumb{width:96px;aspect-ratio:4/5;border-radius:12px;background:var(--blush);overflow:hidden;display:flex;gap:2px;border:2px solid var(--gold)}
+.xthumb.story{aspect-ratio:9/16;width:72px;justify-self:center}
+.xthumb img,.xthumb video{display:block;width:100%;height:100%;object-fit:cover;min-width:0;flex:1}
+.xthumb:not(.src) img{object-fit:contain;background:var(--cream)}
+.xbody{display:flex;flex-direction:column;gap:6px;min-width:0}
+.xt{font-size:17px;font-weight:700}
+.xd{font-size:16px;color:var(--muted);line-height:1.4}
+.xbody button.secondary{margin-top:4px}
+.xbar{display:flex;flex-direction:column;gap:2px;font-size:16px;font-weight:700;color:var(--rose-t)}
+.xbar .bar{width:100%;max-width:none;margin:6px 0 2px}
+.xdone,.xfb{grid-column:1/-1}
+.xdone{display:flex;flex-direction:column;gap:8px}
+.xdone .row2{margin:0}
+.xdone textarea{unicode-bidi:plaintext;width:100%;min-height:176px;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;line-height:1.5;background:var(--cream);color:var(--ink);resize:vertical}
+.xdone .row{display:flex;margin:0}
+button.primary.xsave{min-height:52px;font-size:18px}
+.xfb{margin:0}
+.xstrip{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 4px;-webkit-overflow-scrolling:touch}
+.xs{position:relative;flex:none;width:60px;height:75px;padding:0;border:2px solid var(--line);border-radius:9px;background:var(--blush);overflow:hidden;cursor:pointer}
+.xs img{display:block;width:100%;height:100%;object-fit:cover}
+.xs span{position:absolute;bottom:2px;right:2px;min-width:20px;background:rgba(24,18,16,.65);color:#fff;font-size:13px;font-weight:700;border-radius:6px;text-align:center}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:600px){.hdr{padding-top:22px}}
@@ -368,6 +396,59 @@ button.secondary.sm{min-height:48px;font-size:16px}
       </ol>
     </div>
     <div class="card" id="soundCard"><h3>טיפ לסאונד</h3><p id="soundTip" style="margin:0;line-height:1.55"></p></div>
+    <section id="xSec" class="xsec" aria-labelledby="xTitle" hidden>
+      <h3 id="xTitle">עוד תוכן מאותו טיפול</h3>
+      <p class="small xlead">כל אחד נוצר רק כשמקישים "יצירה" – מאותם קבצים, בלי פילטרים.</p>
+      <div class="xgrid">
+      <div class="xcard" id="postCard">
+        <div class="xthumb post" id="postThumb"></div>
+        <div class="xbody">
+          <b class="xt" id="postTitle">פוסט לפני/אחרי</b>
+          <span class="xd" id="postDesc">תמונה אחת לפיד</span>
+          <button type="button" id="postGo" class="secondary sm">יצירה</button>
+          <div class="xbar" id="postBar" hidden><div class="bar"><i></i></div><span id="postMsg" role="status"></span></div>
+        </div>
+        <div class="xdone" id="postDone" hidden>
+          <div class="row2"><button type="button" id="postSave" class="primary xsave">שמירה ⬇</button><button type="button" id="postAlt" class="secondary sm">עיצוב אחר</button></div>
+          <textarea id="postCap" readonly aria-label="כיתוב לפוסט"></textarea>
+          <div class="row"><button type="button" id="postCopy" class="mini">העתקת הכיתוב</button></div>
+        </div>
+        <p id="postFb" class="note xfb" role="status" hidden></p>
+      </div>
+      <div class="xcard" id="carCard">
+        <div class="xthumb post" id="carThumb"></div>
+        <div class="xbody">
+          <b class="xt" id="carTitle">קרוסלה</b>
+          <span class="xd" id="carDesc">כמה תמונות להחלקה בפוסט אחד</span>
+          <button type="button" id="carGo" class="secondary sm">יצירה</button>
+          <div class="xbar" id="carBar" hidden><div class="bar"><i></i></div><span id="carMsg" role="status"></span></div>
+        </div>
+        <div class="xdone" id="carDone" hidden>
+          <div class="xstrip" id="carStrip"></div>
+          <p class="xd">הקישי על תמונה כדי לשמור רק אותה</p>
+          <button type="button" id="carSave" class="primary xsave">שמירת כל התמונות ⬇</button>
+          <textarea id="carCap" readonly aria-label="כיתוב לקרוסלה"></textarea>
+          <div class="row"><button type="button" id="carCopy" class="mini">העתקת הכיתוב</button></div>
+        </div>
+        <p id="carFb" class="note xfb" role="status" hidden></p>
+      </div>
+      <div class="xcard" id="storyCard">
+        <div class="xthumb story" id="storyThumb"></div>
+        <div class="xbody">
+          <b class="xt" id="storyTitle">סטורי</b>
+          <span class="xd" id="storyDesc">הרגעים הכי יפים מהריל, עם מקום ריק למטה למדבקת קישור או "שלחי הודעה"</span>
+          <button type="button" id="storyGo" class="secondary sm">יצירה</button>
+          <div class="xbar" id="storyBar" hidden><div class="bar"><i></i></div><span id="storyMsg" role="status"></span></div>
+        </div>
+        <div class="xdone" id="storyDone" hidden>
+          <button type="button" id="storySave" class="primary xsave">שמירה ⬇</button>
+          <textarea id="storyCap" readonly aria-label="טקסט לסטורי"></textarea>
+          <div class="row"><button type="button" id="storyCopy" class="mini">העתקת הכיתוב</button></div>
+        </div>
+        <p id="storyFb" class="note xfb" role="status" hidden></p>
+      </div>
+      </div>
+    </section>
     <div class="stack">
       <div id="silentWrap"><button type="button" id="silentBtn" class="secondary">שמירת גרסה בלי מוזיקה</button><p class="help">כדי להוסיף שיר טרנדי באינסטגרם / טיקטוק</p></div>
       <div><button type="button" id="againBtn" class="secondary">ריל אחר מאותם קבצים</button><p class="help">סגנון, מוזיקה ופתיח אחרים</p></div>
