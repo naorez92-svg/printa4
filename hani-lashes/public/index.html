@@ -161,6 +161,40 @@ ol.howto li{margin:0 0 6px}
 #diagBtn{position:fixed;left:8px;bottom:90px;z-index:20}
 #pbBox{position:fixed;left:0;bottom:0;width:16px;height:4px;opacity:.01;pointer-events:none;overflow:hidden;z-index:0}
 #pbBox video{width:4px;height:4px;display:block;float:left}
+/* plan (preview) screen */
+.pv{display:flex;flex-direction:column;align-items:center}
+.pvbox{position:relative;padding:0;border:3px solid var(--gold);border-radius:18px;background:#fff;overflow:hidden;cursor:pointer;box-shadow:0 14px 34px rgba(24,18,16,.18);height:min(440px,52vh);aspect-ratio:9/16;max-width:72vw}
+#pvCanvas{display:block;width:100%;height:100%}
+.pvbusy{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(251,242,237,.82);font-size:15px;font-weight:700;color:var(--rose-t)}
+.pvbusy .spin{margin:0;border-color:var(--blush);border-top-color:var(--rose)}
+.pvplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;background:rgba(24,18,16,.55);color:#fff;font-size:24px;line-height:56px;text-align:center;padding-left:4px}
+.pvbeat{position:absolute;top:8px;left:8px;background:rgba(24,18,16,.6);color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:2px 7px;direction:ltr}
+.pvbar{width:min(248px,29vh);max-width:66vw;height:5px;border-radius:3px;background:var(--line);margin:10px 0 2px;overflow:hidden}
+.pvbar i{display:block;height:100%;width:0;background:var(--gold)}
+#planSub{margin:4px 0 0;text-align:center}
+.strip{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:10px 2px 6px;margin:4px 0 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.strip .sb{position:relative;flex:none;width:48px;height:85px;padding:0;border:2px solid transparent;border-radius:9px;background:var(--blush);overflow:hidden;cursor:pointer;scroll-snap-align:start}
+.strip .sb canvas{display:block;width:100%;height:100%}
+.strip .sb span{position:absolute;bottom:2px;left:2px;right:2px;background:rgba(24,18,16,.6);color:#fff;font-size:11px;font-weight:700;border-radius:6px;text-align:center;direction:ltr}
+.strip .sb.on{border-color:var(--rose)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.row2 button.secondary{min-height:50px;font-size:16px;padding:0 8px}
+.opts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.opt{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:0;border:0;background:transparent;cursor:pointer;color:var(--ink);font:inherit;text-align:center;min-width:0}
+.opt canvas{display:block;width:100%;aspect-ratio:9/16;height:auto;border-radius:12px;border:3px solid var(--line);background:var(--blush)}
+.opt[aria-pressed=true] canvas{border-color:var(--rose);box-shadow:0 0 0 2px var(--rose)}
+.opt[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--rose);color:#fff;font-size:15px;font-weight:700;line-height:26px}
+.opt.wait canvas{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.opt .cap{font-size:14px;line-height:1.3;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;unicode-bidi:plaintext;word-break:break-word}
+.own{margin-top:10px}
+.own .lbl{display:block;font-weight:700;font-size:15px;margin:8px 0 6px}
+.own input{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:var(--cream);color:var(--ink);direction:rtl;text-align:right;unicode-bidi:plaintext}
+.own .cnt{display:block;font-size:14px;color:var(--muted);margin:4px 2px 0}
+.own .cnt.over{color:var(--rose-t);font-weight:700}
+.own .row2{grid-template-columns:2fr 1fr}
+.own .row2 button{width:100%;padding:0 6px}
+button.secondary.sm{min-height:48px;font-size:16px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:600px){.hdr{padding-top:22px}}
@@ -260,6 +294,55 @@ ol.howto li{margin:0 0 6px}
       <p class="help" style="margin:0 0 4px">📱 השאירי את המסך דלוק והאתר פתוח עד הסוף</p>
       <button type="button" id="skipAi" class="secondary" hidden>להמשיך בלי עזרת Claude</button>
       <button type="button" id="cancelBtn" class="ghost">ביטול וחזרה לקבצים</button>
+    </div></div>
+  </section>
+
+  <section id="scrPlan" class="screen" hidden aria-labelledby="planTitle">
+    <h2 id="planTitle">ככה הריל ייראה 👀</h2>
+    <p class="lead">תצוגה מהירה, עוד בלי הסרטון עצמו. אפשר להחליף פתיח ותמונת שער – ואז ליצור.</p>
+    <div class="pv">
+      <button type="button" id="pvBox" class="pvbox" aria-label="הפעלה או עצירה של התצוגה המקדימה">
+        <canvas id="pvCanvas" width="360" height="640" aria-hidden="true"></canvas>
+        <span id="pvBeat" class="pvbeat" aria-hidden="true"></span>
+        <span id="pvPlay" class="pvplay" aria-hidden="true" hidden>▶</span>
+        <span id="pvBusy" class="pvbusy" hidden><span class="spin"></span><span id="pvBusyTxt">מכינה תצוגה…</span></span>
+      </button>
+      <div class="pvbar"><i id="pvBar"></i></div>
+      <p id="planSub" class="small"></p>
+    </div>
+    <div id="pvStrip" class="strip" role="group" aria-label="הקטעים בריל לפי הסדר"></div>
+    <div class="row2">
+      <button type="button" id="altBtn" class="secondary">🔄 גרסה אחרת</button>
+      <button type="button" id="editBtn" class="secondary">✏️ שינוי טקסט</button>
+    </div>
+    <div class="card" id="hookCard">
+      <h3>הפתיח – הטקסט בשנייה הראשונה</h3>
+      <div id="hookOpts" class="opts3" role="group" aria-label="בחירת פתיח"></div>
+      <p id="ownActive" class="small" hidden>✍️ הטקסט שלך נשאר גם ב"גרסה אחרת". כדי לחזור להצעות – הקישי על אחת מהן.</p>
+      <button type="button" id="ownBtn" class="secondary sm">✍️ כתיבה שלי</button>
+      <div id="ownBox" class="own" hidden>
+        <label class="lbl" for="own1">שורה ראשונה</label>
+        <input type="text" id="own1" maxlength="40" autocomplete="off" enterkeyhint="next" placeholder="למשל: המבט שחיכית לו">
+        <span id="own1c" class="cnt" aria-live="polite"></span>
+        <label class="lbl" for="own2">שורה שנייה (לא חובה)</label>
+        <input type="text" id="own2" maxlength="40" autocomplete="off" enterkeyhint="done">
+        <span id="own2c" class="cnt" aria-live="polite"></span>
+        <p id="ownTip" class="small" hidden>טיפ: עד 6 מילים בשורה נקרא הכי טוב בשנייה הראשונה.</p>
+        <p id="ownMsg" class="note" role="alert" hidden></p>
+        <div class="row2"><button type="button" id="ownSave" class="secondary">שימוש בטקסט שלי</button><button type="button" id="ownCancel" class="ghost">ביטול</button></div>
+      </div>
+    </div>
+    <div class="card" id="coverCard">
+      <h3>תמונת השער</h3>
+      <p id="coverHelp" class="small" style="margin:0 0 4px"></p>
+      <div id="coverOpts" class="opts3" role="group" aria-label="בחירת תמונת שער"></div>
+      <button type="button" id="coverSave" class="secondary sm">שמירת תמונת שער ⬇</button>
+      <p id="coverFallback" class="note" role="status" hidden></p>
+    </div>
+    <p class="small">מה שרואים זה בדיוק מה שצולם – בלי פילטרים ובלי שינוי בעיניים או בריסים.</p>
+    <button type="button" id="planBack" class="ghost">חזרה לקבצים</button>
+    <div class="sticky"><div class="in">
+      <button type="button" id="planGo" class="primary">יאללה, ליצור את הסרטון 🎬</button>
     </div></div>
   </section>
 
@@ -4583,7 +4666,13 @@ const Storyboard = {
         if (!got.length) continue;
         else { plan.push({ sl, kind: 'montage', t0, dur: sl.dur, segs: got }); tN += sl.dur; prevItem = got[got.length - 1].itemId; continue; }
       }
-      let s = pickFor(sl, sl.want, t0);
+      let s = null;
+      // the opening shot she chose as the cover (same story class as the natural opening: checked by the caller)
+      if (P.cover && plan.length === 0 && sl.text && sl.text.src === 'hook') {
+        const cs = usable.find((x) => x.id === P.cover.segId);
+        if (cs) s = cs; else Log.warn('cover_missing', P.cover.segId);
+      }
+      if (!s) s = pickFor(sl, sl.want, t0);
       if (!s && !sl.optional) s = pickFor(sl, BORROW, t0, { onlyR: hasR && resultSlot(sl) });
       if (!s) continue;
       markUse(s, t0, this.framing(sl));
@@ -4597,6 +4686,11 @@ const Storyboard = {
       if (p.kind === 'clip') {
         const s = p.segs[0];
         p.run = this.runFor(A, s, ['result', 'after'].includes(s.cat));
+        if (P.cover && p === plan[0] && s.id === P.cover.segId) {
+          const ct = P.cover.t;
+          if (ct >= p.run.a - 1e-3 && ct <= p.run.b - 0.2) { p.run = { ...p.run, a: Math.max(p.run.a, ct) }; p.coverT = ct; }
+          else Log.warn('cover_t_outside_run', `${ct}`);
+        }
         const sp = p.sl.speed || [1, 1];
         const avg = (sp[0] + sp[1]) / 2;
         // output seconds the run can feed when the speed curve is scaled down until its slowest point is 0.75
@@ -4767,7 +4861,7 @@ const Storyboard = {
             // place window to maximise mean sample q (prefer ending on an open-eye sample for result slots)
             const smp = A.perItem[s.itemId].samples;
             let best = run.a, bestV = -1e9;
-            for (let a = run.a; a + len <= run.b + 1e-6; a += 1 / FPS) {
+            for (let a = run.a; a + len <= run.b + 1e-6 && !(i === 0 && p.coverT != null && a > run.a); a += 1 / FPS) {
               const inside = smp.filter((q) => q.t >= a - 1e-6 && q.t <= a + len + 1e-6);
               if (!inside.length) continue;
               let v = mean(inside.map((q) => this.sampleQ(q)));
@@ -4777,6 +4871,7 @@ const Storyboard = {
               for (const [ua, ub] of usedWin[s.itemId] || []) v -= 0.5 * Math.max(0, Math.min(ub, a + len) - Math.max(ua, a)) / Math.max(1e-3, len);
               if (v > bestV) { bestV = v; best = a; }
             }
+            if (i === 0 && p.coverT != null) best = run.a;
             ref.srcStart = r3(best); ref.srcEnd = r3(Math.min(run.b, best + len));
             (usedWin[s.itemId] = usedWin[s.itemId] || []).push([ref.srcStart, ref.srcEnd]);
             ref.speed = { from, to };
@@ -4809,6 +4904,13 @@ const Storyboard = {
         if (p.sl.label) beat.labels = { [p.sl.label]: { x: beat.sources[0].rect.x + 24, y: Math.max(230, beat.sources[0].rect.y + 24) } };
         if (p.sl.ff) beat.fx.push({ type: 'ff' });
       }
+      // the cover (frame 0) is held still for a moment: the footage waits, the zoom starts after it
+      if (i === 0 && P.coverHold && (p.kind === 'clip' || p.kind === 'still') && beat.sources.length === 1 && f1 - f0 >= P.coverHold + 20) {
+        const lead = P.coverHold;
+        if (p.kind === 'clip') beat.sources[0].lead = lead;
+        for (const x of beat.fx) if ((x.type === 'punchIn' && x.mode === 'slow') || x.type === 'kenBurns') x.f0 = Math.min(x.f1 - 1, x.f0 + lead);
+        beat.coverHold = lead;
+      }
       // light sweep along the gold frame (the hook gets one already under way on frame 0: the cover)
       if (p.kind !== 'endcard' && (i === 0 || (p.sl.fx || []).some((x) => x.type === 'shimmer'))) beat.fx.push({ type: 'shimmer', f0: i === 0 ? f0 - 9 : f0 + 4, dur: 28 });
       beat.texts = [];
@@ -4825,7 +4927,7 @@ const Storyboard = {
       const b0 = beats[0];
       const hf1 = Math.max(b0.f1 - 4, Math.round(1.8 * FPS));
       const cl = Narrative.classesIn(beats, 0, hf1);
-      if (b0._sl.text && b0._sl.text.src === 'hook' && !Copy.fits(P.copy.hookKind || Copy.hookKind(P.copy.hook, P.angle), cl)) {
+      if (b0._sl.text && b0._sl.text.src === 'hook' && !P.copy.hookLocked && !Copy.fits(P.copy.hookKind || Copy.hookKind(P.copy.hook, P.angle), cl)) {
         const tiers = [
           (P.copy.hookAlts || []).map((h) => [h.hook, h.kind]),
           Copy.angleHooks(P.angle).map((h) => [h, Copy.hookKind(h, P.angle)]),
@@ -4986,7 +5088,10 @@ const Storyboard = {
       if (tf1 - tf0 < need) {
         const nxt = beats[i + 1];
         if (nxt && nxt.kind !== 'endcard' && !(nxt._sl.text && nxt._sl.text.zone === zoneName) && Copy.fits(kind, Narrative.classesIn(beats, tf0, Math.min(nxt.f1 - 4, tf0 + need)))) tf1 = Math.min(nxt.f1 - 4, tf0 + need);
-        if (tf1 - tf0 < need) { Log.warn('text_dropped_short', b.key); continue; }
+        if (tf1 - tf0 < need) {
+          if (isHook && copy.hookLocked) Log.warn('hook_short_kept', b.key);
+          else { Log.warn('text_dropped_short', b.key); continue; }
+        }
       }
       const anim = sl.text.lock ? sl.text.anim : (tpack[sl.text.anim] || sl.text.anim);
       const tb = { role: isHook ? 'hook' : 'beat', kind, text: plain, lines: L.lines, zone: zoneName, x: SAFE.cx, y: r2(br.cy), maxW: sl.card ? 760 : SAFE.maxW, style: stId, anim, f0: tf0, f1: tf1, lay: L, scrim: br.scrim };
@@ -5484,8 +5589,9 @@ const Compositor = {
   srcF(ref, t) { const it = S.items.find((i) => i.id === ref.itemId); return it && it.kind === 'video' ? Math.floor(quantT(t, it.duration) * 30) : 0; },
   srcTimeAt(ref, beat, f) {
     if (ref.freeze || !ref.speed || (!ref.speed.from && !ref.speed.to)) return ref.srcStart;
-    const bf0 = ref.f0 ?? beat.f0, bf1 = ref.f1 ?? beat.f1;
-    const D = (bf1 - bf0) / FPS; const tau = (f - bf0) / FPS;
+    // lead: the first frames hold the start frame (the cover), then the clip plays
+    const bf0 = (ref.f0 ?? beat.f0) + (ref.lead || 0), bf1 = ref.f1 ?? beat.f1;
+    const D = Math.max(1, bf1 - bf0) / FPS; const tau = (f - bf0) / FPS;
     if (tau <= 0) return ref.srcStart;
     const { from, to } = ref.speed;
     const x = tau <= D ? from * tau + (to - from) * D * inOutCubicIntegral(tau / D) : from * D + (to - from) * D * 0.5 + to * (tau - D);
@@ -6788,6 +6894,434 @@ async function verifyMp4(blob, sb, wantAudio, loose) {
 }
 
 
+// ===================== 66 PLAN: storyboard preview, hook picker, cover choice =====================
+// After analysis + storyboard (seconds), she sees the planned reel before the long export: a quick animated preview
+// drawn by the real compositor at small size, 3 opening lines that are true of the opening shot (or her own),
+// and 3 cover moments. Every variant is a full Storyboard.build with the same seed, so the narrative and text
+// rules stay in force; her own text is locked (never swapped or dropped).
+const KEY_OWN = 'hani.ownhook.v1';
+const COVER_HOLD = 15; // frames the cover stays still at the start (0.5 s)
+const PV_W = 360, TH_W = 216;
+const PLAN_NEUTRAL = ['stop_scroll', 'ba_shock', 'gift', 'me_time', 'event', 'asmr', 'low_maint'];
+const OWN_SOFT_WORDS = 6;
+
+const Plan = {
+  st: null, q: Promise.resolve(), gen: 0, prefCover: null, play: null,
+  // ---------- building ----------
+  // ctx: {A, recipe, salt, copy0, P0}; o: {hook:{lines,kind,custom}, cover:{segId,t}|null}
+  build(ctx, o = {}) {
+    const copy = JSON.parse(JSON.stringify(ctx.copy0));
+    if (o.hook) { Copy.swapHook(copy, o.hook.lines); copy.hookKind = o.hook.custom ? 'neutral' : o.hook.kind; copy.hookLocked = !!o.hook.custom; copy.hookCustom = !!o.hook.custom; }
+    const sb = Storyboard.build(ctx.A, ctx.recipe, { ...ctx.P0, rng: RNG.derive(ctx.P0.seed, ctx.salt), copy, cover: o.cover || null, coverHold: COVER_HOLD });
+    sb.music = ctx.P0.plan; sb.copy = sb.copy || copy;
+    Guard.checkStoryboard(sb, ctx.A).forEach((w) => Log.warn('storyboard', w));
+    return sb;
+  },
+  // the sharpest open-eye moment of a segment that still leaves room for the opening beat to play
+  coverT(A, s) {
+    const it = A.items.find((i) => i.id === s.itemId);
+    if (!it || it.kind !== 'video') return 0;
+    const isRes = ['result', 'after'].includes(s.cat);
+    const run = Storyboard.runFor(A, s, isRes), smp = A.perItem[s.itemId].samples;
+    const hi = Math.max(run.a, run.b - 1.2);
+    let best = run.a, bv = -1e9;
+    for (const q of smp) { if (q.t < run.a - 1e-6 || q.t > hi + 1e-6) continue; const v = Storyboard.sampleQ(q) + (isRes && q.c3 >= TUNING.eyeCatchMin ? 0.2 : 0); if (v > bv) { bv = v; best = q.t; } }
+    return r3(clamp(best, run.a, hi));
+  },
+  hookOf(sb) { for (const b of sb.beats) for (const t of b.texts) if (t.role === 'hook') return t; return null; },
+  coverOk(sb, c, nat) {
+    const b0 = sb.beats[0], r = b0 && b0.sources[0];
+    if (!r || r.segId !== c.segId) return false;
+    const it = S.items.find((i) => i.id === r.itemId);
+    if (it && it.kind === 'video' && Math.abs(r.srcStart - c.t) > 0.02) return false;
+    if (sb.narrative.violations > nat.narrative.violations) return false;
+    if (!!this.hookOf(nat) && !this.hookOf(sb)) return false;
+    return true;
+  },
+  // up to 3 cover moments: the natural opening shot first, then the best other shots of the same story class
+  coverCands(ctx, nat, hook) {
+    const A = ctx.A, b0 = nat.beats[0];
+    const single = b0 && b0.kind !== 'endcard' && b0.layout !== 'ba' && b0.sources.length === 1 && (b0.kind === 'clip' || b0.kind === 'still');
+    if (!single) return [{ natural: true, key: 'nat' }];
+    const seg0 = A.segments.find((x) => x.id === b0.sources[0].segId);
+    const cls0 = Storyboard.shotClass(A, seg0);
+    const pool = Storyboard.usableSegs(A).filter((s) => s.id !== seg0.id && !s.twin && Storyboard.shotClass(A, s) === cls0).sort((a, b) => b.score - a.score);
+    // other files first, then another moment of a file already offered
+    const order = [seg0, ...pool.filter((s, k) => pool.findIndex((x) => x.itemId === s.itemId) === k && s.itemId !== seg0.itemId), ...pool.filter((s) => !(pool.findIndex((x) => x.itemId === s.itemId) === pool.indexOf(s) && s.itemId !== seg0.itemId))];
+    const out = [];
+    for (const s of order) {
+      if (out.length >= 3) break;
+      const t = this.coverT(A, s);
+      if (out.some((c) => c.itemId === s.itemId && Math.abs(c.t - t) < 1.5)) continue;
+      const c = { segId: s.id, itemId: s.itemId, t, key: s.id + '@' + t };
+      let sb; try { sb = this.build(ctx, { hook, cover: c }); } catch (e) { Log.warn('cover_build', String(e && e.message || e)); continue; }
+      if (!this.coverOk(sb, c, nat)) { Log.warn('cover_rejected', c.key); continue; }
+      c.sb = sb; c.hookKey = this.hookKey(hook); out.push(c);
+    }
+    if (!out.length) out.push({ natural: true, key: 'nat' });
+    return out;
+  },
+  hookKey(h) { return h ? (h.custom ? 'own:' : 'h:') + Copy.normHook(h.lines) : 'auto'; },
+  sbFor(k) {
+    const st = this.st, c = st.covers[k], hk = this.hookKey(st.hookSel);
+    if (c.sb && c.hookKey === hk) return c.sb;
+    const sb = c.natural ? this.build(st.ctx, { hook: st.hookSel }) : this.build(st.ctx, { hook: st.hookSel, cover: c });
+    if (!c.natural && !this.coverOk(sb, c, st.nat)) Log.warn('cover_drift', c.key);
+    c.sb = sb; c.hookKey = hk;
+    return sb;
+  },
+  // 3 opening lines that are true of the opening shot (current first)
+  hookOptions() {
+    const st = this.st, sb = st.sb, ctx = st.ctx, t = this.hookOf(sb);
+    if (!t) return [];
+    const cur = { lines: [...sb.copy.hook], kind: sb.copy.hookKind || Copy.hookKind(sb.copy.hook, ctx.P0.angle), custom: !!sb.copy.hookCustom };
+    if (RECIPES[ctx.recipe].fixedHook) return cur.custom ? [cur, { lines: [...COUNTDOWN_HOOK], kind: Copy.hookKind(COUNTDOWN_HOOK, ctx.P0.angle) }] : [cur];
+    const cl = Narrative.classesIn(sb.beats, 0, t.f1);
+    const room = t.f1 - t.f0;
+    const readable = (h) => Math.round(Math.max(1.0, 0.35 + 0.06 * Copy.norm(h.join(' ')).length) * FPS) <= room;
+    const recent = Variety.recentHooks(Variety.history());
+    const seen = new Set([Copy.normHook(cur.lines)]);
+    const rng = RNG.derive(ctx.P0.seed, 11);
+    const tiers = [
+      (ctx.copy0.hookAlts || []).map((h) => [h.hook, h.kind]),
+      Copy.angleHooks(ctx.P0.angle).map((h) => [h, Copy.hookKind(h, ctx.P0.angle)]),
+      RNG.shuffle(rng, PLAN_NEUTRAL).flatMap((a) => Copy.angleHooks(a).map((h) => [h, Copy.hookKind(h, a)])),
+      RNG.shuffle(rng, Object.keys(ANGLES)).flatMap((a) => Copy.angleHooks(a).map((h) => [h, Copy.hookKind(h, a)])),
+    ];
+    const out = [cur];
+    for (const tier of tiers) {
+      for (const [h, k] of RNG.shuffle(rng, tier)) {
+        if (out.length >= 3) break;
+        const n = Copy.normHook(h);
+        if (seen.has(n) || recent.includes(n) || !Copy.fits(k, cl) || !Copy.validHook(h, ctx.P0.facts) || !readable(h)) continue;
+        seen.add(n); out.push({ lines: [...h], kind: k });
+      }
+    }
+    return out;
+  },
+  // ---------- her own opening line ----------
+  checkOwn(l1, l2) {
+    const lines = [Copy.norm(l1), Copy.norm(l2)].filter(Boolean);
+    if (!lines.length) return { ok: false, msg: 'כתבי לפחות שורה אחת' };
+    const all = lines.join(' ');
+    const g = Copy.guardText(all, OPTS.facts, { allowHash: true });
+    if (!g.ok) {
+      const w = g.bad[0];
+      const isNum = /\d|₪|%/.test(w);
+      const has = (re) => g.bad.some((x) => re.test(x));
+      let why;
+      if (isNum || has(/מחיר|שקל|ש"ח|הנח|מבצע|חינם/)) why = 'מחירים, מבצעים ומספרים לא נכנסים לטקסט על הסרטון – אפשר לכתוב אותם בכיתוב של הפוסט.';
+      else if (has(/רפוא|בריא|נזק|מזיק|פוגע|כאב|כואב|אלרג|טבעיים|אמיתיים/)) why = 'מילים על בריאות, כאב או נזק לא נכנסות לסרטון – עדיף לדבר על המראה והתחושה.';
+      else if (has(/שבוע|חודש|שנה|שנים|שעה|שעות|דקה|דקות|ימים|יומיים/)) why = 'הבטחות של זמן (שבוע, חודש…) לא נכנסות לסרטון – אצל כל לקוחה זה שונה.';
+      else why = 'הבטחות כמו "מובטח" או "הכי טוב" לא נכנסות לסרטון – עדיף לתת לתוצאה לדבר.';
+      return { ok: false, msg: `${isNum ? 'המספר' : 'המילה'} "${w}": ${why}` };
+    }
+    for (const st of ['hook', 'calmHook', 'cineHook']) {
+      const L = TextLayout.layout(lines, st, SAFE.maxW);
+      const font = TEXT_STYLES[st].font(L.size);
+      if (L.lines.some((l) => TextLayout.measure(l, font, TEXT_STYLES[st]) > SAFE.maxW + 0.5)) return { ok: false, msg: 'השורה ארוכה מדי לרוחב הסרטון – נסי לקצר, או להעביר כמה מילים לשורה השנייה.' };
+    }
+    return { ok: true, lines };
+  },
+  loadOwn() { const v = Store.get(KEY_OWN, null); return v && Array.isArray(v.lines) ? v.lines.slice(0, 2).map(String) : null; },
+  saveOwn(lines) { Store.set(KEY_OWN, { lines }); },
+  // ---------- state ----------
+  // called by the pipeline with the storyboard it built; returns the storyboard to use (cover candidate #1)
+  init(ctx, nat) {
+    const st = { ctx, nat, covers: [], coverIdx: 0, hookSel: null, hookOpts: null, sb: nat };
+    if (OPTS.customHook) {
+      const c = this.checkOwn(OPTS.customHook[0] || '', OPTS.customHook[1] || '');
+      if (c.ok) st.hookSel = { lines: c.lines, kind: 'neutral', custom: true }; else OPTS.customHook = null;
+    }
+    this.st = st;
+    if (this.prefCover && this.prefCover.A !== ctx.A) this.prefCover = null;
+    st.covers = this.coverCands(ctx, st.hookSel ? this.build(ctx, { hook: st.hookSel }) : nat, st.hookSel);
+    if (st.hookSel) st.nat = st.covers[0].sb || this.build(ctx, { hook: st.hookSel });
+    const k = this.prefCover ? st.covers.findIndex((c) => c.segId && c.segId === this.prefCover.segId) : -1;
+    st.coverIdx = TESTMODE.active && OPTS.coverIdx != null ? clamp(OPTS.coverIdx, 0, st.covers.length - 1) : Math.max(0, k);
+    st.sb = this.sbFor(st.coverIdx);
+    st.hookOpts = this.hookOptions();
+    return st.sb;
+  },
+  chooseCover(k) {
+    const st = this.st; if (!st || k === st.coverIdx || !st.covers[k]) return;
+    // the line on screen stays (the builder swaps it only when it is not true of the new opening shot)
+    if (!st.hookSel) st.hookSel = { lines: [...st.sb.copy.hook], kind: st.sb.copy.hookKind || Copy.hookKind(st.sb.copy.hook, st.ctx.P0.angle) };
+    st.coverIdx = k; st.sb = this.sbFor(k);
+    if (st.covers[k].segId) this.prefCover = { A: st.ctx.A, segId: st.covers[k].segId };
+    // the opening shot may be another class now: keep the chosen line only while it is still true of it
+    const opts = this.hookOptions();
+    if (st.hookSel && !st.hookSel.custom && !opts.some((o) => Copy.normHook(o.lines) === Copy.normHook(st.hookSel.lines))) { st.hookSel = null; st.sb = this.sbFor(k); }
+    st.hookOpts = this.hookOptions();
+  },
+  chooseHook(h) {
+    const st = this.st; if (!st) return;
+    st.hookSel = h || null;
+    OPTS.customHook = h && h.custom ? [...h.lines] : null;
+    st.sb = this.sbFor(st.coverIdx);
+    if (!(h && h.custom)) { /* a suggested line: keep the option list stable */ const cur = st.hookOpts || []; if (!cur.some((o) => Copy.normHook(o.lines) === Copy.normHook(st.sb.copy.hook))) st.hookOpts = this.hookOptions(); }
+    else st.hookOpts = this.hookOptions();
+  },
+  summary() {
+    const st = this.st; if (!st) return null;
+    const nm = (id) => (S.items.find((i) => i.id === id) || {}).name;
+    return { coverIdx: st.coverIdx, covers: st.covers.map((c) => (c.natural ? { natural: true } : { segId: c.segId, item: nm(c.itemId), t: c.t })),
+      hooks: (st.hookOpts || []).map((h) => ({ lines: h.lines, kind: h.kind || null, custom: !!h.custom })), hook: st.sb.copy.hook, hookCustom: !!st.sb.copy.hookCustom };
+  },
+  // ---------- rendering (serialised: the compositor is one object) ----------
+  enqueue(fn) { const g = this.gen; const p = this.q.then(() => (g === this.gen ? fn() : null)).catch((e) => { if (g === this.gen) Log.err('E-PREVIEW', e); }); this.q = p; return p; },
+  async idle() { this.gen++; this.stopPlay(); await this.q; try { Sources.release(); Compositor.teardown(); } catch (_) {} },
+  async renderInto(canvas, sb, f) {
+    const W = canvas.width, H = canvas.height;
+    const sbS = { ...sb, W, H };
+    Compositor.setup(sbS);
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) throw codedErr('E-MEM', 'canvas');
+    await Compositor.renderFrame(ctx, clamp(f, 0, sb.frames - 1));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  },
+  // a frame of each beat where its texts are in (frame 0 for the opening: the cover)
+  stillFrame(sb, i) {
+    const b = sb.beats[i];
+    if (i === 0) return 0;
+    if (b.kind === 'endcard') return b.f1 - 2;
+    const nx = sb.beats[i + 1], end = b.f1 - 1 - (nx && nx.tDur ? Math.ceil(nx.tDur / 2) : 0);
+    let best = clamp(b.f0 + Math.round(0.55 * (b.f1 - b.f0)), b.f0, end), bn = -1;
+    for (let f = b.f0 + Math.ceil((b.tDur || 0) / 2) + 6; f <= end; f += 3) {
+      const n = b.texts.filter((t) => f >= t.f0 + 10 && f < t.f1 - 4).length;
+      if (n > bn) { bn = n; best = f; }
+    }
+    return best;
+  },
+  async coverPng() {
+    const sb = this.st && this.st.sb; if (!sb) return null;
+    await this.idle();
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+    try {
+      await this.renderInto(c, sb, 0);
+      return await new Promise((res) => c.toBlob((b) => res(b), 'image/png'));
+    } finally { try { Sources.release(); Compositor.teardown(); } catch (_) {} c.width = c.height = 0; }
+  },
+  // ---------- preview playback ----------
+  stopPlay() { if (this.play) { clearTimeout(this.play.timer); this.play.on = false; } const p = $('pvPlay'); if (p) p.hidden = false; },
+  startPlay() {
+    const st = this.st; if (!st || !st.stills || S.screen !== 'plan') return;
+    if (!this.play) this.play = { i: 0, on: false, timer: 0 };
+    const pl = this.play; clearTimeout(pl.timer); pl.on = true; $('pvPlay').hidden = true;
+    const sb = st.sb;
+    const step = () => {
+      if (!pl.on || S.screen !== 'plan' || st !== this.st || sb !== st.sb) return;
+      if (document.hidden) { pl.timer = setTimeout(step, 400); return; }
+      const i = pl.i % sb.beats.length, b = sb.beats[i];
+      this.showStill(i);
+      const ms = Math.max(350, (b.f1 - b.f0) / FPS * 1000);
+      this.animBar(b.f0 / sb.frames, b.f1 / sb.frames, ms);
+      pl.i = i + 1 >= sb.beats.length ? 0 : i + 1;
+      pl.timer = setTimeout(step, i + 1 >= sb.beats.length ? ms + 700 : ms);
+    };
+    step();
+  },
+  animBar(a, b, ms) {
+    const bar = $('pvBar'); if (!bar) return;
+    bar.style.transition = 'none'; bar.style.width = (100 * a).toFixed(1) + '%'; void bar.offsetWidth;
+    bar.style.transition = `width ${ms}ms linear`; bar.style.width = (100 * b).toFixed(1) + '%';
+  },
+  showStill(i) {
+    const st = this.st, img = st && st.stills && st.stills[i]; if (!img) return;
+    const c = $('pvCanvas'), x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+    for (const [k, el] of [...document.querySelectorAll('#pvStrip .sb')].entries()) el.classList.toggle('on', k === i);
+    const sb = st.sb; $('pvBeat').textContent = `${i + 1}/${sb.beats.length}`;
+  },
+};
+
+// ---------------- plan screen UI ----------------
+const PlanUI = {
+  inited: false,
+  init() {
+    if (this.inited) return; this.inited = true;
+    $('planGo').addEventListener('click', () => this.go());
+    $('altBtn').addEventListener('click', () => this.another());
+    $('editBtn').addEventListener('click', () => this.openOwn(true));
+    $('ownBtn').addEventListener('click', () => this.openOwn(false));
+    $('ownCancel').addEventListener('click', () => { $('ownBox').hidden = true; $('ownBtn').hidden = false; });
+    $('ownSave').addEventListener('click', () => this.saveOwn());
+    for (const id of ['own1', 'own2']) {
+      $(id).addEventListener('input', () => this.countOwn());
+      $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (id === 'own1') $('own2').focus(); else this.saveOwn(); } });
+    }
+    $('coverSave').addEventListener('click', () => this.saveCover());
+    $('planBack').addEventListener('click', async () => { await Plan.idle(); UI.show('upload'); });
+    $('pvBox').addEventListener('click', () => { if (Plan.play && Plan.play.on) Plan.stopPlay(); else Plan.startPlay(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && S.screen === 'plan' && Plan.play && Plan.play.on) Plan.startPlay(); });
+  },
+  busy(on, txt) {
+    for (const id of ['planGo', 'altBtn', 'editBtn']) $(id).disabled = !!on;
+    if (on) $('pvBusy').hidden = false;
+    if (txt != null) $('pvBusyTxt').textContent = txt;
+  },
+  show() {
+    this.init();
+    const st = Plan.st; if (!st) return;
+    UI.show('plan');
+    $('ownBox').hidden = true; $('ownBtn').hidden = false; $('ownMsg').hidden = true; $('coverFallback').hidden = true;
+    this.refresh(true);
+  },
+  sub() {
+    const sb = Plan.st.sb;
+    $('planSub').textContent = `${Math.round(sb.duration)} שניות · ${sb.beats.length} קטעים · ${RECIPE_HE[sb.recipe] || ''}`;
+  },
+  // re-render after any change; full = also the cover thumbnails
+  refresh(full) {
+    const st = Plan.st; if (!st) return;
+    Plan.gen++; Plan.stopPlay(); if (Plan.play) Plan.play.i = 0;
+    $('pvPlay').hidden = true; Plan.animBar(0, 0, 0);
+    const sb = st.sb; st.stills = new Array(sb.beats.length).fill(null);
+    this.sub();
+    this.buildStrip(sb);
+    this.buildHookTiles();
+    if (full) this.buildCoverTiles();
+    else this.markCovers();
+    $('pvBusy').hidden = false; $('pvBusyTxt').textContent = 'מכינה תצוגה…';
+    const pvx = $('pvCanvas').getContext('2d'); pvx.fillStyle = COLORS.cream; pvx.fillRect(0, 0, PV_W, 640);
+    const my = Plan.gen;
+    // 1) cover + every beat still, in order (the preview starts as soon as the cover is drawn)
+    for (let i = 0; i < sb.beats.length; i++) {
+      Plan.enqueue(async () => {
+        const c = document.createElement('canvas'); c.width = PV_W; c.height = 640;
+        await Plan.renderInto(c, sb, Plan.stillFrame(sb, i));
+        if (my !== Plan.gen) return;
+        st.stills[i] = c;
+        const th = document.querySelector(`#pvStrip .sb[data-i="${i}"] canvas`); if (th) th.getContext('2d').drawImage(c, 0, 0, th.width, th.height);
+        if (i === 0) { Plan.showStill(0); $('pvBusy').hidden = true; this.paintHookTileCurrent(c); }
+        if (i === 1) { const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; if (!reduce) Plan.startPlay(); else $('pvPlay').hidden = false; }
+      });
+    }
+    if (sb.beats.length === 1) Plan.enqueue(async () => { if (my === Plan.gen) Plan.startPlay(); });
+    // 2) cover choices, 3) opening-line choices (each its own small render of frame 0)
+    if (full) st.covers.forEach((c, k) => Plan.enqueue(async () => { const cv = document.querySelector(`#coverOpts .opt[data-k="${k}"] canvas`); if (!cv || my !== Plan.gen) return; await Plan.renderInto(cv, Plan.sbFor(k), 0); cv.parentNode.classList.remove('wait'); }));
+    else Plan.enqueue(async () => { const cv = document.querySelector(`#coverOpts .opt[data-k="${st.coverIdx}"] canvas`); if (!cv || my !== Plan.gen) return; await Plan.renderInto(cv, st.sb, 0); });
+    (st.hookOpts || []).forEach((h, k) => {
+      if (Copy.normHook(h.lines) === Copy.normHook(sb.copy.hook)) return; // the current one is the cover still itself
+      Plan.enqueue(async () => {
+        const cv = document.querySelector(`#hookOpts .opt[data-k="${k}"] canvas`); if (!cv || my !== Plan.gen) return;
+        const sbH = Plan.build(st.ctx, { hook: h, cover: st.covers[st.coverIdx].natural ? null : st.covers[st.coverIdx] });
+        await Plan.renderInto(cv, sbH, 0); cv.parentNode.classList.remove('wait');
+      });
+    });
+    Plan.enqueue(async () => { try { Sources.release(); Compositor.teardown(); } catch (_) {} });
+  },
+  paintHookTileCurrent(src) {
+    const k = (Plan.st.hookOpts || []).findIndex((h) => Copy.normHook(h.lines) === Copy.normHook(Plan.st.sb.copy.hook));
+    const cv = document.querySelector(`#hookOpts .opt[data-k="${k}"] canvas`); if (!cv) return;
+    cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); cv.parentNode.classList.remove('wait');
+  },
+  buildStrip(sb) {
+    const box = $('pvStrip'); box.textContent = '';
+    sb.beats.forEach((b, i) => {
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'sb'; el.dataset.i = i;
+      const sec = ((b.f1 - b.f0) / FPS).toFixed(1);
+      el.setAttribute('aria-label', `קטע ${i + 1} מתוך ${sb.beats.length}, ${sec} שניות`);
+      const c = document.createElement('canvas'); c.width = 90; c.height = 160;
+      const s = document.createElement('span'); s.textContent = sec + '״';
+      el.append(c, s);
+      el.addEventListener('click', () => { Plan.stopPlay(); if (Plan.play) Plan.play.i = i; Plan.showStill(i); const bar = $('pvBar'); bar.style.transition = 'none'; bar.style.width = (100 * b.f1 / sb.frames).toFixed(1) + '%'; });
+      box.appendChild(el);
+    });
+  },
+  tile(k, label, sel, ariaLabel) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'opt wait'; b.dataset.k = k;
+    b.setAttribute('aria-pressed', sel ? 'true' : 'false'); if (ariaLabel) b.setAttribute('aria-label', ariaLabel);
+    const c = document.createElement('canvas'); c.width = TH_W; c.height = 384;
+    const cx = c.getContext('2d'); cx.fillStyle = COLORS.blush; cx.fillRect(0, 0, TH_W, 384);
+    b.appendChild(c);
+    if (label) { const s = document.createElement('span'); s.className = 'cap'; s.textContent = label; b.appendChild(s); }
+    return b;
+  },
+  buildHookTiles() {
+    const st = Plan.st, box = $('hookOpts'); box.textContent = '';
+    const opts = st.hookOpts || [];
+    const curN = Copy.normHook(st.sb.copy.hook);
+    opts.forEach((h, k) => {
+      const txt = h.lines.join(' ');
+      const sel = Copy.normHook(h.lines) === curN;
+      const b = this.tile(k, h.custom ? '✍️ ' + txt : txt, sel, `פתיח: ${txt}${h.custom ? ' (הטקסט שלך)' : ''}`);
+      b.addEventListener('click', () => this.pickHook(h));
+      box.appendChild(b);
+    });
+    $('hookCard').hidden = !opts.length;
+    $('ownActive').hidden = !(st.sb.copy.hookCustom);
+  },
+  buildCoverTiles() {
+    const st = Plan.st, box = $('coverOpts'); box.textContent = '';
+    st.covers.forEach((c, k) => {
+      const b = this.tile(k, k === 0 ? 'מומלץ' : '', k === st.coverIdx, `תמונת שער ${k + 1}${k === 0 ? ' (מומלץ)' : ''}`);
+      b.addEventListener('click', () => this.pickCover(k));
+      box.appendChild(b);
+    });
+    $('coverHelp').textContent = st.covers.length > 1 ? 'זו התמונה הראשונה בריל, ומה שרואים בפרופיל. בחרי את הרגע הכי יפה:' : 'זו התמונה הראשונה בריל, ומה שרואים בפרופיל.';
+  },
+  markCovers() { for (const el of document.querySelectorAll('#coverOpts .opt')) el.setAttribute('aria-pressed', +el.dataset.k === Plan.st.coverIdx ? 'true' : 'false'); },
+  pickHook(h) {
+    const st = Plan.st; if (!st || S.running) return;
+    if (Copy.normHook(h.lines) === Copy.normHook(st.sb.copy.hook) && !!h.custom === !!st.sb.copy.hookCustom) return;
+    Plan.chooseHook(h.custom ? h : { lines: h.lines, kind: h.kind });
+    this.refresh(true);
+  },
+  pickCover(k) {
+    const st = Plan.st; if (!st || S.running || k === st.coverIdx) return;
+    const before = Copy.normHook(st.sb.copy.hook);
+    Plan.chooseCover(k);
+    // a line that had to change for the new opening shot changes every thumbnail
+    this.refresh(Copy.normHook(Plan.st.sb.copy.hook) !== before);
+  },
+  openOwn(fromEdit) {
+    const st = Plan.st; if (!st) return;
+    const cur = st.sb.copy.hookCustom ? st.sb.copy.hook : (Plan.loadOwn() || (fromEdit ? st.sb.copy.hook : null)) || ['', ''];
+    $('own1').value = cur[0] || ''; $('own2').value = cur[1] || '';
+    $('ownBox').hidden = false; $('ownBtn').hidden = true; $('ownMsg').hidden = true;
+    this.countOwn();
+    requestAnimationFrame(() => { try { $('hookCard').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} $('own1').focus({ preventScroll: true }); });
+  },
+  countOwn() {
+    for (const id of ['own1', 'own2']) {
+      const n = Copy.words($(id).value).length, el = $(id + 'c');
+      el.textContent = `${n}/${OWN_SOFT_WORDS} מילים`; el.classList.toggle('over', n > OWN_SOFT_WORDS);
+    }
+    const over = ['own1', 'own2'].some((id) => Copy.words($(id).value).length > OWN_SOFT_WORDS);
+    $('ownTip').hidden = !over;
+    $('ownMsg').hidden = true;
+  },
+  saveOwn() {
+    const r = Plan.checkOwn($('own1').value, $('own2').value);
+    if (!r.ok) { $('ownMsg').textContent = r.msg; $('ownMsg').hidden = false; return; }
+    Plan.saveOwn(r.lines);
+    $('ownBox').hidden = true; $('ownBtn').hidden = false;
+    Plan.chooseHook({ lines: r.lines, kind: 'neutral', custom: true });
+    this.refresh(true);
+    UI.toast('הטקסט שלך בפתיח ✓');
+  },
+  async saveCover() {
+    const btn = $('coverSave'); if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const blob = await Plan.coverPng();
+      if (!blob) { UI.toast('לא הצלחתי ליצור את התמונה. נסי שוב.'); return; }
+      await UI.saveFile(blob, Export.filename().replace(/\.mp4$/, '-cover.png'), 'image', $('coverFallback'));
+    } finally { btn.disabled = false; this.refresh(false); }
+  },
+  async another() {
+    if (S.running) return;
+    await Plan.idle();
+    this.busy(true, 'מכינה גרסה אחרת…');
+    try { await Pipeline.start(true, { stage: 'plan', quick: true }); } finally { if (S.screen === 'plan') this.busy(false); }
+  },
+  async go() {
+    if (S.running || !Plan.st) return;
+    await Plan.idle();
+    Pipeline.start(true, { stage: 'export', sb: Plan.st.sb });
+  },
+};
+
 // ===================== 70 UI, PIPELINE, TEST HOOK, BOOT =====================
 const DROP_HE = {
   blurry: 'מטושטש מדי', irrelevant: 'לא קשור לטיפול', too_dark: 'חשוך מדי', too_short: 'קצר מדי', duplicate: 'דומה מדי לקטע אחר',
@@ -6836,19 +7370,20 @@ const UI = {
     drop.addEventListener('drop', (e) => { if (e.dataTransfer && e.dataTransfer.files) Ingest.addFiles(e.dataTransfer.files); });
     document.querySelectorAll('input[name=style]').forEach((r) => r.addEventListener('change', () => { OPTS.recipe = r.value; }));
     document.querySelectorAll('input[name=mood]').forEach((r) => r.addEventListener('change', () => { OPTS.mood = r.value; }));
-    $('goBtn').addEventListener('click', () => Pipeline.start(false));
+    $('goBtn').addEventListener('click', () => Pipeline.start(false, { stage: 'plan' }));
     $('cancelBtn').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
     $('skipAi').addEventListener('click', () => { if (S.aiAbort) S.aiAbort.abort(); $('skipAi').hidden = true; });
-    $('againBtn').addEventListener('click', () => Pipeline.start(true));
+    $('againBtn').addEventListener('click', () => Pipeline.start(true, { stage: 'plan' }));
     $('backBtn').addEventListener('click', () => this.show('upload'));
     $('saveBtn').addEventListener('click', () => this.save('main'));
     $('silentBtn').addEventListener('click', () => this.save('silent'));
     $('copyBtn').addEventListener('click', () => this.copyCaption());
-    $('retryBtn').addEventListener('click', () => Pipeline.start(true, { reuseSB: true }));
+    // "נסי שוב": the very reel that failed (the planned storyboard), else from the start
+    $('retryBtn').addEventListener('click', () => (S.failedSB ? Pipeline.start(true, { stage: 'export', sb: S.failedSB }) : Pipeline.start(true, { stage: 'plan' })));
     $('tip4kX').addEventListener('click', () => { $('tip4k').hidden = true; });
     this.initDiag();
     this.initEnv();
-    $('newBtn').addEventListener('click', () => { Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
+    $('newBtn').addEventListener('click', () => { Plan.st = null; Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
     $('shareBtn').addEventListener('click', () => this.share());
     // leaving the page mid-work (or before saving the reel) loses it: ask first where the browser allows
     addEventListener('beforeunload', (e) => { if (S.running || (S.lastBlobs && !S.saved && S.screen === 'result')) { e.preventDefault(); e.returnValue = ''; } });
@@ -6951,8 +7486,9 @@ const UI = {
   saveSettings() { Store.set(KEY_SETTINGS, { facts: OPTS.facts, handle: OPTS.handle }); },
   show(name) {
     S.screen = name;
-    for (const [k, id] of [['upload', 'scrUpload'], ['progress', 'scrProgress'], ['result', 'scrResult'], ['error', 'scrUpload']]) { $(id).hidden = true; void k; }
-    $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload' }[name]).hidden = false;
+    for (const id of ['scrUpload', 'scrProgress', 'scrResult', 'scrPlan']) $(id).hidden = true;
+    $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload', plan: 'scrPlan' }[name]).hidden = false;
+    if (name !== 'plan') Plan.stopPlay();
     document.body.dataset.screen = name;
     if (name !== 'result') { const v = $('resVideo'); try { v.pause(); if (name === 'progress') { v.removeAttribute('src'); v.load(); } } catch (_) {} }
     window.scrollTo(0, 0);
@@ -7052,43 +7588,47 @@ const UI = {
   async save(which) {
     const blobs = S.lastBlobs; if (!blobs) return;
     const btn = which === 'main' ? $('saveBtn') : $('silentBtn');
-    const blob0 = which === 'main' ? blobs.main : blobs.silent;
-    const fb = (t) => { $('saveFallback').textContent = t; $('saveFallback').hidden = false; };
-    // iPhone on the public site: the share sheet is the way into Photos ("שמירת סרטון"). Called first, while the tap is still fresh.
+    btn.disabled = true;
+    try { await this.saveFile(which === 'main' ? blobs.main : blobs.silent, Export.filename(), 'video', $('saveFallback')); }
+    finally { btn.disabled = false; }
+  },
+  // one save flow for the reel (video) and the cover picture (image)
+  async saveFile(blob0, filename, kind, fbEl) {
+    const vid = kind === 'video';
+    const fb = (t) => { fbEl.textContent = t; fbEl.hidden = false; };
+    const mime = vid ? 'video/mp4' : 'image/png';
+    // iPhone on the public site: the share sheet is the way into Photos ("שמירת סרטון" / "שמירת תמונה"). Called first, while the tap is still fresh.
     // Android: a normal download lands in Downloads, which the gallery shows; the share sheet there has no "save" entry.
     if (S.downloads === null && IS_IOS && navigator.canShare) {
       try {
-        const file = new File([blob0], Export.filename(), { type: 'video/mp4' });
+        const file = new File([blob0], filename, { type: mime });
         if (navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file] }); S.saved = true; fb('נשמר? הריל נמצא באפליקציית "תמונות". לא רואה אותו? הקישי שוב ובחרי "שמירת סרטון" (Save Video) – לא "שמירה בקבצים".'); return; }
-          catch (e) { if (e && e.name === 'AbortError') { fb('החלון נסגר בלי לשמור. הקישי שוב על "שמירה לגלריה" וגללי בחלון עד "שמירת סרטון".'); return; } }
+          try { await navigator.share({ files: [file] }); if (vid) S.saved = true; fb(vid ? 'נשמר? הריל נמצא באפליקציית "תמונות". לא רואה אותו? הקישי שוב ובחרי "שמירת סרטון" (Save Video) – לא "שמירה בקבצים".' : 'נשמרה? התמונה נמצאת באפליקציית "תמונות". לא רואה אותה? הקישי שוב ובחרי "שמירת תמונה" (Save Image).'); return; }
+          catch (e) { if (e && e.name === 'AbortError') { fb(vid ? 'החלון נסגר בלי לשמור. הקישי שוב על "שמירה לגלריה" וגללי בחלון עד "שמירת סרטון".' : 'החלון נסגר בלי לשמור. הקישי שוב וגללי בחלון עד "שמירת תמונה".'); return; } }
         }
       } catch (_) {}
     }
-    btn.disabled = true;
-    try {
-      if (S.downloads === undefined) S.downloads = await Promise.race([downloadsPromise, sleep(500).then(() => undefined)]);
-      const blob = which === 'main' ? blobs.main : blobs.silent;
-      const r = await Export.save(blob, Export.filename());
-      if (r && r.status === 'saved') { S.saved = true; this.toast('נשמר! ✓'); }
-      else if (r && r.status === 'no_downloads') {
-        this.anchorDownload(blob); S.saved = true;
-        this.toast('הסרטון יורד… ✓');
-        setTimeout(() => fb(IS_IOS ? 'באייפון: הקישי על סמל ההורדות (⬇) בשורת הכתובת › הקובץ › שיתוף › "שמירת סרטון" כדי שיופיע בתמונות.'
-          : IS_ANDROID ? 'הסרטון נשמר בתיקיית "הורדות" (Download) ויופיע בגלריה. לא מוצאת? פתחי את אפליקציית "קבצים" › הורדות.'
-          : 'הסרטון נשמר בתיקיית ההורדות.'), 1200);
-      }
-      else {
-        const code = r && r.code;
-        if (code === 'declined') this.toast('השמירה בוטלה. אפשר לנסות שוב.');
-        else if (code === 'host_unavailable') this.toast('באפליקציה הזאת אי אפשר לשמור קבצים – פתחי את הכלי בדפדפן ונסי שוב.', 6000);
-        else if (code === 'rate_limited') this.toast('רגע… נסי שוב בעוד כמה שניות.');
-        else if (code === 'too_large') {
-          const v = await this.sheet('הקובץ גדול מדי לשמירה כאן – אפשר ליצור אותו שוב בקובץ קטן יותר', [['ליצור שוב בקובץ קטן יותר', 'r720', 'primary'], ['ביטול', null, 'ghost']]);
-          if (v) Pipeline.start(true, { reuseSB: true, force720: true });
-        } else { fb('לא הצלחתי לשמור. הקישי שוב על "שמירה לגלריה". אם זה לא עובד – פתחי את הקישור בספארי / כרום.'); }
-      }
-    } finally { btn.disabled = false; }
+    if (S.downloads === undefined) S.downloads = await Promise.race([downloadsPromise, sleep(500).then(() => undefined)]);
+    const r = await Export.save(blob0, filename);
+    const what = vid ? 'הסרטון' : 'התמונה';
+    if (r && r.status === 'saved') { if (vid) S.saved = true; this.toast(vid ? 'נשמר! ✓' : 'התמונה נשמרה! ✓'); }
+    else if (r && r.status === 'no_downloads') {
+      this.anchorDownload(blob0, filename); if (vid) S.saved = true;
+      this.toast(vid ? 'הסרטון יורד… ✓' : 'התמונה יורדת… ✓');
+      setTimeout(() => fb(IS_IOS ? `באייפון: הקישי על סמל ההורדות (⬇) בשורת הכתובת › הקובץ › שיתוף › "${vid ? 'שמירת סרטון' : 'שמירת תמונה'}" כדי שיופיע בתמונות.`
+        : IS_ANDROID ? `${what} ${vid ? 'נשמר' : 'נשמרה'} בתיקיית "הורדות" (Download) ו${vid ? 'יופיע' : 'תופיע'} בגלריה. לא מוצאת? פתחי את אפליקציית "קבצים" › הורדות.`
+        : `${what} ${vid ? 'נשמר' : 'נשמרה'} בתיקיית ההורדות.`), 1200);
+    }
+    else {
+      const code = r && r.code;
+      if (code === 'declined') this.toast('השמירה בוטלה. אפשר לנסות שוב.');
+      else if (code === 'host_unavailable') this.toast('באפליקציה הזאת אי אפשר לשמור קבצים – פתחי את הכלי בדפדפן ונסי שוב.', 6000);
+      else if (code === 'rate_limited') this.toast('רגע… נסי שוב בעוד כמה שניות.');
+      else if (code === 'too_large' && vid) {
+        const v = await this.sheet('הקובץ גדול מדי לשמירה כאן – אפשר ליצור אותו שוב בקובץ קטן יותר', [['ליצור שוב בקובץ קטן יותר', 'r720', 'primary'], ['ביטול', null, 'ghost']]);
+        if (v) Pipeline.start(true, { stage: 'export', sb: S.lastSB, force720: true });
+      } else { fb(`לא הצלחתי לשמור. הקישי שוב על "${vid ? 'שמירה לגלריה' : 'שמירת תמונת שער'}". אם זה לא עובד – פתחי את הקישור בספארי / כרום.`); }
+    }
   },
   async share() {
     const blob = S.lastBlobs && S.lastBlobs.main; if (!blob) return;
@@ -7098,9 +7638,9 @@ const UI = {
     } catch (e) { if (e && e.name === 'AbortError') return; }
     this.toast('הדפדפן הזה לא תומך בשליחה ישירה – שמרי לגלריה והעלי משם.', 5000);
   },
-  anchorDownload(blob) {
+  anchorDownload(blob, name) {
     // the URL stays alive until the next download / next export (iOS asks "Download?" first and may take a while)
-    try { if (this.dlUrl) URL.revokeObjectURL(this.dlUrl); const a = document.createElement('a'); a.href = this.dlUrl = URL.createObjectURL(blob); a.download = Export.filename(); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); } catch (_) {}
+    try { if (this.dlUrl) URL.revokeObjectURL(this.dlUrl); const a = document.createElement('a'); a.href = this.dlUrl = URL.createObjectURL(blob); a.download = name || Export.filename(); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); } catch (_) {}
   },
   async copyCaption() {
     const ta = $('caption');
@@ -7173,7 +7713,9 @@ const Pipeline = {
     try { return await this.run({ again, ...o }); }
     finally { document.removeEventListener('visibilitychange', relock); try { S.wake && S.wake.release(); } catch (_) {} S.wake = null; }
   },
-  async run({ again = false, reuseSB = false, force720 = false } = {}) {
+  // stage: 'plan' → analysis + storyboard, then the preview screen; 'export' → music + video of a planned storyboard;
+  // 'full' → both in one go (test hook). quick: a new version from the preview screen (no AI round-trip).
+  async run({ again = false, reuseSB = false, force720 = false, stage = 'full', quick = false, sb: sbIn = null } = {}) {
     S.running = true; Log.warnings = []; Guard.violations = [];
     const ac = new AbortController(); S.abort = ac;
     const timings = { analyze: 0, select: 0, edit: 0, export: 0, total: 0 };
@@ -7182,21 +7724,37 @@ const Pipeline = {
     $('goBtn').disabled = true;
     $('retryBox').hidden = true;
     let phase = 'analyze';
+    let A, sb, copy, mplan, seed, audioCfg, t = performance.now();
     try {
+     if (stage === 'export') {
+      if (!sbIn || !S.analysis) throw codedErr('E-NOPLAN');
+      A = S.analysis;
+      sb = JSON.parse(JSON.stringify(sbIn)); copy = sb.copy; seed = sb.seed;
+      mplan = sb.music || Music.plan(sb.mood, RNG.derive(seed, 4));
+      audioCfg = sb.mood === 'silent' ? null : await Caps.audioFor(OPTS.audioCodec);
+      const caps = await Caps.detect();
+      if ((force720 || !caps.video1080) && sb.W !== 720) { sb.W = 720; sb.H = 1280; }
+      UI.resetSteps(false); UI.steps(0, 'done', 'בודקת חדות ותאורה ✓'); UI.steps(1, 'done', 'נבחר בתצוגה המקדימה ✓');
+      $('skipAi').hidden = true;
+      UI.show('progress'); UI.previewThumbs(); $('pctBar').style.width = '38%';
+      phase = 'edit'; UI.steps(2, 'run');
+     } else {
       // --- AI availability (in the click chain) ---
       let sample = null, maxImg = 0;
-      if (OPTS.ai && !S.aiOff && hasClaude) {
+      if (OPTS.ai && !S.aiOff && hasClaude && !quick) {
         sample = await Promise.race([samplePromise, sleep(10000).then(() => null)]);
         if (sample) { const lim = await (sample.limits ? sample.limits().catch(() => null) : null); maxImg = (lim && lim.images && lim.images.maxCount) ?? 0; }
       }
-      UI.setBadge(!!sample);
-      UI.resetSteps(!!sample);
-      $('skipAi').hidden = true;
-      UI.show('progress');
-      UI.previewThumbs();
+      if (!quick) {
+        UI.setBadge(!!sample);
+        UI.resetSteps(!!sample);
+        $('skipAi').hidden = true;
+        UI.show('progress');
+        UI.previewThumbs();
+      }
       // ---------- 1. analyze ----------
-      let t = performance.now();
-      if (!S.analysis || S.analysisAi !== !!sample) {
+      t = performance.now();
+      if (!S.analysis || (!quick && S.analysisAi !== !!sample)) {
         UI.steps(0, 'run');
         Ingest.applyVideoCap(false);
         const n0 = S.items.filter((i) => i.status === 'ok').length;
@@ -7206,7 +7764,7 @@ const Pipeline = {
         Categorize.heuristic(analysis, !!sample);
         S.analysis = analysis; S.tmp = tmp; S.aiCls = null; S.resultStrips = []; S.analysisAi = !!sample;
       }
-      const A = S.analysis;
+      A = S.analysis;
       timings.analyze = Math.round(performance.now() - t);
       UI.steps(0, 'done', 'בודקת חדות ותאורה ✓'); $('pctBar').style.width = '35%';
       phase = 'select';
@@ -7220,10 +7778,12 @@ const Pipeline = {
       // ---------- 2. select ----------
       t = performance.now();
       UI.steps(1, 'run');
-      const hist = Variety.history();
-      const seed = (OPTS.seed != null ? OPTS.seed : RNG.seedFrom(hist.length)) >>> 0;
+      if (!again) S.planSeen = [];
+      // versions already shown on the preview screen count as recent (a "new version" really differs)
+      const hist = [...Variety.history(), ...(S.planSeen || [])];
+      seed = (OPTS.seed != null ? OPTS.seed : RNG.seedFrom(hist.length)) >>> 0;
       const rngV = RNG.derive(seed, 1), rngC = RNG.derive(seed, 2), rngS = RNG.derive(seed, 3), rngM = RNG.derive(seed, 4);
-      const audioCfg = OPTS.mood === 'silent' ? null : await Caps.audioFor(OPTS.audioCodec);
+      audioCfg = OPTS.mood === 'silent' ? null : await Caps.audioFor(OPTS.audioCodec);
       let rc = Variety.chooseRecipe(rngV, A, OPTS.recipe, hist);
       if (rc.toast) UI.toast(rc.toast, 5000);
       let recipe = rc.id;
@@ -7265,7 +7825,6 @@ const Pipeline = {
       // release analysis-time JPEGs once strips are built
       if (S.tmp) { for (const k in S.tmp) S.tmp[k].jpegs = null; }
       if (!Storyboard.usableSegs(A).length) throw codedErr('E-NOUSABLE');
-      let copy;
       if (rawCopy) { const v = Copy.validate(rawCopy, req, rngC); copy = v.pack; if (v.errors.length) Log.warn('copy_fields_from_bank', v.errors.join(',')); }
       else copy = Copy.fallback(req, rngC);
       copy.angle = angle;
@@ -7281,12 +7840,13 @@ const Pipeline = {
       let res1080 = (OPTS.resolution || (caps.deviceMemory != null && caps.deviceMemory <= 2 ? 720 : 1080)) === 1080 && !force720;
       if (!caps.video1080) res1080 = false;
       let W = res1080 ? 1080 : 720, H = res1080 ? 1920 : 1280;
-      let sb;
-      let mplan = Music.plan(mood, rngM);
+      mplan = Music.plan(mood, rngM);
       const base = reuseSB ? (S.failedSB || S.lastSB) : null;
       if (base && base.copy) { sb = JSON.parse(JSON.stringify(base)); sb.W = W; sb.H = H; copy = sb.copy; if (sb.music) mplan = sb.music; }
       else {
-        sb = Storyboard.build(A, recipe, { rng: rngS, copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
+        void rngS;
+        let copyPre = JSON.parse(JSON.stringify(copy)), salt = 3;
+        sb = Storyboard.build(A, recipe, { rng: RNG.derive(seed, 3), copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
         // a recipe whose required slots could not be filled is not that recipe any more: rebuild with a tolerant one
         const need = { countdown: ['reason1', 'reason2', 'reason3'], myth_truth: ['myth', 'truth'], this_or_that: ['opt1', 'opt2'] }[recipe] || [];
         if (need.some((k) => !sb.beats.some((b) => b.key === k))) {
@@ -7294,18 +7854,33 @@ const Pipeline = {
           recipe = Variety.requires('calm_process', A) ? 'calm_process' : 'pov';
           angle = Variety.chooseAngle(rngV, recipe, hist); tset = Variety.chooseTSet(rngV, recipe, hist); tpack = Variety.chooseTPack(rngV, recipe, hist);
           req = mkReq(recipe, mood, angle); copy = Copy.fallback(req, rngC); copy.angle = angle; Guard.checkCopy(copy, req, rngC);
+          copyPre = JSON.parse(JSON.stringify(copy)); salt = 6;
           sb = Storyboard.build(A, recipe, { rng: RNG.derive(seed, 6), copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
         }
         sb.music = mplan; // the exact music plan the beat grid was built on
         sb.copy = sb.copy || copy;
         const w2 = Guard.checkStoryboard(sb, A); w2.forEach((w) => Log.warn('storyboard', w));
+        // the preview's choices: cover moments, opening lines (her own text stays locked)
+        sb = Plan.init({ A, recipe, salt, copy0: copyPre, P0: { mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle } }, sb);
+        copy = sb.copy;
       }
       // test hook: storyboard only (no music, no export)
       if (TESTMODE.active && OPTS.buildOnly) {
         S.lastSB = sb; out.ok = true; out.analysis = A; out.storyboard = sb; out.copy = copy; out.narrative = Narrative.check(sb, A);
         out.classes = Object.fromEntries(Storyboard.usableSegs(A).map((g) => [g.id, [A.items.find((i) => i.id === g.itemId).name, g.cat, Storyboard.shotClass(A, g), Storyboard.shotClass(A, g, true)]]));
-        out.warnings = [...Log.warnings]; UI.show('upload'); return out;
+        out.warnings = [...Log.warnings]; out.plan = Plan.summary(); UI.show('upload'); return out;
       }
+      if (stage === 'plan') {
+        S.lastSB = sb;
+        S.planSeen = [...(S.planSeen || []), { recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, tpack: sb.tpack, hook: Copy.normHook(sb.copy.hook) }].slice(-4);
+        timings.select = timings.select || 0; timings.total = Math.round(performance.now() - T0);
+        UI.steps(2, 'done');
+        out.ok = true; out.planned = true; out.analysis = A; out.storyboard = sb; out.copy = sb.copy; out.narrative = Narrative.check(sb, A); out.plan = Plan.summary();
+        out.warnings = [...Log.warnings];
+        PlanUI.show();
+        return out;
+      }
+     }
       S.failedSB = sb; // cleared on success: "נסי שוב" re-exports this very reel
       let audio = null;
       if (audioCfg && sb.mood !== 'silent' && mplan.mood !== 'silent') {
@@ -7345,7 +7920,8 @@ const Pipeline = {
       UI.steps(3, 'done', '100%');
       S.lastBlobs = { main: res.main, silent: res.silent };
       S.lastSB = sb; S.lastCopy = copy; S.lastResult = res.meta; S.failedSB = null;
-      if (!reuseSB) Variety.pushHistory({ ts: Date.now(), recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, tpack: sb.tpack, hook: Copy.normHook(copy.hook), ideas: copy.ideas.map((i) => i.title) });
+      const hkey = sb.seed + '|' + Copy.normHook(copy.hook);
+      if (!reuseSB && S.pushedKey !== hkey) S.pushedKey = hkey, Variety.pushHistory({ ts: Date.now(), recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, tpack: sb.tpack, hook: Copy.normHook(copy.hook), ideas: copy.ideas.map((i) => i.title) });
       // transparency lists
       const usedCount = {};
       for (const b of sb.beats) for (const s of b.sources) usedCount[s.itemId] = (usedCount[s.itemId] || 0) + 1;
@@ -7367,7 +7943,7 @@ const Pipeline = {
       if (TESTMODE.active) out.diag = Diag.data;
       out.analysis = S.analysis; out.warnings = [...Log.warnings];
       timings.total = Math.round(performance.now() - T0);
-      if (code === 'E-ABORT') UI.show('upload');
+      if (code === 'E-ABORT') { if (stage === 'export' && Plan.st) PlanUI.show(); else if (!(quick && S.screen === 'plan')) UI.show('upload'); }
       else if (code === 'E-NOUSABLE') { UI.show('upload'); this.showRetry('לא מצאתי מספיק חומר חד שקשור לטיפול. הוסיפי סרטונים קרובים של העין, שצולמו באור טוב, ונסי שוב.', false); }
       else if (code === 'E-BG') { UI.show('upload'); this.showRetry('היצירה נעצרה כי המסך נכבה או שעברת לאפליקציה אחרת. הקישי "נסי שוב" והשאירי את המסך דלוק עד הסוף.'); }
       else if (code === 'E-MP4') { UI.show('upload'); this.showRetry('לא הצלחתי ליצור קובץ וידאו תקין בטלפון הזה. נסי שוב; אם זה חוזר – עדכני את הטלפון או פתחי בכרום. (לפרטים לתמיכה: לחיצה ארוכה על הלוגו)'); }
@@ -7377,7 +7953,7 @@ const Pipeline = {
       else if (phase === 'analyze') { UI.show('upload'); this.showRetry('משהו השתבש בבדיקת הקבצים. הסירי את הקובץ האחרון שהוספת ונסי שוב.', false); }
       else { UI.show('upload'); this.showRetry('משהו השתבש ביצירת הסרטון. הקבצים שלך נשארו כאן – הקישי "נסי שוב".'); }
       $('debug').textContent = `error ${code} @${phase}: ${String((e && e.message) || e).slice(0, 120)}`;
-      S.screen = code === 'E-ABORT' ? 'upload' : 'error';
+      if (code !== 'E-ABORT') S.screen = 'error';
       return out;
     } finally {
       S.running = false; S.abort = null; S.aiAbort = null;
@@ -7567,6 +8143,9 @@ window.__haniTest = {
         sources: [{ itemId: it.id, segId: 'test', srcStart: 0, srcEnd: it.duration, speed: { from: 1, to: 1 }, rect: lay.rect, mode: lay.mode, crop: lay.crop, zMax: 1.25, focus: null }] }] };
     return S.lastSB;
   },
+  plan() { return Plan.summary(); },
+  planCover(k) { Log.warnings = []; Plan.chooseCover(k); return { plan: Plan.summary(), warnings: [...Log.warnings] }; },
+  lastHook() { const sb = S.lastSB; return sb ? { hook: sb.copy.hook, custom: !!sb.copy.hookCustom, b0: sb.beats[0] && { key: sb.beats[0].key, src: sb.beats[0].sources[0] && { segId: sb.beats[0].sources[0].segId, srcStart: sb.beats[0].sources[0].srcStart, lead: sb.beats[0].sources[0].lead || 0 }, coverHold: sb.beats[0].coverHold || 0 }, W: sb.W } : null; },
   history() { return Variety.history(); },
   bankAudit() { return bankAudit(); },
   unit() { return readyPromise.then(unitTests); },

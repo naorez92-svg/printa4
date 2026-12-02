@@ -46,19 +46,20 @@ const UI = {
     drop.addEventListener('drop', (e) => { if (e.dataTransfer && e.dataTransfer.files) Ingest.addFiles(e.dataTransfer.files); });
     document.querySelectorAll('input[name=style]').forEach((r) => r.addEventListener('change', () => { OPTS.recipe = r.value; }));
     document.querySelectorAll('input[name=mood]').forEach((r) => r.addEventListener('change', () => { OPTS.mood = r.value; }));
-    $('goBtn').addEventListener('click', () => Pipeline.start(false));
+    $('goBtn').addEventListener('click', () => Pipeline.start(false, { stage: 'plan' }));
     $('cancelBtn').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
     $('skipAi').addEventListener('click', () => { if (S.aiAbort) S.aiAbort.abort(); $('skipAi').hidden = true; });
-    $('againBtn').addEventListener('click', () => Pipeline.start(true));
+    $('againBtn').addEventListener('click', () => Pipeline.start(true, { stage: 'plan' }));
     $('backBtn').addEventListener('click', () => this.show('upload'));
     $('saveBtn').addEventListener('click', () => this.save('main'));
     $('silentBtn').addEventListener('click', () => this.save('silent'));
     $('copyBtn').addEventListener('click', () => this.copyCaption());
-    $('retryBtn').addEventListener('click', () => Pipeline.start(true, { reuseSB: true }));
+    // "נסי שוב": the very reel that failed (the planned storyboard), else from the start
+    $('retryBtn').addEventListener('click', () => (S.failedSB ? Pipeline.start(true, { stage: 'export', sb: S.failedSB }) : Pipeline.start(true, { stage: 'plan' })));
     $('tip4kX').addEventListener('click', () => { $('tip4k').hidden = true; });
     this.initDiag();
     this.initEnv();
-    $('newBtn').addEventListener('click', () => { Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
+    $('newBtn').addEventListener('click', () => { Plan.st = null; Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
     $('shareBtn').addEventListener('click', () => this.share());
     // leaving the page mid-work (or before saving the reel) loses it: ask first where the browser allows
     addEventListener('beforeunload', (e) => { if (S.running || (S.lastBlobs && !S.saved && S.screen === 'result')) { e.preventDefault(); e.returnValue = ''; } });
@@ -161,8 +162,9 @@ const UI = {
   saveSettings() { Store.set(KEY_SETTINGS, { facts: OPTS.facts, handle: OPTS.handle }); },
   show(name) {
     S.screen = name;
-    for (const [k, id] of [['upload', 'scrUpload'], ['progress', 'scrProgress'], ['result', 'scrResult'], ['error', 'scrUpload']]) { $(id).hidden = true; void k; }
-    $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload' }[name]).hidden = false;
+    for (const id of ['scrUpload', 'scrProgress', 'scrResult', 'scrPlan']) $(id).hidden = true;
+    $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload', plan: 'scrPlan' }[name]).hidden = false;
+    if (name !== 'plan') Plan.stopPlay();
     document.body.dataset.screen = name;
     if (name !== 'result') { const v = $('resVideo'); try { v.pause(); if (name === 'progress') { v.removeAttribute('src'); v.load(); } } catch (_) {} }
     window.scrollTo(0, 0);
@@ -262,43 +264,47 @@ const UI = {
   async save(which) {
     const blobs = S.lastBlobs; if (!blobs) return;
     const btn = which === 'main' ? $('saveBtn') : $('silentBtn');
-    const blob0 = which === 'main' ? blobs.main : blobs.silent;
-    const fb = (t) => { $('saveFallback').textContent = t; $('saveFallback').hidden = false; };
-    // iPhone on the public site: the share sheet is the way into Photos ("שמירת סרטון"). Called first, while the tap is still fresh.
+    btn.disabled = true;
+    try { await this.saveFile(which === 'main' ? blobs.main : blobs.silent, Export.filename(), 'video', $('saveFallback')); }
+    finally { btn.disabled = false; }
+  },
+  // one save flow for the reel (video) and the cover picture (image)
+  async saveFile(blob0, filename, kind, fbEl) {
+    const vid = kind === 'video';
+    const fb = (t) => { fbEl.textContent = t; fbEl.hidden = false; };
+    const mime = vid ? 'video/mp4' : 'image/png';
+    // iPhone on the public site: the share sheet is the way into Photos ("שמירת סרטון" / "שמירת תמונה"). Called first, while the tap is still fresh.
     // Android: a normal download lands in Downloads, which the gallery shows; the share sheet there has no "save" entry.
     if (S.downloads === null && IS_IOS && navigator.canShare) {
       try {
-        const file = new File([blob0], Export.filename(), { type: 'video/mp4' });
+        const file = new File([blob0], filename, { type: mime });
         if (navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file] }); S.saved = true; fb('נשמר? הריל נמצא באפליקציית "תמונות". לא רואה אותו? הקישי שוב ובחרי "שמירת סרטון" (Save Video) – לא "שמירה בקבצים".'); return; }
-          catch (e) { if (e && e.name === 'AbortError') { fb('החלון נסגר בלי לשמור. הקישי שוב על "שמירה לגלריה" וגללי בחלון עד "שמירת סרטון".'); return; } }
+          try { await navigator.share({ files: [file] }); if (vid) S.saved = true; fb(vid ? 'נשמר? הריל נמצא באפליקציית "תמונות". לא רואה אותו? הקישי שוב ובחרי "שמירת סרטון" (Save Video) – לא "שמירה בקבצים".' : 'נשמרה? התמונה נמצאת באפליקציית "תמונות". לא רואה אותה? הקישי שוב ובחרי "שמירת תמונה" (Save Image).'); return; }
+          catch (e) { if (e && e.name === 'AbortError') { fb(vid ? 'החלון נסגר בלי לשמור. הקישי שוב על "שמירה לגלריה" וגללי בחלון עד "שמירת סרטון".' : 'החלון נסגר בלי לשמור. הקישי שוב וגללי בחלון עד "שמירת תמונה".'); return; } }
         }
       } catch (_) {}
     }
-    btn.disabled = true;
-    try {
-      if (S.downloads === undefined) S.downloads = await Promise.race([downloadsPromise, sleep(500).then(() => undefined)]);
-      const blob = which === 'main' ? blobs.main : blobs.silent;
-      const r = await Export.save(blob, Export.filename());
-      if (r && r.status === 'saved') { S.saved = true; this.toast('נשמר! ✓'); }
-      else if (r && r.status === 'no_downloads') {
-        this.anchorDownload(blob); S.saved = true;
-        this.toast('הסרטון יורד… ✓');
-        setTimeout(() => fb(IS_IOS ? 'באייפון: הקישי על סמל ההורדות (⬇) בשורת הכתובת › הקובץ › שיתוף › "שמירת סרטון" כדי שיופיע בתמונות.'
-          : IS_ANDROID ? 'הסרטון נשמר בתיקיית "הורדות" (Download) ויופיע בגלריה. לא מוצאת? פתחי את אפליקציית "קבצים" › הורדות.'
-          : 'הסרטון נשמר בתיקיית ההורדות.'), 1200);
-      }
-      else {
-        const code = r && r.code;
-        if (code === 'declined') this.toast('השמירה בוטלה. אפשר לנסות שוב.');
-        else if (code === 'host_unavailable') this.toast('באפליקציה הזאת אי אפשר לשמור קבצים – פתחי את הכלי בדפדפן ונסי שוב.', 6000);
-        else if (code === 'rate_limited') this.toast('רגע… נסי שוב בעוד כמה שניות.');
-        else if (code === 'too_large') {
-          const v = await this.sheet('הקובץ גדול מדי לשמירה כאן – אפשר ליצור אותו שוב בקובץ קטן יותר', [['ליצור שוב בקובץ קטן יותר', 'r720', 'primary'], ['ביטול', null, 'ghost']]);
-          if (v) Pipeline.start(true, { reuseSB: true, force720: true });
-        } else { fb('לא הצלחתי לשמור. הקישי שוב על "שמירה לגלריה". אם זה לא עובד – פתחי את הקישור בספארי / כרום.'); }
-      }
-    } finally { btn.disabled = false; }
+    if (S.downloads === undefined) S.downloads = await Promise.race([downloadsPromise, sleep(500).then(() => undefined)]);
+    const r = await Export.save(blob0, filename);
+    const what = vid ? 'הסרטון' : 'התמונה';
+    if (r && r.status === 'saved') { if (vid) S.saved = true; this.toast(vid ? 'נשמר! ✓' : 'התמונה נשמרה! ✓'); }
+    else if (r && r.status === 'no_downloads') {
+      this.anchorDownload(blob0, filename); if (vid) S.saved = true;
+      this.toast(vid ? 'הסרטון יורד… ✓' : 'התמונה יורדת… ✓');
+      setTimeout(() => fb(IS_IOS ? `באייפון: הקישי על סמל ההורדות (⬇) בשורת הכתובת › הקובץ › שיתוף › "${vid ? 'שמירת סרטון' : 'שמירת תמונה'}" כדי שיופיע בתמונות.`
+        : IS_ANDROID ? `${what} ${vid ? 'נשמר' : 'נשמרה'} בתיקיית "הורדות" (Download) ו${vid ? 'יופיע' : 'תופיע'} בגלריה. לא מוצאת? פתחי את אפליקציית "קבצים" › הורדות.`
+        : `${what} ${vid ? 'נשמר' : 'נשמרה'} בתיקיית ההורדות.`), 1200);
+    }
+    else {
+      const code = r && r.code;
+      if (code === 'declined') this.toast('השמירה בוטלה. אפשר לנסות שוב.');
+      else if (code === 'host_unavailable') this.toast('באפליקציה הזאת אי אפשר לשמור קבצים – פתחי את הכלי בדפדפן ונסי שוב.', 6000);
+      else if (code === 'rate_limited') this.toast('רגע… נסי שוב בעוד כמה שניות.');
+      else if (code === 'too_large' && vid) {
+        const v = await this.sheet('הקובץ גדול מדי לשמירה כאן – אפשר ליצור אותו שוב בקובץ קטן יותר', [['ליצור שוב בקובץ קטן יותר', 'r720', 'primary'], ['ביטול', null, 'ghost']]);
+        if (v) Pipeline.start(true, { stage: 'export', sb: S.lastSB, force720: true });
+      } else { fb(`לא הצלחתי לשמור. הקישי שוב על "${vid ? 'שמירה לגלריה' : 'שמירת תמונת שער'}". אם זה לא עובד – פתחי את הקישור בספארי / כרום.`); }
+    }
   },
   async share() {
     const blob = S.lastBlobs && S.lastBlobs.main; if (!blob) return;
@@ -308,9 +314,9 @@ const UI = {
     } catch (e) { if (e && e.name === 'AbortError') return; }
     this.toast('הדפדפן הזה לא תומך בשליחה ישירה – שמרי לגלריה והעלי משם.', 5000);
   },
-  anchorDownload(blob) {
+  anchorDownload(blob, name) {
     // the URL stays alive until the next download / next export (iOS asks "Download?" first and may take a while)
-    try { if (this.dlUrl) URL.revokeObjectURL(this.dlUrl); const a = document.createElement('a'); a.href = this.dlUrl = URL.createObjectURL(blob); a.download = Export.filename(); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); } catch (_) {}
+    try { if (this.dlUrl) URL.revokeObjectURL(this.dlUrl); const a = document.createElement('a'); a.href = this.dlUrl = URL.createObjectURL(blob); a.download = name || Export.filename(); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); } catch (_) {}
   },
   async copyCaption() {
     const ta = $('caption');
@@ -383,7 +389,9 @@ const Pipeline = {
     try { return await this.run({ again, ...o }); }
     finally { document.removeEventListener('visibilitychange', relock); try { S.wake && S.wake.release(); } catch (_) {} S.wake = null; }
   },
-  async run({ again = false, reuseSB = false, force720 = false } = {}) {
+  // stage: 'plan' → analysis + storyboard, then the preview screen; 'export' → music + video of a planned storyboard;
+  // 'full' → both in one go (test hook). quick: a new version from the preview screen (no AI round-trip).
+  async run({ again = false, reuseSB = false, force720 = false, stage = 'full', quick = false, sb: sbIn = null } = {}) {
     S.running = true; Log.warnings = []; Guard.violations = [];
     const ac = new AbortController(); S.abort = ac;
     const timings = { analyze: 0, select: 0, edit: 0, export: 0, total: 0 };
@@ -392,21 +400,37 @@ const Pipeline = {
     $('goBtn').disabled = true;
     $('retryBox').hidden = true;
     let phase = 'analyze';
+    let A, sb, copy, mplan, seed, audioCfg, t = performance.now();
     try {
+     if (stage === 'export') {
+      if (!sbIn || !S.analysis) throw codedErr('E-NOPLAN');
+      A = S.analysis;
+      sb = JSON.parse(JSON.stringify(sbIn)); copy = sb.copy; seed = sb.seed;
+      mplan = sb.music || Music.plan(sb.mood, RNG.derive(seed, 4));
+      audioCfg = sb.mood === 'silent' ? null : await Caps.audioFor(OPTS.audioCodec);
+      const caps = await Caps.detect();
+      if ((force720 || !caps.video1080) && sb.W !== 720) { sb.W = 720; sb.H = 1280; }
+      UI.resetSteps(false); UI.steps(0, 'done', 'בודקת חדות ותאורה ✓'); UI.steps(1, 'done', 'נבחר בתצוגה המקדימה ✓');
+      $('skipAi').hidden = true;
+      UI.show('progress'); UI.previewThumbs(); $('pctBar').style.width = '38%';
+      phase = 'edit'; UI.steps(2, 'run');
+     } else {
       // --- AI availability (in the click chain) ---
       let sample = null, maxImg = 0;
-      if (OPTS.ai && !S.aiOff && hasClaude) {
+      if (OPTS.ai && !S.aiOff && hasClaude && !quick) {
         sample = await Promise.race([samplePromise, sleep(10000).then(() => null)]);
         if (sample) { const lim = await (sample.limits ? sample.limits().catch(() => null) : null); maxImg = (lim && lim.images && lim.images.maxCount) ?? 0; }
       }
-      UI.setBadge(!!sample);
-      UI.resetSteps(!!sample);
-      $('skipAi').hidden = true;
-      UI.show('progress');
-      UI.previewThumbs();
+      if (!quick) {
+        UI.setBadge(!!sample);
+        UI.resetSteps(!!sample);
+        $('skipAi').hidden = true;
+        UI.show('progress');
+        UI.previewThumbs();
+      }
       // ---------- 1. analyze ----------
-      let t = performance.now();
-      if (!S.analysis || S.analysisAi !== !!sample) {
+      t = performance.now();
+      if (!S.analysis || (!quick && S.analysisAi !== !!sample)) {
         UI.steps(0, 'run');
         Ingest.applyVideoCap(false);
         const n0 = S.items.filter((i) => i.status === 'ok').length;
@@ -416,7 +440,7 @@ const Pipeline = {
         Categorize.heuristic(analysis, !!sample);
         S.analysis = analysis; S.tmp = tmp; S.aiCls = null; S.resultStrips = []; S.analysisAi = !!sample;
       }
-      const A = S.analysis;
+      A = S.analysis;
       timings.analyze = Math.round(performance.now() - t);
       UI.steps(0, 'done', 'בודקת חדות ותאורה ✓'); $('pctBar').style.width = '35%';
       phase = 'select';
@@ -430,10 +454,12 @@ const Pipeline = {
       // ---------- 2. select ----------
       t = performance.now();
       UI.steps(1, 'run');
-      const hist = Variety.history();
-      const seed = (OPTS.seed != null ? OPTS.seed : RNG.seedFrom(hist.length)) >>> 0;
+      if (!again) S.planSeen = [];
+      // versions already shown on the preview screen count as recent (a "new version" really differs)
+      const hist = [...Variety.history(), ...(S.planSeen || [])];
+      seed = (OPTS.seed != null ? OPTS.seed : RNG.seedFrom(hist.length)) >>> 0;
       const rngV = RNG.derive(seed, 1), rngC = RNG.derive(seed, 2), rngS = RNG.derive(seed, 3), rngM = RNG.derive(seed, 4);
-      const audioCfg = OPTS.mood === 'silent' ? null : await Caps.audioFor(OPTS.audioCodec);
+      audioCfg = OPTS.mood === 'silent' ? null : await Caps.audioFor(OPTS.audioCodec);
       let rc = Variety.chooseRecipe(rngV, A, OPTS.recipe, hist);
       if (rc.toast) UI.toast(rc.toast, 5000);
       let recipe = rc.id;
@@ -475,7 +501,6 @@ const Pipeline = {
       // release analysis-time JPEGs once strips are built
       if (S.tmp) { for (const k in S.tmp) S.tmp[k].jpegs = null; }
       if (!Storyboard.usableSegs(A).length) throw codedErr('E-NOUSABLE');
-      let copy;
       if (rawCopy) { const v = Copy.validate(rawCopy, req, rngC); copy = v.pack; if (v.errors.length) Log.warn('copy_fields_from_bank', v.errors.join(',')); }
       else copy = Copy.fallback(req, rngC);
       copy.angle = angle;
@@ -491,12 +516,13 @@ const Pipeline = {
       let res1080 = (OPTS.resolution || (caps.deviceMemory != null && caps.deviceMemory <= 2 ? 720 : 1080)) === 1080 && !force720;
       if (!caps.video1080) res1080 = false;
       let W = res1080 ? 1080 : 720, H = res1080 ? 1920 : 1280;
-      let sb;
-      let mplan = Music.plan(mood, rngM);
+      mplan = Music.plan(mood, rngM);
       const base = reuseSB ? (S.failedSB || S.lastSB) : null;
       if (base && base.copy) { sb = JSON.parse(JSON.stringify(base)); sb.W = W; sb.H = H; copy = sb.copy; if (sb.music) mplan = sb.music; }
       else {
-        sb = Storyboard.build(A, recipe, { rng: rngS, copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
+        void rngS;
+        let copyPre = JSON.parse(JSON.stringify(copy)), salt = 3;
+        sb = Storyboard.build(A, recipe, { rng: RNG.derive(seed, 3), copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
         // a recipe whose required slots could not be filled is not that recipe any more: rebuild with a tolerant one
         const need = { countdown: ['reason1', 'reason2', 'reason3'], myth_truth: ['myth', 'truth'], this_or_that: ['opt1', 'opt2'] }[recipe] || [];
         if (need.some((k) => !sb.beats.some((b) => b.key === k))) {
@@ -504,18 +530,33 @@ const Pipeline = {
           recipe = Variety.requires('calm_process', A) ? 'calm_process' : 'pov';
           angle = Variety.chooseAngle(rngV, recipe, hist); tset = Variety.chooseTSet(rngV, recipe, hist); tpack = Variety.chooseTPack(rngV, recipe, hist);
           req = mkReq(recipe, mood, angle); copy = Copy.fallback(req, rngC); copy.angle = angle; Guard.checkCopy(copy, req, rngC);
+          copyPre = JSON.parse(JSON.stringify(copy)); salt = 6;
           sb = Storyboard.build(A, recipe, { rng: RNG.derive(seed, 6), copy, mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle });
         }
         sb.music = mplan; // the exact music plan the beat grid was built on
         sb.copy = sb.copy || copy;
         const w2 = Guard.checkStoryboard(sb, A); w2.forEach((w) => Log.warn('storyboard', w));
+        // the preview's choices: cover moments, opening lines (her own text stays locked)
+        sb = Plan.init({ A, recipe, salt, copy0: copyPre, P0: { mood, tset, tpack, plan: mplan, angle, seed, W, H, facts, handle: OPTS.handle } }, sb);
+        copy = sb.copy;
       }
       // test hook: storyboard only (no music, no export)
       if (TESTMODE.active && OPTS.buildOnly) {
         S.lastSB = sb; out.ok = true; out.analysis = A; out.storyboard = sb; out.copy = copy; out.narrative = Narrative.check(sb, A);
         out.classes = Object.fromEntries(Storyboard.usableSegs(A).map((g) => [g.id, [A.items.find((i) => i.id === g.itemId).name, g.cat, Storyboard.shotClass(A, g), Storyboard.shotClass(A, g, true)]]));
-        out.warnings = [...Log.warnings]; UI.show('upload'); return out;
+        out.warnings = [...Log.warnings]; out.plan = Plan.summary(); UI.show('upload'); return out;
       }
+      if (stage === 'plan') {
+        S.lastSB = sb;
+        S.planSeen = [...(S.planSeen || []), { recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, tpack: sb.tpack, hook: Copy.normHook(sb.copy.hook) }].slice(-4);
+        timings.select = timings.select || 0; timings.total = Math.round(performance.now() - T0);
+        UI.steps(2, 'done');
+        out.ok = true; out.planned = true; out.analysis = A; out.storyboard = sb; out.copy = sb.copy; out.narrative = Narrative.check(sb, A); out.plan = Plan.summary();
+        out.warnings = [...Log.warnings];
+        PlanUI.show();
+        return out;
+      }
+     }
       S.failedSB = sb; // cleared on success: "נסי שוב" re-exports this very reel
       let audio = null;
       if (audioCfg && sb.mood !== 'silent' && mplan.mood !== 'silent') {
@@ -555,7 +596,8 @@ const Pipeline = {
       UI.steps(3, 'done', '100%');
       S.lastBlobs = { main: res.main, silent: res.silent };
       S.lastSB = sb; S.lastCopy = copy; S.lastResult = res.meta; S.failedSB = null;
-      if (!reuseSB) Variety.pushHistory({ ts: Date.now(), recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, tpack: sb.tpack, hook: Copy.normHook(copy.hook), ideas: copy.ideas.map((i) => i.title) });
+      const hkey = sb.seed + '|' + Copy.normHook(copy.hook);
+      if (!reuseSB && S.pushedKey !== hkey) S.pushedKey = hkey, Variety.pushHistory({ ts: Date.now(), recipe: sb.recipe, mood: sb.mood, angle: sb.angle, tset: sb.tset, tpack: sb.tpack, hook: Copy.normHook(copy.hook), ideas: copy.ideas.map((i) => i.title) });
       // transparency lists
       const usedCount = {};
       for (const b of sb.beats) for (const s of b.sources) usedCount[s.itemId] = (usedCount[s.itemId] || 0) + 1;
@@ -577,7 +619,7 @@ const Pipeline = {
       if (TESTMODE.active) out.diag = Diag.data;
       out.analysis = S.analysis; out.warnings = [...Log.warnings];
       timings.total = Math.round(performance.now() - T0);
-      if (code === 'E-ABORT') UI.show('upload');
+      if (code === 'E-ABORT') { if (stage === 'export' && Plan.st) PlanUI.show(); else if (!(quick && S.screen === 'plan')) UI.show('upload'); }
       else if (code === 'E-NOUSABLE') { UI.show('upload'); this.showRetry('לא מצאתי מספיק חומר חד שקשור לטיפול. הוסיפי סרטונים קרובים של העין, שצולמו באור טוב, ונסי שוב.', false); }
       else if (code === 'E-BG') { UI.show('upload'); this.showRetry('היצירה נעצרה כי המסך נכבה או שעברת לאפליקציה אחרת. הקישי "נסי שוב" והשאירי את המסך דלוק עד הסוף.'); }
       else if (code === 'E-MP4') { UI.show('upload'); this.showRetry('לא הצלחתי ליצור קובץ וידאו תקין בטלפון הזה. נסי שוב; אם זה חוזר – עדכני את הטלפון או פתחי בכרום. (לפרטים לתמיכה: לחיצה ארוכה על הלוגו)'); }
@@ -587,7 +629,7 @@ const Pipeline = {
       else if (phase === 'analyze') { UI.show('upload'); this.showRetry('משהו השתבש בבדיקת הקבצים. הסירי את הקובץ האחרון שהוספת ונסי שוב.', false); }
       else { UI.show('upload'); this.showRetry('משהו השתבש ביצירת הסרטון. הקבצים שלך נשארו כאן – הקישי "נסי שוב".'); }
       $('debug').textContent = `error ${code} @${phase}: ${String((e && e.message) || e).slice(0, 120)}`;
-      S.screen = code === 'E-ABORT' ? 'upload' : 'error';
+      if (code !== 'E-ABORT') S.screen = 'error';
       return out;
     } finally {
       S.running = false; S.abort = null; S.aiAbort = null;
@@ -777,6 +819,9 @@ window.__haniTest = {
         sources: [{ itemId: it.id, segId: 'test', srcStart: 0, srcEnd: it.duration, speed: { from: 1, to: 1 }, rect: lay.rect, mode: lay.mode, crop: lay.crop, zMax: 1.25, focus: null }] }] };
     return S.lastSB;
   },
+  plan() { return Plan.summary(); },
+  planCover(k) { Log.warnings = []; Plan.chooseCover(k); return { plan: Plan.summary(), warnings: [...Log.warnings] }; },
+  lastHook() { const sb = S.lastSB; return sb ? { hook: sb.copy.hook, custom: !!sb.copy.hookCustom, b0: sb.beats[0] && { key: sb.beats[0].key, src: sb.beats[0].sources[0] && { segId: sb.beats[0].sources[0].segId, srcStart: sb.beats[0].sources[0].srcStart, lead: sb.beats[0].sources[0].lead || 0 }, coverHold: sb.beats[0].coverHold || 0 }, W: sb.W } : null; },
   history() { return Variety.history(); },
   bankAudit() { return bankAudit(); },
   unit() { return readyPromise.then(unitTests); },

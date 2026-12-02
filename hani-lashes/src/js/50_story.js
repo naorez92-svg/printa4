@@ -561,7 +561,13 @@ const Storyboard = {
         if (!got.length) continue;
         else { plan.push({ sl, kind: 'montage', t0, dur: sl.dur, segs: got }); tN += sl.dur; prevItem = got[got.length - 1].itemId; continue; }
       }
-      let s = pickFor(sl, sl.want, t0);
+      let s = null;
+      // the opening shot she chose as the cover (same story class as the natural opening: checked by the caller)
+      if (P.cover && plan.length === 0 && sl.text && sl.text.src === 'hook') {
+        const cs = usable.find((x) => x.id === P.cover.segId);
+        if (cs) s = cs; else Log.warn('cover_missing', P.cover.segId);
+      }
+      if (!s) s = pickFor(sl, sl.want, t0);
       if (!s && !sl.optional) s = pickFor(sl, BORROW, t0, { onlyR: hasR && resultSlot(sl) });
       if (!s) continue;
       markUse(s, t0, this.framing(sl));
@@ -575,6 +581,11 @@ const Storyboard = {
       if (p.kind === 'clip') {
         const s = p.segs[0];
         p.run = this.runFor(A, s, ['result', 'after'].includes(s.cat));
+        if (P.cover && p === plan[0] && s.id === P.cover.segId) {
+          const ct = P.cover.t;
+          if (ct >= p.run.a - 1e-3 && ct <= p.run.b - 0.2) { p.run = { ...p.run, a: Math.max(p.run.a, ct) }; p.coverT = ct; }
+          else Log.warn('cover_t_outside_run', `${ct}`);
+        }
         const sp = p.sl.speed || [1, 1];
         const avg = (sp[0] + sp[1]) / 2;
         // output seconds the run can feed when the speed curve is scaled down until its slowest point is 0.75
@@ -745,7 +756,7 @@ const Storyboard = {
             // place window to maximise mean sample q (prefer ending on an open-eye sample for result slots)
             const smp = A.perItem[s.itemId].samples;
             let best = run.a, bestV = -1e9;
-            for (let a = run.a; a + len <= run.b + 1e-6; a += 1 / FPS) {
+            for (let a = run.a; a + len <= run.b + 1e-6 && !(i === 0 && p.coverT != null && a > run.a); a += 1 / FPS) {
               const inside = smp.filter((q) => q.t >= a - 1e-6 && q.t <= a + len + 1e-6);
               if (!inside.length) continue;
               let v = mean(inside.map((q) => this.sampleQ(q)));
@@ -755,6 +766,7 @@ const Storyboard = {
               for (const [ua, ub] of usedWin[s.itemId] || []) v -= 0.5 * Math.max(0, Math.min(ub, a + len) - Math.max(ua, a)) / Math.max(1e-3, len);
               if (v > bestV) { bestV = v; best = a; }
             }
+            if (i === 0 && p.coverT != null) best = run.a;
             ref.srcStart = r3(best); ref.srcEnd = r3(Math.min(run.b, best + len));
             (usedWin[s.itemId] = usedWin[s.itemId] || []).push([ref.srcStart, ref.srcEnd]);
             ref.speed = { from, to };
@@ -787,6 +799,13 @@ const Storyboard = {
         if (p.sl.label) beat.labels = { [p.sl.label]: { x: beat.sources[0].rect.x + 24, y: Math.max(230, beat.sources[0].rect.y + 24) } };
         if (p.sl.ff) beat.fx.push({ type: 'ff' });
       }
+      // the cover (frame 0) is held still for a moment: the footage waits, the zoom starts after it
+      if (i === 0 && P.coverHold && (p.kind === 'clip' || p.kind === 'still') && beat.sources.length === 1 && f1 - f0 >= P.coverHold + 20) {
+        const lead = P.coverHold;
+        if (p.kind === 'clip') beat.sources[0].lead = lead;
+        for (const x of beat.fx) if ((x.type === 'punchIn' && x.mode === 'slow') || x.type === 'kenBurns') x.f0 = Math.min(x.f1 - 1, x.f0 + lead);
+        beat.coverHold = lead;
+      }
       // light sweep along the gold frame (the hook gets one already under way on frame 0: the cover)
       if (p.kind !== 'endcard' && (i === 0 || (p.sl.fx || []).some((x) => x.type === 'shimmer'))) beat.fx.push({ type: 'shimmer', f0: i === 0 ? f0 - 9 : f0 + 4, dur: 28 });
       beat.texts = [];
@@ -803,7 +822,7 @@ const Storyboard = {
       const b0 = beats[0];
       const hf1 = Math.max(b0.f1 - 4, Math.round(1.8 * FPS));
       const cl = Narrative.classesIn(beats, 0, hf1);
-      if (b0._sl.text && b0._sl.text.src === 'hook' && !Copy.fits(P.copy.hookKind || Copy.hookKind(P.copy.hook, P.angle), cl)) {
+      if (b0._sl.text && b0._sl.text.src === 'hook' && !P.copy.hookLocked && !Copy.fits(P.copy.hookKind || Copy.hookKind(P.copy.hook, P.angle), cl)) {
         const tiers = [
           (P.copy.hookAlts || []).map((h) => [h.hook, h.kind]),
           Copy.angleHooks(P.angle).map((h) => [h, Copy.hookKind(h, P.angle)]),
@@ -964,7 +983,10 @@ const Storyboard = {
       if (tf1 - tf0 < need) {
         const nxt = beats[i + 1];
         if (nxt && nxt.kind !== 'endcard' && !(nxt._sl.text && nxt._sl.text.zone === zoneName) && Copy.fits(kind, Narrative.classesIn(beats, tf0, Math.min(nxt.f1 - 4, tf0 + need)))) tf1 = Math.min(nxt.f1 - 4, tf0 + need);
-        if (tf1 - tf0 < need) { Log.warn('text_dropped_short', b.key); continue; }
+        if (tf1 - tf0 < need) {
+          if (isHook && copy.hookLocked) Log.warn('hook_short_kept', b.key);
+          else { Log.warn('text_dropped_short', b.key); continue; }
+        }
       }
       const anim = sl.text.lock ? sl.text.anim : (tpack[sl.text.anim] || sl.text.anim);
       const tb = { role: isHook ? 'hook' : 'beat', kind, text: plain, lines: L.lines, zone: zoneName, x: SAFE.cx, y: r2(br.cy), maxW: sl.card ? 760 : SAFE.maxW, style: stId, anim, f0: tf0, f1: tf1, lay: L, scrim: br.scrim };

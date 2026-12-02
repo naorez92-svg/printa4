@@ -362,8 +362,9 @@ const Compositor = {
   srcF(ref, t) { const it = S.items.find((i) => i.id === ref.itemId); return it && it.kind === 'video' ? Math.floor(quantT(t, it.duration) * 30) : 0; },
   srcTimeAt(ref, beat, f) {
     if (ref.freeze || !ref.speed || (!ref.speed.from && !ref.speed.to)) return ref.srcStart;
-    const bf0 = ref.f0 ?? beat.f0, bf1 = ref.f1 ?? beat.f1;
-    const D = (bf1 - bf0) / FPS; const tau = (f - bf0) / FPS;
+    // lead: the first frames hold the start frame (the cover), then the clip plays
+    const bf0 = (ref.f0 ?? beat.f0) + (ref.lead || 0), bf1 = ref.f1 ?? beat.f1;
+    const D = Math.max(1, bf1 - bf0) / FPS; const tau = (f - bf0) / FPS;
     if (tau <= 0) return ref.srcStart;
     const { from, to } = ref.speed;
     const x = tau <= D ? from * tau + (to - from) * D * inOutCubicIntegral(tau / D) : from * D + (to - from) * D * 0.5 + to * (tau - D);
