@@ -27,6 +27,12 @@ jobs:
         run: |
           curl -s https://hani.beshvili.com/hani/ -o /tmp/h.html
           echo "::notice::live size=$(wc -c </tmp/h.html) beat=$(grep -c 'קצב על הביט' /tmp/h.html) encode=$(grep -c 'avcC' /tmp/h.html) myth=$(grep -c 'מיתוס או אמת' /tmp/h.html) og=$(grep -c 'hani.beshvili.com/hani/og.jpg' /tmp/h.html)"
+      - name: vendor check
+        run: |
+          for f in vision_wasm_internal.wasm face_landmarker.task vision_bundle.mjs vision_wasm_internal.js; do
+            echo "::notice::vendor $f -> $(curl -s -o /dev/null -w '%{http_code} %{size_download}B %{content_type}' https://hani.beshvili.com/hani/vendor/mp-1.2.3/$f) cache=$(curl -sI https://hani.beshvili.com/hani/vendor/mp-1.2.3/$f | grep -i '^cache-control' | tr -d '\r')"
+          done
+          curl -s https://hani.beshvili.com/hani/ -o /tmp/h.html; echo "::notice::live size=$(wc -c </tmp/h.html) mahapach=$(grep -c 'המהפך' /tmp/h.html)"
       - name: Check from Israel (check-host.net)
         run: |
           set +e
