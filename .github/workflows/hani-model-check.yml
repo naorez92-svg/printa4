@@ -1,0 +1,15 @@
+name: Hani - verify MediaPipe model hash
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/hani-model-check.yml']
+  workflow_dispatch:
+jobs:
+  hash:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task; do
+            curl -sL -o m.task "$u"; echo "::notice::$u size=$(stat -c%s m.task) sha256=$(sha256sum m.task | cut -d' ' -f1)"
+          done
+          npm pack @mediapipe/tasks-vision@1.2.3 >/dev/null 2>&1 && tar xzf mediapipe-tasks-vision-1.2.3.tgz && echo "::notice::wasm sha256=$(sha256sum package/wasm/vision_wasm_internal.wasm | cut -d' ' -f1)"
