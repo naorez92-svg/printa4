@@ -86,6 +86,14 @@ details[open]>summary::after{transform:rotate(-90deg)}
 .field input[type=text]{direction:ltr;text-align:left}
 .helper{font-size:14px;color:var(--muted);margin:6px 2px 0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.ask{border:2px solid var(--gold)}
+.askl{display:flex;flex-direction:column;gap:10px}
+.askr{display:flex;align-items:center;gap:10px}
+.askr img,.askr .ph{width:64px;height:96px;object-fit:cover;border-radius:10px;border:2px solid var(--line);flex:none;background:var(--blush)}
+.askb{display:flex;gap:8px;flex:1;min-width:0}
+.askb button{flex:1;min-height:56px;border-radius:16px;border:2px solid var(--line);background:var(--cream);color:var(--ink);font:inherit;font-size:18px;font-weight:800;cursor:pointer}
+.askb button.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.askb button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .chips label{position:relative}
 .chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--cream);font-size:15px;font-weight:700}
@@ -295,6 +303,7 @@ button.primary.xsave{min-height:52px;font-size:18px}
         <span class="lbl" style="display:block;font-weight:700;margin-bottom:8px">סגנון</span>
         <div class="chips">
           <label><input type="radio" name="style" value="auto" checked><span>הפתיעי אותי</span></label>
+          <label><input type="radio" name="style" value="makeover"><span>המהפך (לפני ואחרי)</span></label>
           <label><input type="radio" name="style" value="pov"><span>מנקודת המבט שלה (POV)</span></label>
           <label><input type="radio" name="style" value="ba_reveal"><span>לפני ← אחרי</span></label>
           <label><input type="radio" name="style" value="countdown"><span>3 סיבות</span></label>
@@ -355,6 +364,11 @@ button.primary.xsave{min-height:52px;font-size:18px}
   <section id="scrPlan" class="screen" hidden aria-labelledby="planTitle">
     <h2 id="planTitle">ככה הריל ייראה 👀</h2>
     <p class="lead">תצוגה מהירה, עוד בלי הסרטון עצמו. אפשר להחליף פתיח ותמונת שער – ואז ליצור.</p>
+    <div class="card ask" id="baAsk" hidden>
+      <h3 id="baAskT">מה זה – לפני או אחרי?</h3>
+      <p class="small">לא הייתי בטוחה. הקישי – והריל מסתדר מיד.</p>
+      <div id="baAskList" class="askl" role="group" aria-labelledby="baAskT"></div>
+    </div>
     <div class="pv">
       <button type="button" id="pvBox" class="pvbox" aria-label="הפעלה או עצירה של התצוגה המקדימה">
         <canvas id="pvCanvas" width="360" height="640" aria-hidden="true"></canvas>

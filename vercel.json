@@ -29,5 +29,16 @@
       "destination": "/hani/",
       "permanent": false
     }
+  ],
+  "headers": [
+    {
+      "source": "/hani/vendor/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
   ]
 }

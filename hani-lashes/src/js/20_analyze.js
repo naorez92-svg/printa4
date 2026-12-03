@@ -421,6 +421,8 @@ const Categorize = {
       const best = okSegs().filter((s) => s.itemId === lastV.id).sort((a, b) => b.q - a.q)[0];
       if (best) best.cat = 'result';
     }
+    // eyes (on-device landmarks, when available): before/after of the same face from the lash band
+    EyeCls.apply(A, okSegs);
     // detail twin: highest-sharpN process window with a focus target
     const proc = okSegs().filter((s) => s.cat === 'process' && s.focus && item(s.itemId).kind === 'video').sort((a, b) => b.sharpN - a.sharpN)[0];
     if (proc) A.segments.push({ ...proc, id: proc.id + 'd', cat: 'detail', twin: proc.id });
@@ -448,8 +450,10 @@ const Categorize = {
     for (const s of A.segments) {
       const ia = A.perItem[s.itemId];
       const rel = this.relevance(A, s);
-      const eyeTerm = s.cat === 'result' || s.cat === 'after' ? s.eyeOpen : 1;
-      const hookTerm = s.ai ? s.ai.hook / 10 : (s.cat === 'result' || s.cat === 'after') ? 0.5 * s.sharpN + 0.5 * ia.lashDensity : 0.3;
+      // a lash close-up with closed eyes is the point of the shot when the eyes were measured
+      const eyeTerm = s.catSource === 'eyes' ? 1 : s.cat === 'result' || s.cat === 'after' ? s.eyeOpen : 1;
+      const lashV = s.eyesLash != null ? lashN(s.eyesLash) : ia.lashDensity;
+      const hookTerm = s.ai ? s.ai.hook / 10 : (s.cat === 'result' || s.cat === 'after') ? 0.5 * s.sharpN + 0.5 * lashV : 0.3;
       s.score = r3(0.55 * s.q + 0.25 * rel + 0.10 * eyeTerm + 0.10 * hookTerm);
     }
   },
@@ -495,10 +499,10 @@ const Categorize = {
     for (const s of A.segments) {
       if (!s.ai) continue;
       const it = A.items.find((i) => i.id === s.itemId);
-      if (s.catSource !== 'user' && TREAT.includes(s.ai.category) && !s.twin) { s.cat = s.ai.category; s.catSource = 'ai'; }
+      if (s.catSource !== 'user' && !(s.catSource === 'eyes' && !s.catGuess) && TREAT.includes(s.ai.category) && !s.twin) { s.cat = s.ai.category; s.catSource = 'ai'; }
       if (s.ai.raw === 'hook_application') s.hookable = true;
       if (s.ai.quality <= 3) s.q = r3(s.q - 0.3);
-      if (s.ai.eye_open === false && (s.cat === 'result' || s.cat === 'after')) s.q = r3(s.q - 0.4);
+      if (s.ai.eye_open === false && (s.cat === 'result' || s.cat === 'after') && s.catSource !== 'eyes') s.q = r3(s.q - 0.4);
       if (s.ai.hook >= 7 && ['result', 'after', 'process'].includes(s.cat)) s.hookable = true;
       void it;
     }

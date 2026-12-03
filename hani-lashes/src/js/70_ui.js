@@ -476,7 +476,16 @@ const Pipeline = {
         const n0 = S.items.filter((i) => i.status === 'ok').length;
         if (!n0) throw codedErr('E-NOUSABLE');
         S.aiOnForRun = !!sample;
-        const { analysis, tmp } = await Analyzer.analyzeAll(S.items, (i, n) => { UI.steps(0, 'run', `בודקת חדות ותאורה · ${Math.round(100 * i / Math.max(1, n))}%`); $('pctBar').style.width = Math.round(35 * i / Math.max(1, n)) + '%'; }, ac.signal, !!sample && maxImg > 0);
+        // the eye detector downloads while the basic analysis runs (optional: ≤ 15 s, else today's heuristics)
+        const eyesP = Eyes.load((p) => { if (Eyes.state === 'loading') UI.steps(0, 'run', `מכינה זיהוי עיניים… ${p}%`); });
+        const { analysis, tmp } = await Analyzer.analyzeAll(S.items, (i, n) => { UI.steps(0, 'run', `בודקת חדות ותאורה · ${Math.round(100 * i / Math.max(1, n))}%`); $('pctBar').style.width = Math.round(30 * i / Math.max(1, n)) + '%'; }, ac.signal, !!sample && maxImg > 0);
+        if (Eyes.state === 'loading') UI.steps(0, 'run', `מכינה זיהוי עיניים… ${Eyes.pct}%`);
+        if (await eyesP) {
+          try {
+            await EyePass.run(analysis, ac.signal, (i, n) => { UI.steps(0, 'run', `מזהה עיניים וריסים · ${Math.round(100 * i / Math.max(1, n))}%`); $('pctBar').style.width = Math.round(30 + 5 * i / Math.max(1, n)) + '%'; });
+          } catch (e) { if (e && e.code === 'E-ABORT') throw e; Log.warn('eyes_pass_failed', String((e && e.message) || e)); }
+        }
+        analysis.eyesState = Eyes.state;
         Categorize.heuristic(analysis, !!sample);
         S.analysis = analysis; S.tmp = tmp; S.aiCls = null; S.resultStrips = []; S.analysisAi = !!sample;
       }
@@ -487,7 +496,7 @@ const Pipeline = {
       if (!Storyboard.usableSegs(A).length && !sample) throw codedErr('E-NOUSABLE');
       if (!again && !TESTMODE.active) {
         if (A.usableVideoSec + 2 * A.stills < 6) {
-          const v = await UI.sheet('יש מעט חומר – הריל יהיה קצר ופשוט. להמשיך?', [['צרי בכל זאת', 'go', 'primary'], ['להוסיף עוד', 'add', 'secondary']]);
+          const v = await UI.sheet('יש מעט חומר – אאט את הרגעים היפים ואתקרב בעדינות לריסים. להמשיך?', [['צרי בכל זאת', 'go', 'primary'], ['להוסיף עוד', 'add', 'secondary']]);
           if (v !== 'go') throw abortErr();
         }
       }
@@ -567,7 +576,7 @@ const Pipeline = {
         const need = { countdown: ['reason1', 'reason2', 'reason3'], myth_truth: ['myth', 'truth'], this_or_that: ['opt1', 'opt2'] }[recipe] || [];
         if (need.some((k) => !sb.beats.some((b) => b.key === k))) {
           Log.warn('recipe_degraded', recipe);
-          recipe = Variety.requires('calm_process', A) ? 'calm_process' : 'pov';
+          recipe = Variety.requires('makeover', A) ? 'makeover' : Variety.requires('calm_process', A) ? 'calm_process' : 'pov';
           angle = Variety.chooseAngle(rngV, recipe, hist); tset = Variety.chooseTSet(rngV, recipe, hist); tpack = Variety.chooseTPack(rngV, recipe, hist);
           req = mkReq(recipe, mood, angle); copy = Copy.fallback(req, rngC); copy.angle = angle; Guard.checkCopy(copy, req, rngC);
           copyPre = JSON.parse(JSON.stringify(copy)); salt = 6;
@@ -872,6 +881,31 @@ window.__haniTest = {
     return S.lastSB;
   },
   plan() { return Plan.summary(); },
+  // test-only: the lash band of one frame, marked (band = blue dots, dark strand pixels = red) for visual QA of the measurement
+  async eyesDebug(name, t) {
+    const it = S.items.find((i) => i.name === name); if (!it || Eyes.state !== 'ready') return null;
+    let h = null, src; if (it.kind === 'video') { h = await Frames.openVideo(it); await h.seekTo(t, 4000); src = h.el; } else src = S.side[it.id].bitmap;
+    try {
+      const W = src.videoWidth || src.width, H = src.videoHeight || src.height, k = Math.min(1, 640 / Math.max(W, H));
+      const det = document.createElement('canvas'), wk = document.createElement('canvas'); det.width = Math.round(W * k); det.height = Math.round(H * k);
+      det.getContext('2d').drawImage(src, 0, 0, det.width, det.height);
+      const lm = Eyes.detect(det); if (!lm) return { face: false };
+      const out = {};
+      for (const e of ['R', 'L']) {
+        const g = Eyes.geom(lm, EYE_IDX[e], W, H), dbg = []; const r = Eyes.lashBand(src, g, wk, dbg);
+        if (!dbg.cw) { out[e] = { r }; continue; }
+        const c = document.createElement('canvas'); c.width = dbg.cw * 3; c.height = dbg.ch * 3; const x = c.getContext('2d');
+        x.imageSmoothingEnabled = false; x.drawImage(wk, 0, 0, c.width, c.height);
+        for (let j = 0; j < dbg.length; j += 2) { const yy = Math.floor(dbg[j] / dbg.cw), xx = dbg[j] % dbg.cw; x.fillStyle = dbg[j + 1] === 2 ? 'rgba(255,0,0,.8)' : 'rgba(0,80,255,.35)'; x.fillRect(xx * 3 + 1, yy * 3 + 1, 1, 1); }
+        out[e] = { r, ear: r3(g.ear), ew: Math.round(g.ew), img: c.toDataURL('image/png') };
+      }
+      return out;
+    } finally { if (h) h.close(); }
+  },
+  eyes() { const A = S.analysis; return { state: Eyes.state, err: Eyes.err, ms: Eyes.ms, pct: Eyes.pct, used: !!(A && A.eyesUsed), passMs: A && A.eyesMs,
+    ask: ((A && A.askIds) || []).map((id) => { const it = S.items.find((i) => i.id === id); return it && { name: it.name, mark: it.mark }; }),
+    cls: A ? Object.fromEntries(A.items.filter((i) => A.perItem[i.id] && A.perItem[i.id].eyeCls).map((i) => [i.name, A.perItem[i.id].eyeCls])) : {} }; },
+  async answer(name, mark) { const it = S.items.find((i) => i.name === name); if (!it) throw new Error('no item ' + name); await PlanUI.answer(it.id, mark); return { plan: Plan.summary(), sb: S.lastSB && { recipe: S.lastSB.recipe, duration: S.lastSB.duration, narrative: Narrative.check(S.lastSB, S.analysis), beats: S.lastSB.beats.map((b) => ({ key: b.key, kind: b.kind, cls: b.sources.map((x) => x.cls), texts: b.texts.filter((t) => ['hook', 'beat', 'label'].includes(t.role)).map((t) => t.text) })) } }; },
   extras: {
     info() { return Extras.info(); },
     out() { const o = Extras.out; return { post: o.post && { mode: o.post.mode, layout: o.post.layout, layouts: o.post.layouts, variants: o.post.variants, headline: o.post.headline, caption: o.post.caption, log: o.post.log },

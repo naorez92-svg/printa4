@@ -28,6 +28,7 @@ const Variety = {
   },
   requires(id, A) {
     const n = this.counts(A), all = this.files(A);
+    if (id === 'makeover') return n.before >= 1 && n.after + n.result >= 1 && this.files(A, ['before']) >= 1 && this.files(A, ['after', 'result']) >= 1 && this.files(A, ['before', 'after', 'result']) >= 2;
     if (id === 'pov') return n.result + n.after >= 1 && n.process >= 1 && all >= 2;
     if (id === 'ba_reveal') return n.before >= 1 && (n.after >= 1 || n.result >= 1);
     if (id === 'countdown') return n.result + n.after >= 1 && all >= 3; // hook + three reasons
@@ -39,7 +40,7 @@ const Variety = {
     if (id === 'cinematic') return n.result + n.after >= 1 && n.process >= 1 && all >= 2;
     return false;
   },
-  BASE: { pov: 1, ba_reveal: 1.3, countdown: 0.9, calm_process: 0.7, this_or_that: 1.1, myth_truth: 1, beat_sync: 1.1, speed_ramp: 1, cinematic: 0.9 },
+  BASE: { makeover: 3, pov: 1, ba_reveal: 1.3, countdown: 0.9, calm_process: 0.7, this_or_that: 1.1, myth_truth: 1, beat_sync: 1.1, speed_ramp: 1, cinematic: 0.9 },
   chooseRecipe(rng, A, user, hist) {
     let toast = null;
     if (user && user !== 'auto') {
@@ -47,7 +48,14 @@ const Variety = {
       toast = REQ_HE[user] || 'לסגנון הזה חסר חומר – בחרתי סגנון אחר';
     }
     const ids = Object.keys(RECIPES), base = this.BASE;
-    const avail = ids.filter((i) => this.requires(i, A));
+    let avail = ids.filter((i) => this.requires(i, A));
+    // before/after material: calm, readable styles only (fast beat cuts stay available when she picks them)
+    const baMat = avail.includes('makeover');
+    // still waiting for her answer (before or after?): no fast beat styles and no side-by-side "results"
+    if (A.askIds && A.items.some((i) => A.askIds.includes(i.id) && i.mark === 'auto')) avail = avail.filter((i) => !['beat_sync', 'speed_ramp', 'pov', 'countdown', 'this_or_that'].includes(i));
+    if (baMat) avail = avail.filter((i) => !['beat_sync', 'speed_ramp', 'pov', 'countdown', 'this_or_that'].includes(i));
+    // the first reel of such material is always "המהפך"
+    if (baMat && this.files(A, ['process']) === 0 && !hist.slice(-3).some((h) => h.recipe === 'makeover')) return { id: 'makeover', toast };
     // the last four styles are skipped while enough others are available (five presses → five different looks)
     const recent = hist.slice(avail.length >= 6 ? -4 : avail.length >= 3 ? -2 : -1).map((h) => h.recipe);
     const last3 = hist.slice(-6).map((h) => h.recipe);

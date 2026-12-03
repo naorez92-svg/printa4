@@ -1,0 +1,12 @@
+Third-party files in this folder (lazy-loaded by the Hani Lashes reel editor for on-device eye/lash analysis; no image data leaves the device):
+
+- vision_bundle.mjs, vision_wasm_internal.js, vision_wasm_internal.wasm: @mediapipe/tasks-vision 1.2.3 (npm), Apache-2.0, (c) Google LLC.
+  vision_bundle.mjs is MODIFIED: its usage-logging upload (POST to odml.pa.googleapis.com every 60 s) is disabled
+  (no timer, flush() is a no-op, endpoint string removed) and the sourceMappingURL comment is removed.
+  vision_wasm_internal.wasm sha256 225bc06c0f51a9cf31fea0e9e0b0243e9e01fb5ef332cc1a7fa6656dbdfdaabf (matches the npm 1.2.3 tarball).
+- face_landmarker.task: MediaPipe Face Landmarker model, float16 v1, Apache-2.0, (c) Google LLC, unmodified.
+  Official URL: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+  sha256 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff (verified byte-identical to the official file).
+
+License text: LICENSE.txt (Apache License 2.0).
+The folder name carries the version (mp-1.2.3): it is served with a 1-year immutable cache, so an update must use a new folder.

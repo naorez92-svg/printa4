@@ -224,7 +224,7 @@ const Guard = {
         const it = items[s.itemId];
         if (!it || it.status !== 'ok') throw codedErr('E-GUARD', 'storyboard references a dropped item ' + s.itemId);
         if (it.kind === 'video' && (s.srcStart < 0 || s.srcEnd > it.duration + 1e-3)) throw codedErr('E-GUARD', 'source time outside the clip');
-        if (s.speed && s.speed.from && (Math.min(s.speed.from, s.speed.to) < 0.75 - 1e-6 || Math.max(s.speed.from, s.speed.to) > 2.5 + 1e-6)) throw codedErr('E-GUARD', 'speed outside 0.75..2.5');
+        if (s.speed && s.speed.from && (Math.min(s.speed.from, s.speed.to) < MIN_SPEED - 1e-6 || Math.max(s.speed.from, s.speed.to) > 2.5 + 1e-6)) throw codedErr('E-GUARD', 'speed outside 0.6..2.5');
         if (s.hold > 3) warns.push(`hold ${s.hold}f in ${b.key}`);
       }
     }
@@ -318,7 +318,7 @@ const Compositor = {
     const it = S.items.find((i) => i.id === ref.itemId);
     if (!it || it.kind !== 'video' || !it.w) { this.kCache.set(ref, 1); return 1; }
     const sb = this.sb, S1 = sb.W / 1080;
-    let zNeed = 1;
+    let zNeed = ref.align ? ref.align.z : 1;
     for (let f = Math.max(0, beat.f0 - 20); f < Math.min(sb.frames, beat.f1 + 20); f++) zNeed = Math.max(zNeed, this.zoomAt(beat, f, ref).z);
     const bi = sb.beats.indexOf(beat), nb = sb.beats[bi + 1];
     if (beat.tIn === 'zoomThrough' || (nb && nb.tIn === 'zoomThrough')) zNeed = Math.min(ref.zMax || 1, zNeed * 1.25); // zMul ≤ 1.25
@@ -392,7 +392,8 @@ const Compositor = {
         else if (!kind) { kind = 'kenBurns'; centreP = p; }
       }
     }
-    return { z: Math.min(z, zMax), kind, centreP };
+    // the 6 % Ken Burns drift is allowed on any source (the guard's own limit); zooms stay within the source's zMax
+    return { z: Math.min(z, kind === 'kenBurns' ? Math.max(zMax, 1.06) : zMax), kind, centreP };
   },
   shakeAt(beat, f) {
     for (const fx of beat.fx || []) if (fx.type === 'shake') for (const fr of fx.frames) {
@@ -438,6 +439,8 @@ const Compositor = {
     const zi = this.zoomAt(beat, f, ref);
     let z = zi.z, fxKind = zi.kind;
     if (o.zMul && o.zMul !== 1) { z = Math.min(ref.zMax, Math.max(z, z * o.zMul)); fxKind = 'zoomThrough'; }
+    // eye-aligned split: a fixed framing on the eyes (within zMax), the beat's drift on top
+    if (ref.align) { z = Math.min(ref.zMax, Math.max(z, ref.align.z * (fxKind === 'kenBurns' ? Math.min(z, 1.04) : 1))); if (z > 1.0001) fxKind = 'punchIn'; }
     const crop = ref.mode === 'full' ? ref.crop : null;
     const bx = crop ? crop.x * fr.w : 0, by = crop ? crop.y * fr.h : 0, bw = crop ? crop.w * fr.w : fr.w, bh = crop ? crop.h * fr.h : fr.h;
     const sw = bw / z, sh = bh / z;

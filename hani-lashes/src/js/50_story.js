@@ -1,10 +1,11 @@
 // ===================== 50 RECIPES, LAYOUT, STORYBOARD =====================
 const RECIPE_HE = {
-  pov: 'POV', ba_reveal: 'לפני ← אחרי', countdown: '3 סיבות', calm_process: 'תהליך רגוע',
+  makeover: 'המהפך', pov: 'POV', ba_reveal: 'לפני ← אחרי', countdown: '3 סיבות', calm_process: 'תהליך רגוע',
   this_or_that: 'זה או זה', myth_truth: 'מיתוס או אמת', beat_sync: 'קצב על הביט', speed_ramp: 'תהליך על מהיר', cinematic: 'קלוז־אפ סינמטי',
 };
 // why a style the user picked could not be made from her footage
 const REQ_HE = {
+  makeover: 'ל"המהפך" צריך צילום לפני וצילום אחרי של אותה לקוחה – בחרתי סגנון אחר',
   ba_reveal: 'לסגנון הזה צריך תמונת לפני ואחרי – בחרתי סגנון אחר',
   this_or_that: 'ל"זה או זה" צריך לפחות שתי תוצאות שונות – בחרתי סגנון אחר',
   calm_process: 'לסגנון הזה צריך לפחות שני סרטוני תהליך – בחרתי סגנון אחר',
@@ -19,7 +20,7 @@ const MOOD_HE = { luxury_lofi: 'יוקרתי רגוע', pop_glam: 'פופ זוה
 // [purpose for the AI, max words per line, bank key, bank only (never AI-written)]
 const SLOT_PURPOSE = {
   p1: ['while lashes are being applied', 5, 'process'], p2: ['more application, calm precision', 5, 'process'],
-  detail: ['extreme detail of the lash line', 5, 'detail'], r1: ['the moment the result appears', 5, 'result'],
+  detail: ['extreme detail of the lash line', 5, 'detail'], lash: ['slow close-up of the finished lash line, eyes closed', 4, 'lash'], r1: ['the moment the result appears', 5, 'result'],
   hero: ['the final best shot', 5, 'hero'], reason3: ['reason #3 to love lash extensions (no digits)', 4, 'reasons'],
   reason2: ['reason #2 to love lash extensions (no digits)', 4, 'reasons'], reason1: ['the top reason to love lash extensions (no digits)', 4, 'reasons'],
   speed: ['over a fast-forwarded process montage', 4, 'speed'], slow: ['slow-motion reveal of the result', 4, 'slow'],
@@ -35,31 +36,46 @@ const TPACKS = {
   classic: {}, kinetic: { pop: 'splitSlide', wipeRTL: 'letters' }, marker: { wipeRTL: 'marker' },
   soft: { pop: 'blurIn', wipeRTL: 'blurIn', fade: 'blurIn' }, calm: {}, cine: { pop: 'blurIn', wipeRTL: 'blurIn', fade: 'blurIn', typewriter: 'blurIn' },
 };
+// pacing: no footage shot under MIN_SHOT (beat-cut montages excepted), slow motion down to MIN_SPEED, reels MIN_REEL..MAX_REEL
+const MIN_SHOT = 2.0, MIN_SPEED = 0.6, MIN_REEL = 12, MAX_REEL = 22;
 const KB = (from, to) => ({ type: 'kenBurns', from, to });
 const SHIMMER = { type: 'shimmer' };
 const RECIPES = {
+  // same-face before/after (the default for such material): the before face with a curiosity hook → the lash line up
+  // close (slow push-in) → the eyes opening in slow motion → before|after split aligned on the eyes → the hero → logo
+  makeover: {
+    moods: { luxury_lofi: 3, pop_glam: 1 }, angles: ['makeover'], tsets: ['soft'], tpacks: ['soft', 'classic'], style: 'beat', progressBar: true, plan: 'makeover',
+    slots: [
+      { key: 'hook', dur: 2.0, want: ['before'], label: 'before', fx: [KB(1, 1.04)], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'lash', dur: 3.5, minDur: 3.0, want: ['after'], label: 'after', lash: true, speed: [0.6, 0.6], fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.6 }, SHIMMER], text: { src: 'lash', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
+      { key: 'open', dur: 2.5, want: ['after'], optional: true, reveal: true, label: 'after', speed: [0.6, 0.6], fx: [KB(1, 1.05)], text: { src: 'slow', zone: 'top', anim: 'fade' }, tIn: 'crossfade' },
+      { key: 'ba', dur: 3.0, kind: 'ba', baMode: 'eyes', optional: true, tIn: 'push' },
+      { key: 'hero', dur: 3.0, minDur: 3.0, want: ['after', 'result'], best: true, fx: [KB(1, 1.05), SHIMMER], text: { src: 'hero', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
+      { key: 'end', dur: 1.5, kind: 'endcard', tIn: 'crossfade' },
+    ],
+  },
   pov: {
     moods: { pop_glam: 3, afro_house: 2, luxury_lofi: 1 }, angles: ['pov', 'stop_scroll', 'no_filter', 'wake_up', 'morning_chaos', 'need_this'], tsets: ['snappy', 'glam', 'kinetic'], tpacks: ['classic', 'kinetic', 'marker'], style: 'beat',
     slots: [
       { key: 'hook', dur: 2.0, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.12 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'p1', dur: 2.0, want: ['process'], hookable: true, speed: [1.6, 1.0], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'flash' },
-      { key: 'detail', dur: 1.0, want: ['detail', 'process'], fx: [{ type: 'punchIn', mode: 'hold', peak: 1.35 }], tIn: 'whip' },
+      { key: 'detail', dur: 2.0, want: ['detail', 'process'], fx: [{ type: 'punchIn', mode: 'hold', peak: 1.35 }], tIn: 'whip|push' },
       { key: 'p2', dur: 2.0, want: ['process'], optional: true, speed: [1.5, 1.5], text: { src: 'p2', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'cut|push' },
       { key: 'r1', dur: 3.0, want: ['result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.3 }, { type: 'shake' }], text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
       { key: 'ba', dur: 2.5, kind: 'ba', optional: true, scaleIn: 0.94, tIn: 'zoomThrough' },
       { key: 'hero', dur: 2.0, want: ['result', 'after'], best: true, fx: [KB(1, 1.05), SHIMMER], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'cut' },
-      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+      { key: 'end', dur: 1.5, kind: 'endcard', tIn: 'flash' },
     ],
   },
   ba_reveal: {
     moods: { luxury_lofi: 3, pop_glam: 2 }, angles: ['ba_shock', 'no_filter', 'confidence'], tsets: ['soft', 'glam'], tpacks: ['classic', 'marker', 'soft'], style: 'beat',
     slots: [
-      { key: 'hook', dur: 1.5, want: ['before'], fx: [KB(1, 1.06)], label: 'before', text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'hook', dur: 2.0, want: ['before'], fx: [KB(1, 1.06)], label: 'before', text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'mont', dur: 2.5, kind: 'montage', want: ['process'], speed: [1.5, 1.5], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|crossfade' },
-      { key: 'reveal', dur: 3.0, want: ['after', 'result'], scaleIn: 0.92, label: 'after', fx: [SHIMMER], text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
+      { key: 'reveal', dur: 3.0, want: ['after', 'result'], scaleIn: 0.92, label: 'after', fx: [SHIMMER], text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash|crossfade' },
       { key: 'ba', dur: 3.0, kind: 'ba', baMode: 'reveal', tIn: 'crossfade' },
       { key: 'hero', dur: 3.0, want: ['result', 'after'], best: true, fx: [KB(1, 1.05)], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'crossfade' },
-      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
+      { key: 'end', dur: 1.5, kind: 'endcard', tIn: 'crossfade' },
     ],
   },
   countdown: {
@@ -70,7 +86,7 @@ const RECIPES = {
       { key: 'reason2', dur: 3.0, want: ['detail', 'result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.3 }], big: '2', text: { src: 'reason2', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|push' },
       { key: 'reason1', dur: 3.5, want: ['result', 'after'], best: true, fx: [KB(1, 1.05), SHIMMER], big: '1', text: { src: 'reason1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'flash' },
       { key: 'ba', dur: 2.5, kind: 'ba', optional: true, orHero: true, tIn: 'zoomThrough' },
-      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+      { key: 'end', dur: 1.5, kind: 'endcard', tIn: 'flash' },
     ],
   },
   calm_process: {
@@ -79,10 +95,10 @@ const RECIPES = {
       { key: 'hook', dur: 2.0, want: ['process'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.12 }], text: { src: 'hook', zone: 'top', anim: 'typewriter' }, tIn: 'cut' },
       { key: 'p1', dur: 2.5, want: ['process'], speed: [1.0, 1.0], text: { src: 'p1', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
       { key: 'p2', dur: 2.0, want: ['process'], speed: [1.0, 1.0], tIn: 'crossfade' },
-      { key: 'detail', dur: 1.5, want: ['detail', 'process'], fx: [{ type: 'punchIn', mode: 'hold', peak: 1.3 }], text: { src: 'detail', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
+      { key: 'detail', dur: 2.0, want: ['detail', 'process'], fx: [{ type: 'punchIn', mode: 'hold', peak: 1.3 }], text: { src: 'detail', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
       { key: 'r1', dur: 3.0, want: ['result', 'after'], fx: [KB(1, 1.05)], text: { src: 'r1', zone: 'top', anim: 'fade' }, tIn: 'dipToCream' },
       { key: 'hero', dur: 2.5, want: ['result', 'after'], best: true, fx: [KB(1.05, 1.0), SHIMMER], text: { src: 'hero', zone: 'bottom', anim: 'fade' }, tIn: 'crossfade' },
-      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
+      { key: 'end', dur: 1.5, kind: 'endcard', tIn: 'crossfade' },
     ],
   },
   // two real results, numbered 1 / 2, viewers vote in the comments
@@ -94,7 +110,7 @@ const RECIPES = {
       { key: 'opt2', dur: 2.2, bind: 1, badge: '2', fx: [{ type: 'punchIn', mode: 'accent', peak: 1.2 }, SHIMMER], tIn: 'whip|push' },
       { key: 'p1', dur: 2.0, want: ['process'], optional: true, speed: [1.4, 1.4], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'push|flash' },
       { key: 'vote', dur: 3.4, kind: 'pair', badges: true, fx: [KB(1, 1.04)], commentFixed: TOT_CTA, tIn: 'flash' },
-      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+      { key: 'end', dur: 1.5, kind: 'endcard', tIn: 'flash' },
     ],
   },
   // myth card flips away to the footage, the truth card flips in over the result
@@ -106,31 +122,31 @@ const RECIPES = {
       { key: 'truth', dur: 3.0, want: ['result', 'after'], best: true, fx: [KB(1, 1.05), SHIMMER], card: 'truth', text: { src: 'truth', zone: 'bottom', anim: 'flip', lock: true }, tIn: 'flash' },
       { key: 'p1', dur: 2.0, want: ['process', 'detail'], optional: true, speed: [1.4, 1.4], text: { src: 'p1', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|push' },
       { key: 'hero', dur: 2.6, want: ['result', 'after'], fx: [KB(1, 1.05)], comment: { zone: 'top' }, tIn: 'crossfade|flash' },
-      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+      { key: 'end', dur: 1.5, kind: 'endcard', tIn: 'flash' },
     ],
   },
   // fast cuts on every music beat, one word per beat, soft flashes and pulses
   beat_sync: {
     moods: { pop_glam: 3, afro_house: 3 }, angles: ['stop_scroll', 'event', 'seasonal', 'confidence', 'need_this'], tsets: ['snappy', 'kinetic'], tpacks: ['classic', 'kinetic'], style: 'beat',
     slots: [
-      { key: 'hook', dur: 1.6, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.1 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'hook', dur: 2.0, want: ['result', 'after'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.1 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'rapid', dur: 4.0, kind: 'rapid', want: ['process', 'detail'], words: true, text: { src: 'words', zone: 'bottom', anim: 'pop', lock: true }, tIn: 'flash' },
       { key: 'r1', dur: 2.5, want: ['result'], fx: [{ type: 'punchIn', mode: 'accent', peak: 1.25 }, { type: 'shake' }, SHIMMER], text: { src: 'r1', zone: 'top', anim: 'pop' }, tIn: 'flash' },
       { key: 'rapid2', dur: 3.0, kind: 'rapid', want: ['result', 'after', 'detail'], optional: true, tIn: 'whip|push' },
       { key: 'hero', dur: 2.2, want: ['result', 'after'], best: true, fx: [KB(1, 1.05)], comment: { zone: 'top' }, tIn: 'flash' },
-      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'flash' },
+      { key: 'end', dur: 1.5, kind: 'endcard', tIn: 'flash' },
     ],
   },
   // the process fast-forwarded, then the result lands in slow motion
   speed_ramp: {
     moods: { pop_glam: 2, afro_house: 2 }, angles: ['low_maint', 'craft', 'asmr', 'morning_chaos', 'stop_scroll'], tsets: ['snappy', 'glam', 'kinetic'], tpacks: ['classic', 'kinetic', 'marker'], style: 'beat', progressDots: true,
     slots: [
-      { key: 'hook', dur: 1.8, want: ['process'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.1 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
+      { key: 'hook', dur: 2.0, want: ['process'], hookable: true, fx: [{ type: 'punchIn', mode: 'slow', from: 1, to: 1.1 }], text: { src: 'hook', zone: 'top', anim: 'pop' }, tIn: 'cut' },
       { key: 'ramp', dur: 4.2, kind: 'montage', want: ['process'], speed: [2.4, 1.6], ff: true, text: { src: 'speed', zone: 'bottom', anim: 'wipeRTL' }, tIn: 'whip|push' },
       { key: 'slow', dur: 3.2, want: ['result', 'after'], speed: [1.0, 0.75], fx: [KB(1, 1.05), SHIMMER], text: { src: 'slow', zone: 'top', anim: 'fade' }, tIn: 'flash' },
       { key: 'ba', dur: 2.5, kind: 'ba', optional: true, orHero: true, tIn: 'zoomThrough' },
       { key: 'hero', dur: 2.0, want: ['result', 'after'], best: true, optional: true, fx: [KB(1, 1.05)], text: { src: 'hero', zone: 'bottom', anim: 'pop' }, tIn: 'crossfade' },
-      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
+      { key: 'end', dur: 1.5, kind: 'endcard', tIn: 'crossfade' },
     ],
   },
   // letterbox bars, slow push-ins, serif titles on the bars, soft transitions
@@ -142,7 +158,7 @@ const RECIPES = {
       { key: 'detail', dur: 2.2, want: ['detail', 'process'], speed: [0.8, 0.8], fx: [KB(1, 1.05)], tIn: 'iris|crossfade' },
       { key: 'r1', dur: 3.0, want: ['result', 'after'], fx: [KB(1, 1.05), SHIMMER], text: { src: 'cine2', zone: 'top', anim: 'blurIn' }, tIn: 'dipToCream|iris' },
       { key: 'hero', dur: 3.0, want: ['result', 'after'], best: true, fx: [KB(1.05, 1.0)], text: { src: 'hero', zone: 'bottom', anim: 'blurIn' }, tIn: 'crossfade' },
-      { key: 'end', dur: 2.0, kind: 'endcard', tIn: 'crossfade' },
+      { key: 'end', dur: 1.5, kind: 'endcard', tIn: 'crossfade' },
     ],
   },
 };
@@ -211,7 +227,8 @@ const Layout = {
     // RTL: option 1 on the right
     return { kind: 'side', rects: [{ x: r2(x0 + w2 + G), y: r2(cy - hs / 2), w: r2(w1), h: r2(hs) }, { x: r2(x0), y: r2(cy - hs / 2), w: r2(w2), h: r2(hs) }] };
   },
-  zMax(srcWpx, dwOut) { return Math.min(1.5, 1.25 * srcWpx / Math.max(1, dwOut)); },
+  // largest zoom a source carries: at most ~1.6 source pixels per output pixel (soft or small footage: 1 = no zoom), ≤ 2
+  zMax(srcWpx, dwOut) { return clamp(1.6 * srcWpx / Math.max(1, dwOut), 1, 2); },
   textZones(rect) {
     const top = rect && rect.y - 220 >= 190 ? { y: (220 + rect.y) / 2, scrim: null } : { y: 340, scrim: 'top' };
     const bottom = rect && 1540 - (rect.y + rect.h) >= 190 ? { y: (rect.y + rect.h + 1540) / 2, scrim: null } : { y: 1400, scrim: 'bottom' };
@@ -355,7 +372,7 @@ const Storyboard = {
     const items = Object.fromEntries(A.items.map((i) => [i.id, i]));
     const best = {};
     for (const s of this.usableSegs(A)) {
-      if (s.twin || !['result', 'after'].includes(s.cat)) continue;
+      if (s.twin || !['result', 'after'].includes(s.cat) || (s.catGuess && s.catSource !== 'user' && s.catSource !== 'ai')) continue;
       if (!best[s.itemId] || s.score > best[s.itemId].score) best[s.itemId] = s;
     }
     const c = Object.values(best).sort((a, b) => b.score - a.score);
@@ -395,13 +412,14 @@ const Storyboard = {
   repairPlan(A, plan, ctx) {
     const cls = (p) => this.planClasses(A, p);
     const single = (p) => p && (p.kind === 'clip' || p.kind === 'still');
-    const counts = (skip) => { const c = {}; plan.forEach((p, k) => { if (k === skip || p.kind === 'endcard' || p.kind === 'pair') return; for (const id of new Set(p.segs.map((x) => x.itemId))) c[id] = (c[id] || 0) + 1; }); return c; };
+    const maxU = ctx.maxUses || 2;
+    const counts = (skip) => { const c = {}; plan.forEach((p, k) => { if (k === skip || p.kind === 'endcard' || p.kind === 'pair' || (ctx.baFree && /^ba_/.test(p.kind))) return; for (const id of new Set(p.segs.map((x) => x.itemId))) c[id] = (c[id] || 0) + 1; }); return c; };
     const alt = (i, okCls) => {
       const p = plan[i]; if (!single(p)) return null;
       const c = counts(i), cur = p.segs[0];
       const nb = new Set([plan[i - 1], plan[i + 1]].filter((q) => q && q.segs && q.kind !== 'pair').flatMap((q) => q.segs.map((x) => x.itemId)));
       const want = p.sl.want || [];
-      const cand = ctx.usable.filter((x) => [...want, ...ctx.BORROW].includes(x.cat) && okCls.includes(this.shotClass(A, x)) && (c[x.itemId] || 0) < 2 && !(nb.has(x.itemId) && !ctx.isVid(x)) && x.id !== cur.id && !(x.twin && x.twin === cur.id));
+      const cand = ctx.usable.filter((x) => [...want, ...ctx.BORROW].includes(x.cat) && okCls.includes(this.shotClass(A, x)) && (c[x.itemId] || 0) < maxU && !(nb.has(x.itemId) && !ctx.isVid(x)) && x.id !== cur.id && !(x.twin && x.twin === cur.id));
       cand.sort((a, b) => (want.includes(b.cat) - want.includes(a.cat)) || ((c[a.itemId] || 0) - (c[b.itemId] || 0)) || ((b.catSource === 'user') - (a.catSource === 'user')) || b.score - a.score);
       return cand[0] || null;
     };
@@ -413,7 +431,7 @@ const Storyboard = {
     for (let guard = 0; guard < 40; guard++) {
       // (3) no file more than twice (split / pair layouts of "this or that" excepted)
       const c = counts(-1);
-      const over = Object.keys(c).find((id) => c[id] > 2);
+      const over = Object.keys(c).find((id) => c[id] > maxU);
       if (over) {
         const m = plan.findIndex((p) => (p.kind === 'rapid' || p.kind === 'montage') && p.segs.some((x) => x.itemId === over) && p.segs.filter((x) => x.itemId !== over).length >= (p.kind === 'rapid' ? 2 : 1));
         if (m >= 0) { plan[m] = { ...plan[m], segs: plan[m].segs.filter((x) => x.itemId !== over) }; continue; }
@@ -445,6 +463,69 @@ const Storyboard = {
       }
       break;
     }
+  },
+  // "המהפך": before (hook) → lash close-up → eyes opening → split → hero. Fills `plan`; false when the material lacks a pair
+  planMakeover(A, R, plan, ctx) {
+    const { usable, isVid } = ctx;
+    const E = (id) => (A.perItem[id] || {}).eyes || null;
+    const slot = (k) => R.slots.find((x) => x.key === k);
+    const B = usable.filter((s) => !s.twin && s.cat === 'before' && this.shotClass(A, s) === 'B');
+    const Rs = usable.filter((s) => !s.twin && ['after', 'result'].includes(s.cat) && this.shotClass(A, s) === 'R');
+    if (!B.length || !Rs.length) return false;
+    const len = (s) => (isVid(s) ? (() => { const r = this.runFor(A, s, false); return r.b - r.a; })() : 1.2);
+    const hookS = [...B].sort((a, b) => (isVid(b) - isVid(a)) || (Math.min(len(b), 2.4) - Math.min(len(a), 2.4)) || b.score - a.score)[0];
+    // the lash close-up: densest lash band, closed eyes first (a lash shot is about the lashes, not the gaze)
+    const lv = (s) => (lashN(s.eyesLash) ?? 0.5) + 0.25 * (1 - (s.eyesOpen ?? 0.5)) + 0.4 * s.score;
+    const lashS = [...Rs].sort((a, b) => lv(b) - lv(a))[0];
+    const opens = Rs.filter((s) => isVid(s) && E(s.itemId) && E(s.itemId).openT != null);
+    const revS = opens.find((s) => s.itemId === lashS.itemId) || opens[0] || null;
+    const used = new Set([lashS.itemId, revS && revS.itemId]);
+    // hero: the best after file not shown yet (open eyes first); else the open-eye end of the reveal / lash clip, held
+    const hv = (s) => s.score + 0.2 * (s.eyesOpen ?? 0.5) + 0.3 * (lashN(s.eyesLash) ?? 0);
+    let heroS = Rs.filter((s) => !used.has(s.itemId)).sort((a, b) => hv(b) - hv(a))[0] || null, heroFreeze = null;
+    if (!heroS) {
+      const src = revS || lashS, e = E(src.itemId);
+      heroS = src;
+      if (isVid(src)) heroFreeze = e && e.openBestT != null ? e.openBestT : e && e.bestT != null ? e.bestT : this.bestFrameT(A, src);
+    }
+    // split: the before and the after at comparable moments (open eyes on both sides when the after has them)
+    const befBA = [...B].sort((a, b) => ((E(b.itemId) ? 1 : 0) - (E(a.itemId) ? 1 : 0)) || b.score - a.score)[0];
+    const aftBA = revS || lashS;
+    const tOf = (s, preferOpen) => { if (!isVid(s)) return 0; const e = E(s.itemId); if (e && preferOpen && e.openBestT != null) return e.openBestT; if (e && e.bestT != null) return e.bestT; return this.bestFrameT(A, s); };
+    let t = 0;
+    const push = (key, kind, segs, extra = {}) => { const sl = slot(key); plan.push({ sl, kind, t0: t, dur: sl.dur, segs, ...extra }); t += sl.dur; };
+    push('hook', isVid(hookS) ? 'clip' : 'still', [hookS]);
+    push('lash', isVid(lashS) ? 'clip' : 'still', [lashS], { lash: true });
+    if (revS) push('open', 'clip', [revS], { reveal: true });
+    // the after side shows the densest lash frame when the hero already holds the open-eye one (no frame twice)
+    if (befBA.itemId !== aftBA.itemId) push('ba', 'ba_side', [befBA, aftBA], { eyes: true, baT: [tOf(befBA, true), tOf(aftBA, !(heroFreeze != null && heroS.itemId === aftBA.itemId))] });
+    push('hero', isVid(heroS) ? 'clip' : 'still', [heroS], heroFreeze != null ? { freezeT: heroFreeze } : {});
+    push('end', 'endcard', []);
+    delete plan[plan.length - 1].segs;
+    return true;
+  },
+  // before|after split: the same eye size on both sides (zoom within each source's faithful limit), the eyes on one line
+  alignEyes(A, srcs, items) {
+    const info = srcs.map((ref) => {
+      const it = items[ref.itemId], e = EyePass.at(A, ref.itemId, ref.srcStart);
+      return e ? { ref, it, e, d: Math.max(1e-3, e.eyeDist) * ref.rect.w } : null;
+    });
+    if (info.some((x) => !x)) return false;
+    const lo = Math.max(...info.map((x) => x.d)), hi = Math.min(...info.map((x) => x.d * x.ref.zMax));
+    const D = hi >= lo ? hi : lo;
+    const pos = [];
+    for (const x of info) {
+      const z = r3(clamp(D / x.d, 1, x.ref.zMax));
+      const W = x.it.w, H = x.it.h, ex = x.e.eyesC.x * W, ey = x.e.eyesC.y * H, sw = W / z, sh = H / z;
+      const sx = clamp(ex - sw / 2, 0, W - sw), sy = clamp(ey - sh / 2, 0, H - sh);
+      x.ref.focus = { x: r3(clamp(x.e.eyesC.x - 0.005, 0, 0.99)), y: r3(clamp(x.e.eyesC.y - 0.005, 0, 0.99)), w: 0.01, h: 0.01 };
+      if (z > 1.0001) x.ref.align = { z };
+      pos.push({ x, ey: (ey - sy) / sh * x.ref.rect.h });
+    }
+    // the eyes on one line: move the framed photos up/down (inside the safe area), never the pixels
+    const Y = mean(pos.map((q) => q.x.ref.rect.y + q.ey));
+    for (const q of pos) { const r = q.x.ref.rect; r.y = r2(clamp(Y - q.ey, 200, 1720 - r.h)); }
+    return true;
   },
   framing(sl) { return (sl.fx || []).some((f) => f.type === 'punchIn') ? 'punch' : (sl.speed && (sl.speed[0] !== 1 || sl.speed[1] !== 1)) ? 'speed' + sl.speed.join('-') : 'full'; },
 
@@ -513,7 +594,9 @@ const Storyboard = {
     let seenPR = false; // the process or the result is already on screen (after the opening hook)
     const clsOfPlan = (p) => this.planClasses(A, p);
     const noteSeen = () => { const p = plan[plan.length - 1]; if (!p || p.kind === 'endcard') return; const k = clsOfPlan(p); if (plan.length > 1 ? k.some((x) => x === 'P' || x === 'R') : k.includes('P')) seenPR = true; };
-    for (const sl of R.slots) {
+    const mk = R.plan === 'makeover' && this.planMakeover(A, R, plan, { usable, isVid });
+    if (R.plan === 'makeover' && !mk) Log.warn('makeover_unfilled', 'no before+after pair');
+    for (const sl of (R.plan === 'makeover' ? [] : R.slots)) {
       noteSeen();
       const t0 = tN;
       if (sl.kind === 'endcard') { plan.push({ sl, kind: 'endcard', t0, dur: sl.dur }); tN += sl.dur; continue; }
@@ -574,13 +657,19 @@ const Storyboard = {
       plan.push({ sl, kind: isVid(s) ? 'clip' : 'still', t0, dur: sl.dur, segs: [s] });
       tN += sl.dur; prevItem = s.itemId;
     }
-    this.repairPlan(A, plan, { usable, isVid, hasR, BORROW });
+    this.repairPlan(A, plan, { usable, isVid, hasR, BORROW, maxUses: R.plan === 'makeover' ? 3 : 2, baFree: R.plan === 'makeover' });
     // ---- 2. capacities ----
     for (const p of plan) {
       p.isResult = ['result', 'after'].includes((p.segs && p.segs[0] && p.segs[0].cat) || '') || (p.sl.want || [])[0] === 'result';
+      if (p.kind === 'clip' && p.freezeT != null) { p.run = { a: p.freezeT, b: p.freezeT }; p.cap = Infinity; continue; }
       if (p.kind === 'clip') {
         const s = p.segs[0];
         p.run = this.runFor(A, s, ['result', 'after'].includes(s.cat));
+        const ey = (A.perItem[s.itemId] || {}).eyes;
+        // the eye-opening moment: a short window around it, played slowly
+        if (p.reveal && ey && ey.openT != null) p.run = { a: r3(Math.max(0, ey.openFrom - 0.45)), b: r3(Math.min(items[s.itemId].anaDur || items[s.itemId].duration, (ey.openTo ?? ey.openT) + 0.7)), k0: 0, k1: 0 };
+        // the lash close-up keeps to the closed-eye part when the opening has its own beat
+        else if (p.lash && ey && ey.openT != null && plan.some((q) => q.reveal && q.segs[0].itemId === s.itemId) && ey.openFrom - p.run.a >= 0.3) p.run = { ...p.run, b: r3(Math.min(p.run.b, ey.openFrom + 0.04)) };
         if (P.cover && p === plan[0] && s.id === P.cover.segId) {
           const ct = P.cover.t;
           if (ct >= p.run.a - 1e-3 && ct <= p.run.b - 0.2) { p.run = { ...p.run, a: Math.max(p.run.a, ct) }; p.coverT = ct; }
@@ -589,12 +678,12 @@ const Storyboard = {
         const sp = p.sl.speed || [1, 1];
         const avg = (sp[0] + sp[1]) / 2;
         // output seconds the run can feed when the speed curve is scaled down until its slowest point is 0.75
-        const minScale = 0.75 / Math.min(sp[0], sp[1]);
+        const minScale = MIN_SPEED / Math.min(sp[0], sp[1]);
         p.cap = (p.run.b - p.run.a) / (avg * Math.min(1, minScale));
       } else if (p.kind === 'montage') {
         p.runs = p.segs.map((s) => this.runFor(A, s, false));
         const sp = p.sl.speed || [1, 1]; const avg = (sp[0] + sp[1]) / 2;
-        p.cap = Math.min(...p.runs.map((r) => r.b - r.a)) * p.segs.length / (avg * Math.min(1, 0.75 / Math.min(sp[0], sp[1])));
+        p.cap = Math.min(...p.runs.map((r) => r.b - r.a)) * p.segs.length / (avg * Math.min(1, MIN_SPEED / Math.min(sp[0], sp[1])));
       } else if (p.kind === 'rapid') {
         p.runs = p.segs.map((s) => (isVid(s) ? this.runFor(A, s, ['result', 'after'].includes(s.cat)) : null));
         p.cap = Infinity;
@@ -602,14 +691,14 @@ const Storyboard = {
     }
     // ---- 3. target T ----
     // little material → a shorter reel instead of looping one clip (≥ 8 s)
-    const floor = clamp(Math.round(2.2 * A.usableVideoSec + 2.0 * A.stills + 2.0), 8, 15);
-    const T = clamp(Math.round(0.9 * A.usableVideoSec + 2.0 * A.stills + 2.0), floor, 30);
+    const onePhoto = A.usableVideoSec < 0.5 && A.stills <= 1;
+    const T = onePhoto ? 8 : clamp(Math.round(1.1 * A.usableVideoSec + 2.5 * A.stills + 4), MIN_REEL + 3, MAX_REEL);
     // ---- 4. snapping on the music grid, with fit-to-T ----
     const durs = plan.map((p) => p.dur);
     let layout = null, grid = null;
     const doSnap = () => {
       const hook = plan[0];
-      const hookEnd = r3(Math.max(Math.min(durs[0], hook.cap), Math.min(1.2, durs[0])));
+      const hookEnd = r3(Math.max(Math.min(durs[0], stretch ? stretch * hook.dur : hook.cap), Math.min(MIN_SHOT, durs[0])));
       grid = Music.grid(P.plan, hookEnd, 40);
       const half = grid.bpm < 100;
       const pts = [];
@@ -618,38 +707,43 @@ const Storyboard = {
       let t = hookEnd;
       for (let i = 1; i < plan.length; i++) {
         const p = plan[i];
-        if (p.kind === 'endcard') { out.push({ t0: t, t1: r3(t + 2.0) }); t = r3(t + 2.0); continue; }
+        if (p.kind === 'endcard') { out.push({ t0: t, t1: r3(t + p.dur) }); t = r3(t + p.dur); continue; }
         const d = durs[i];
-        const minD = 0.6 * p.dur, maxD = Math.min(1.6 * p.dur, Math.max(minD, p.cap));
+        const minD = p.kind === 'rapid' ? 0.6 * p.dur : Math.max(MIN_SHOT, p.sl.minDur || 0, 0.6 * p.dur), maxD = Math.max(minD, stretch ? stretch * p.dur : Math.min(1.6 * p.dur, p.cap));
         const lo = t + minD, hi = t + Math.max(minD, maxD);
         const target = clamp(t + d, lo, hi);
         const nextIsEnd = plan[i + 1] && plan[i + 1].kind === 'endcard';
         let cand = (nextIsEnd ? grid.downbeats : pts).filter((x) => x >= lo - 1e-6 && x <= hi + 1e-6);
-        if (!cand.length && nextIsEnd) cand = pts.filter((x) => x >= lo - 1e-6 && x <= hi + 1e-6);
+        // the logo lands on a downbeat unless that would cut the last shot far from its planned length
+        if (nextIsEnd && (!cand.length || Math.min(...cand.map((x) => Math.abs(x - target))) > grid.beatLen + 1e-6)) cand = pts.filter((x) => x >= lo - 1e-6 && x <= hi + 1e-6);
         let t1 = cand.length ? cand.reduce((a, b) => (Math.abs(b - target) < Math.abs(a - target) ? b : a)) : target;
         t1 = r3(t1);
         out.push({ t0: t, t1 }); t = t1;
       }
       return out;
     };
+    let stretch = 0;
     layout = doSnap();
     const total = () => layout[layout.length - 1].t1;
     const goal = T; // ≥ 15 with normal material, shorter (≥ 8) when there is very little
     // extend hero/result slots (then any) toward the goal
-    const prio = ['hero', 'r1', 'reveal', 'reason1', 'truth', 'slow', 'vote', 'ba', 'reason2', 'p1', 'mont', 'ramp', 'rapid', 'myth', 'opt1', 'opt2', 'p2', 'reason3', 'detail', 'rapid2', 'hook'];
-    for (let guard = 0; guard < 40 && total() < goal - 0.05; guard++) {
+    const prio = ['hero', 'lash', 'open', 'r1', 'reveal', 'reason1', 'truth', 'slow', 'vote', 'ba', 'reason2', 'p1', 'mont', 'ramp', 'rapid', 'myth', 'opt1', 'opt2', 'p2', 'reason3', 'detail', 'rapid2', 'hook'];
+    for (let guard = 0; guard < 90 && total() < goal - 0.05; guard++) {
       let grown = false;
       for (const key of prio) {
         const i = plan.findIndex((p) => p.sl.key === key);
-        if (i < 0 || (i === 0 && plan[0].kind !== 'still')) continue; // a single photo may hold longer as the hook
+        if (i < 0 || (i === 0 && plan[0].kind !== 'still' && !stretch)) continue; // a single photo may hold longer as the hook (any hook when stretching)
         const p = plan[i];
-        const maxD = Math.min(1.6 * p.dur, Math.max(0.6 * p.dur, p.cap));
+        const maxD = stretch ? stretch * p.dur : Math.min(1.6 * p.dur, Math.max(0.6 * p.dur, p.cap));
         const cur = layout[i].t1 - layout[i].t0;
-        if (cur + grid.beatLen * 0.5 <= maxD + 1e-6) { durs[i] = cur + grid.beatLen; const before = total(); layout = doSnap(); if (total() > before + 1e-6) { grown = true; break; } }
+        // the shot before the logo snaps to downbeats: grow it by a bar
+        const step = plan[i + 1] && plan[i + 1].kind === 'endcard' ? 4 * grid.beatLen : grid.beatLen;
+        if (cur + grid.beatLen * 0.5 <= maxD + 1e-6) { durs[i] = Math.min(Math.max(maxD, cur + grid.beatLen), cur + step); const before = total(); layout = doSnap(); if (total() > before + 1e-6) { grown = true; break; } }
       }
-      if (!grown) break;
+      // too little footage for the minimum reel: held frames (under the slow push-ins) fill up to 1.6×, then 2.2× a slot
+      if (!grown) { if ((stretch || 0) < 3 && !onePhoto && total() < MIN_REEL + 0.25) { stretch = stretch === 1.6 ? 2.2 : stretch ? 3 : 1.6; layout = doSnap(); continue; } break; }
     }
-    while (total() > 30 + 1e-6) {
+    while (total() > MAX_REEL + 1e-6) {
       const i = [...plan.keys()].reverse().find((k) => plan[k].sl.optional);
       if (i == null) break;
       plan.splice(i, 1); durs.splice(i, 1); layout = doSnap();
@@ -679,10 +773,11 @@ const Storyboard = {
         const L = Layout.baLayout(items[bs.itemId], items[as.itemId], p.kind);
         beat.sources = [bs, as].map((s, k) => {
           const it = items[s.itemId]; const r = k === 0 ? L.before : L.after;
-          const tt = isVid(s) ? (A.perItem[s.itemId].samples[s.mid ?? s.smp[0]] || { t: s.start }).t : 0;
-          return { itemId: s.itemId, segId: s.id, srcStart: tt, srcEnd: tt, speed: { from: 0, to: 0 }, rect: r, mode: 'card', role: k === 0 ? 'before' : 'after', zMax: r3(Layout.zMax(it.w, r.w * scaleOut)), freeze: isVid(s) };
+          const tt = p.baT && p.baT[k] != null ? p.baT[k] : isVid(s) ? (A.perItem[s.itemId].samples[s.mid ?? s.smp[0]] || { t: s.start }).t : 0;
+          return { itemId: s.itemId, segId: s.id, srcStart: tt, srcEnd: tt, speed: { from: 0, to: 0 }, rect: { ...r }, mode: 'card', role: k === 0 ? 'before' : 'after', zMax: r3(Layout.zMax(it.w, r.w * scaleOut)), freeze: isVid(s) };
         });
-        beat.labels = { before: { x: L.before.x + 24, y: Math.max(230, L.before.y + 24) }, after: { x: L.after.x + 24, y: Math.max(230, L.after.y + 24) } };
+        if (p.eyes) this.alignEyes(A, beat.sources, items);
+        beat.labels = { before: { x: beat.sources[0].rect.x + 24, y: Math.max(230, beat.sources[0].rect.y + 24) }, after: { x: beat.sources[1].rect.x + 24, y: Math.max(230, beat.sources[1].rect.y + 24) } };
         if (p.kind === 'ba_wipe') beat.wipe = { f0: f0, f1: f0 + Math.round(1.6 * FPS) };
         // the same gentle push-in on both photos, so a split screen does not read as a frozen video
         else beat.fx.push({ type: 'kenBurns', from: 1, to: 1.04, f0, f1 });
@@ -711,7 +806,7 @@ const Storyboard = {
             zMax: r3(Layout.zMax(lay.mode === 'full' ? it.w * lay.crop.w : it.w, lay.rect.w * scaleOut)), focus: s.focus || null, f0: sf0, f1: sf1 };
           if (isVid(s)) {
             const run = p.runs[ri], runLen = run.b - run.a;
-            const sp = Dk > runLen ? Math.max(0.75, runLen / Dk) : 1;
+            const sp = Dk > runLen ? Math.max(MIN_SPEED, runLen / Dk) : 1;
             const len = Math.min(runLen, Dk * sp);
             const j = occ[s.id] = (occ[s.id] ?? -1) + 1;
             // a later visit of the same clip shows a different moment of it
@@ -727,7 +822,7 @@ const Storyboard = {
         beat.fx.push({ type: 'pulse', frames: cuts });
         beat.flashes = cuts.filter((_, k) => k % 2 === 1);
       } else {
-        const srcs = p.kind === 'montage' ? p.segs : [p.segs[0]];
+        const srcs = p.kind === 'montage' ? p.segs.slice(0, Math.max(1, Math.floor(D / MIN_SHOT + 1e-6))) : [p.segs[0]];
         const nSub = srcs.length;
         srcs.forEach((s, k) => {
           const it = items[s.itemId];
@@ -738,7 +833,8 @@ const Storyboard = {
           const ref = { itemId: s.itemId, segId: s.id, srcStart: 0, srcEnd: 0, speed: { from: 1, to: 1 }, rect: lay.rect, mode: lay.mode, crop: lay.crop,
             zMax: r3(Layout.zMax(lay.mode === 'full' ? it.w * lay.crop.w : it.w, lay.rect.w * scaleOut)), focus: s.focus || null };
           if (p.kind === 'montage') { ref.f0 = sf0; ref.f1 = sf1; }
-          if (isVid(s)) {
+          if (isVid(s) && p.freezeT != null) { ref.srcStart = ref.srcEnd = r3(p.freezeT); ref.speed = { from: 0, to: 0 }; ref.freeze = true; }
+          else if (isVid(s)) {
             const run = p.kind === 'montage' ? p.runs[k] : p.run;
             const sp = p.sl.speed || [1, 1];
             let from = sp[0], to = sp[1];
@@ -747,7 +843,7 @@ const Storyboard = {
             let hold = 0;
             if (need > runLen) {
               let kk = runLen / need;
-              if (Math.min(from, to) * kk < 0.75) kk = 0.75 / Math.min(from, to);
+              if (Math.min(from, to) * kk < MIN_SPEED) kk = MIN_SPEED / Math.min(from, to);
               from = r3(from * kk); to = r3(to * kk);
               const need2 = Dk * (from + to) / 2;
               if (need2 > runLen + 1e-3) hold = Math.round((need2 - runLen) / ((from + to) / 2) * FPS);
@@ -776,9 +872,25 @@ const Storyboard = {
           beat.sources.push(ref);
         });
         beat.layout = beat.sources[0].mode;
+        // eyes: the push-in / Ken Burns heads for the lash line (lash beat) or the eyes, measured on the frame shown
+        const ref0 = beat.sources[0], s0 = srcs[0];
+        if (p.kind !== 'montage' && A.perItem[s0.itemId] && A.perItem[s0.itemId].eyes) {
+          const tm = ref0.freeze ? ref0.srcStart : (ref0.srcStart + ref0.srcEnd) / 2;
+          const er = EyePass.at(A, s0.itemId, tm);
+          if (er) {
+            const c = p.lash ? { x: er.line.x + er.line.w / 2, y: er.line.y + er.line.h * 0.9 } : er.eyesC;
+            ref0.focus = { x: r3(clamp(c.x - 0.05, 0, 0.9)), y: r3(clamp(c.y - 0.05, 0, 0.9)), w: 0.1, h: 0.1 };
+            ref0.eyes = { line: er.line, eyesC: er.eyesC, t: er.t };
+          }
+        }
         // fx
         for (const fx of p.sl.fx || []) {
-          if (fx.type === 'punchIn' && fx.mode === 'slow') beat.fx.push({ type: 'punchIn', mode: 'slow', from: fx.from, to: fx.to, f0, f1 });
+          if (fx.type === 'punchIn' && fx.mode === 'slow') {
+            // faithful zoom: never beyond what the source resolution carries (soft footage gets the 6 % drift only)
+            const to = Math.min(fx.to, ref0.zMax || 1);
+            if (to >= 1.08) beat.fx.push({ type: 'punchIn', mode: 'slow', from: fx.from, to: r3(to), f0, f1 });
+            else beat.fx.push({ type: 'kenBurns', from: 1, to: 1.06, f0, f1 });
+          }
           else if (fx.type === 'punchIn' && fx.mode === 'hold') {
             const holdF = Math.min(Math.round(0.8 * FPS), Math.max(0, f1 - f0 - 12));
             beat.fx.push({ type: 'punchIn', mode: 'hold', peak: fx.peak, f0, inF: 6, holdF, outF: 6 });
@@ -812,6 +924,11 @@ const Storyboard = {
       beat._sl = p.sl;
       beats.push(beat);
     }
+    { let flashes = 0;
+      for (const b of beats) {
+        if (b.tIn === 'flash') { if (flashes) { b.tIn = b.kind === 'endcard' || /^ba_/.test(b.kind) ? 'crossfade' : 'push'; b.tDur = TDUR[b.tIn]; } else flashes++; }
+        if (b.flashes && b.flashes.length) { if (flashes) b.flashes = []; else { b.flashes = b.flashes.slice(0, 1); flashes++; } }
+      } }
     for (const b of beats) for (const x of b.sources) { const g = A.segments.find((q) => q.id === x.segId); x.cls = this.shotClass(A, g, true); x.ocls = this.shotClass(A, g); }
     // ---- 6. texts ----
     // every line carries a kind and only goes over shots it is true of (Narrative.fits); otherwise a fitting
@@ -1081,6 +1198,8 @@ const Narrative = {
         const kind = t.kind || Copy.kindOf(t.text);
         const cl = this.classesIn(sb.beats, t.f0, t.f1);
         if (!Copy.fits(kind, cl)) v.push({ rule: 'text', beat: b.key, text: t.text, detail: `${kind} over ${cl.join('+')}` });
+        // explicit: a result line never sits over a before / unknown shot (nor its cross-fade)
+        else if (kind === 'result' && cl.some((c) => c === 'B' || c === 'U')) v.push({ rule: 'text', beat: b.key, text: t.text, detail: `result over ${cl.join('+')}` });
       }
     }
     // C: order
@@ -1091,13 +1210,22 @@ const Narrative = {
       if (seen && kc.some((x) => x === 'B' || x === 'U')) v.push({ rule: 'order', beat: foot[k].key, detail: 'before/unknown shot after process/result' });
       if (kc.some((x) => x === 'P' || x === 'R')) seen = true;
     }
+    // a before-labelled face never comes after an after-labelled one (the split screen excepted)
+    let afterShown = false;
+    for (const b of foot) {
+      if (b.layout === 'ba') continue;
+      const lab = new Set(b.texts.filter((t) => t.role === 'label').map((t) => t.which));
+      if (afterShown && (lab.has('before') || (A && this.beatClasses(b).includes('B') && sb.recipe === 'makeover'))) v.push({ rule: 'ba_order', beat: b.key, detail: 'before after an after' });
+      if (lab.has('after')) afterShown = true;
+    }
     const hasR = A ? Storyboard.hasResult(A) : foot.some((b) => this.beatClasses(b).includes('R'));
     const last = foot[foot.length - 1];
     if (hasR && foot.length > 1 && last) { const kc = this.beatClasses(last); if (!(last.kind === 'ba_wipe' || (kc.length && kc.every((x) => x === 'R')))) v.push({ rule: 'end', beat: last.key, detail: 'last shot is ' + kc.join('+') }); }
     // repeats
     const cnt = {};
-    for (const b of foot) { if (b.kind === 'pair') continue; for (const id of new Set(b.sources.map((x) => x.itemId))) cnt[id] = (cnt[id] || 0) + 1; }
-    for (const [id, n] of Object.entries(cnt)) if (n > 2) v.push({ rule: 'repeat', beat: '*', detail: `${(items[id] || {}).name || id} shown ${n}×` });
+    const mk = sb.recipe === 'makeover';
+    for (const b of foot) { if (b.kind === 'pair' || (mk && b.layout === 'ba')) continue; for (const id of new Set(b.sources.map((x) => x.itemId))) cnt[id] = (cnt[id] || 0) + 1; }
+    for (const [id, n] of Object.entries(cnt)) if (n > (mk ? 3 : 2)) v.push({ rule: 'repeat', beat: '*', detail: `${(items[id] || {}).name || id} shown ${n}×` });
     for (let k = 1; k < foot.length; k++) {
       const a = foot[k - 1], b = foot[k];
       if (a.layout === 'ba' || b.layout === 'ba' || a.sources.length !== 1 || b.sources.length !== 1) continue;

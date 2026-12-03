@@ -267,6 +267,7 @@ const PlanUI = {
     this.init();
     const st = Plan.st; if (!st) return;
     UI.show('plan');
+    this.buildAsk();
     $('ownBox').hidden = true; $('ownBtn').hidden = false; $('ownMsg').hidden = true; $('coverFallback').hidden = true;
     this.refresh(true);
   },
@@ -412,6 +413,44 @@ const PlanUI = {
       if (!blob) { UI.toast('לא הצלחתי ליצור את התמונה. נסי שוב.'); return; }
       await UI.saveFile(blob, Export.filename().replace(/\.mp4$/, '-cover.png'), 'image', $('coverFallback'));
     } finally { btn.disabled = false; this.refresh(false); }
+  },
+  // "מה זה – לפני או אחרי?": one row per file the analysis could not place, big taps, instant rebuild
+  buildAsk() {
+    const A = S.analysis, box = $('baAsk');
+    const ids = (A && A.askIds) || [];
+    box.hidden = !ids.length;
+    const list = $('baAskList'); list.textContent = '';
+    for (const id of ids) {
+      const it = S.items.find((i) => i.id === id); if (!it) continue;
+      const row = document.createElement('div'); row.className = 'askr';
+      const side = S.side[id];
+      if (side && side.thumbUrl) { const im = document.createElement('img'); im.src = side.thumbUrl; im.alt = it.kind === 'video' ? 'סרטון' : 'תמונה'; row.appendChild(im); }
+      else { const ph = document.createElement('span'); ph.className = 'ph'; row.appendChild(ph); }
+      const bt = document.createElement('div'); bt.className = 'askb';
+      for (const [mark, label] of [['before', 'לפני'], ['after', 'אחרי']]) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.id = id; b.dataset.mark = mark;
+        b.setAttribute('aria-pressed', String(it.mark === mark)); if (it.mark === mark) b.classList.add('on');
+        b.addEventListener('click', () => this.answer(id, mark));
+        bt.appendChild(b);
+      }
+      row.appendChild(bt); list.appendChild(row);
+    }
+  },
+  async answer(id, mark) {
+    if (S.running) return;
+    const it = S.items.find((i) => i.id === id), A = S.analysis; if (!it || !A) return;
+    it.mark = mark;
+    const ai = A.items.find((i) => i.id === id); if (ai) ai.mark = mark;
+    // re-place every shot with her answer (analysis and eye measurements are kept: this takes milliseconds)
+    Categorize.heuristic(A, !!S.analysisAi);
+    if (S.aiCls && Object.keys(S.aiCls).length) Categorize.mergeAI(A, S.aiCls);
+    UI.renderGrid();
+    this.buildAsk();
+    await Plan.idle();
+    this.busy(true, 'מסדרת את הריל…');
+    // the same version with her answer (not a "new version": the last preview does not count as seen)
+    S.planSeen = (S.planSeen || []).slice(0, -1);
+    try { await Pipeline.start(true, { stage: 'plan', quick: true }); } finally { if (S.screen === 'plan') this.busy(false); }
   },
   async another() {
     if (S.running) return;

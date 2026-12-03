@@ -4,6 +4,7 @@ const ANGLES = {
   no_filter: { desc: 'zero filters, real result', hooks: [['אפס פילטרים.', 'רק ריסים.'], ['זה לא פילטר.'], ['בלי פילטר,', 'ככה זה נראה'], ['זה לא פילטר,', 'זה ריסים'], ['מה שרואים', 'זה מה שיש']] },
   pov: { desc: 'POV format', hooks: [['POV: קמת ככה', 'בבוקר'], ['POV: ביקשת מבט', 'וקיבלת וואו'], ['POV: סוף סוף', 'משהו בשבילך'], ['POV: מצאת את', 'המבט שלך'], ['POV: קמת', 'ולא צריך מסקרה'], ['POV: יצאת מהבית', 'מוכנה']] },
   wake_up: { desc: 'waking up already ready', hooks: [['קמה בבוקר.', 'כבר מוכנה.'], ['בלי מסקרה.', 'בלי מאמץ.'], ['קמה ככה.', 'כל בוקר.'], ['מתעוררת', 'כבר עם מבט'], ['פותחת עיניים', 'ומוכנה לצאת']] },
+  makeover: { desc: 'curiosity: the same face before, then the new lashes (honest, no voting)', hooks: [['חכי לסוף'], ['רגע לפני…', 'ותראי אחרי'], ['ההבדל', 'מדבר בעד עצמו'], ['רק רגע…', 'חכי לסוף']] },
   ba_shock: { desc: 'surprise of before vs after', hooks: [['חכי לסוף'], ['רגע לפני…', 'ותראי אחרי'], ['אותה עין.', 'רק אחרי.'], ['לפני? אחרי?', 'תחליטי לבד'], ['ההבדל', 'מדבר בעד עצמו']] },
   calm: { desc: 'calm, satisfying precision', hooks: [['ריס אחרי ריס'], ['רגע של שקט', 'לעיניים שלך'], ['תנשמי.', 'זה הרגע שלך'], ['שקט. דיוק.', 'ריסים.']] },
   confidence: { desc: 'confidence, eyes that speak', hooks: [['המבט שלך,', 'רק יותר'], ['עיניים שמדברות', 'לבד'], ['כשהמבט מוכן,', 'הכול מרגיש אחרת'], ['ביטחון', 'מתחיל במבט']] },
@@ -41,6 +42,8 @@ const END_CTA = 'שלחי הודעה לקביעת תור';
 const BANK = {
   process: ['ריס אחרי ריס', 'דיוק בכל תנועה', 'רגע של שקט', 'עבודה עדינה', 'בלי למהר', 'ככה נבנה מבט', 'כל ריס במקום', 'סבלנות של פינצטה'],
   detail: ['כל פרט חשוב', 'תסתכלי מקרוב', 'הקו המושלם', 'רואה את הדיוק?', 'הפרטים הקטנים'],
+  // the finished lash line up close (eyes closed): detail lines, true of a result shot too
+  lash: ['ריס אחרי ריס', 'כל ריס במקום', 'פרט אחרי פרט', 'תסתכלי מקרוב', 'הפרטים הקטנים'],
   result: ['והתוצאה…', 'מבט חדש', 'מלא. עדין. שלך.', 'פשוט תסתכלי', 'זה המבט', 'והנה הוא', 'עכשיו תסתכלי'],
   hero: ['עכשיו את מוכנה', 'המבט שחיכית לו', 'קמה ויוצאת', 'זה המבט שלך', 'יוצאת ככה מהבית'],
   reasons: ['קמה מוכנה', 'בלי מסקרה', 'מבט פתוח', 'מרגישה בטוחה', 'זמן לעצמך', 'בלי מאמץ בבוקר', 'פחות זמן מול המראה'],
@@ -132,7 +135,7 @@ const KIND_OK = {
 const KINDS = Object.keys(KIND_OK);
 // hooks: per-angle default kind, then per-line overrides (normalised hook text → kind)
 const HOOK_KIND_DEFAULT = {
-  stop_scroll: 'neutral', no_filter: 'result', pov: 'result', wake_up: 'result', ba_shock: 'transition', calm: 'neutral', confidence: 'result',
+  makeover: 'transition', stop_scroll: 'neutral', no_filter: 'result', pov: 'result', wake_up: 'result', ba_shock: 'transition', calm: 'neutral', confidence: 'result',
   event: 'neutral', craft: 'detail', gift: 'neutral', me_time: 'neutral', need_this: 'result', morning_chaos: 'result', low_maint: 'neutral',
   reaction: 'result', did_you_know: 'question', myth: 'question', this_or_that: 'result', asmr: 'neutral', seasonal: 'neutral',
 };
@@ -148,6 +151,7 @@ const HOOK_KIND_LINE = {
 const BANK_KIND = {
   process: ['process', 'process', 'neutral', 'process', 'process', 'process', 'process', 'process'],
   detail: ['detail', 'detail', 'result', 'detail', 'detail'],
+  lash: 'detail',
   result: 'result', hero: 'result',
   reasons: ['result', 'benefit', 'result', 'benefit', 'neutral', 'benefit', 'benefit'],
   speed: 'process', slow: ['transition', 'result', 'result', 'transition'],
@@ -157,7 +161,7 @@ const BANK_KIND = {
 };
 // the kind a slot is written for (AI copy must match it, or be neutral)
 const SLOT_KIND = {
-  p1: 'process', p2: 'process', detail: 'detail', r1: 'result', hero: 'result', reason3: 'benefit', reason2: 'benefit', reason1: 'benefit',
+  p1: 'process', p2: 'process', detail: 'detail', lash: 'detail', r1: 'result', hero: 'result', reason3: 'benefit', reason2: 'benefit', reason1: 'benefit',
   speed: 'process', slow: 'result', cine1: 'process', cine2: 'result', words: 'detail', comment: 'cta', myth: 'question', truth: 'neutral',
 };
 // lexicon for free text (AI copy, or any line without a tag): the strictest match wins
