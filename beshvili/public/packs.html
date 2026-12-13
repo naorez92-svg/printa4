@@ -2,8 +2,8 @@
 <!--
   עמוד ההזמנה של בשבילי – www.beshvili.com/packs
   מצב הזמנות: data-orders="closed" = הכפתורים להזמנה מוסתרים, ומופיעה הודעת "ההזמנות נפתחות בקרוב".
-  לשנות ל-data-orders="open" רק אחרי: פתיחת תיק עוסק, מערכת קבלות, /terms.html באוויר,
-  ומילוי כל [פרטי העוסק] בעמוד (חפשו "[" – לא מפרסמים עמוד שיש בו סוגריים מרובעים).
+  לשנות ל-data-orders="open" רק אחרי שמפתחות Morning הוגדרו כסודות ב-Supabase ובוצעה קנייה אמיתית אחת לבדיקה.
+  כפתורי ההזמנה פותחים טופס (שם + מייל) ששולח ל-create-pack-checkout ומעביר לדף התשלום המאובטח של Morning.
   תמונות וקובץ הדוגמה צריכים להיות בתיקייה /samples/ באתר.
 -->
 <html lang="he" dir="rtl" data-orders="closed">
@@ -43,6 +43,8 @@
   .btn{display:block;text-align:center;font-weight:800;text-decoration:none;border-radius:14px;padding:15px 18px;font-size:20px;margin:14px 0 6px;border:0}
   .btn-free{background:var(--amber);color:var(--ink);font-size:22px;padding:18px}
   .btn-order{background:var(--teal);color:#fff}
+  button.btn{width:100%;cursor:pointer;font-family:inherit}
+  button.btn:disabled{opacity:.6;cursor:wait}
   .btn-q{background:#fff;color:var(--ink);border:2px solid var(--ink)}
   .soon{display:none;background:#fff;border:2px dashed var(--purple);border-radius:14px;padding:12px 16px;margin:14px 0 6px;font-weight:600;text-align:center}
   html[data-orders="closed"] .order-only{display:none}
@@ -126,7 +128,7 @@
           <li>מפתח תשובות מלא. מעוצב לשחור־לבן על A4.</li>
         </ul>
         <p class="small">מצטרפים באמצע? מקבלים את כל 11 הפרשות, ואפשר להשלים את מה שעבר.</p>
-        <a class="btn btn-order order-only" href="https://wa.me/972509139137?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%94%D7%96%D7%9E%D7%99%D7%9F%20%D7%90%D7%AA%20%D7%97%D7%91%D7%99%D7%9C%D7%AA%20%D7%A1%D7%A4%D7%A8%20%D7%A9%D7%9E%D7%95%D7%AA%20%2839%20%E2%82%AA%29">להזמנה בוואטסאפ · <span class="nw">39 ₪</span></a>
+        <button type="button" class="btn btn-order order-only" data-pack="shemot">לקנייה · <span class="nw">39 ₪</span></button>
         <div class="soon">ההזמנות נפתחות בקרוב. בינתיים – פרשת שמות חינם למעלה.</div>
       </article>
 
@@ -143,7 +145,7 @@
           <li><strong>2 דפים לשולחן השבת</strong> – בעל פה, בלי כתיבה.</li>
         </ul>
         <p class="small">כדי להספיק להדפיס לפני השבת של 23.1 – כדאי להזמין עד יום חמישי 21.1.</p>
-        <a class="btn btn-order order-only" href="https://wa.me/972509139137?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%94%D7%96%D7%9E%D7%99%D7%9F%20%D7%90%D7%AA%20%D7%97%D7%95%D7%91%D7%A8%D7%AA%20%D7%98%22%D7%95%20%D7%91%D7%A9%D7%91%D7%98%20%2829%20%E2%82%AA%29">להזמנה בוואטסאפ · <span class="nw">29 ₪</span></a>
+        <button type="button" class="btn btn-order order-only" data-pack="tubishvat">לקנייה · <span class="nw">29 ₪</span></button>
         <div class="soon">ההזמנות נפתחות בקרוב.</div>
       </article>
 
@@ -152,15 +154,15 @@
         <h3>ספר שמות + ט"ו בשבט</h3>
         <p class="price">55 ₪ <small>· חוסכים 13 ₪ לעומת קנייה בנפרד (39 + 29)</small></p>
         <p>שני קבצי PDF, נשלחים יחד.</p>
-        <a class="btn btn-order order-only" href="https://wa.me/972509139137?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%94%D7%96%D7%9E%D7%99%D7%9F%20%D7%90%D7%AA%20%D7%A9%D7%AA%D7%99%20%D7%94%D7%97%D7%91%D7%99%D7%9C%D7%95%D7%AA%20%D7%99%D7%97%D7%93%20%E2%80%93%20%D7%A1%D7%A4%D7%A8%20%D7%A9%D7%9E%D7%95%D7%AA%20%D7%95%D7%98%22%D7%95%20%D7%91%D7%A9%D7%91%D7%98%20%2855%20%E2%82%AA%29">להזמנת שתיהן · <span class="nw">55 ₪</span></a>
+        <button type="button" class="btn btn-order order-only" data-pack="bundle">לקניית שתיהן · <span class="nw">55 ₪</span></button>
         <div class="soon">ההזמנות נפתחות בקרוב.</div>
       </article>
     </div>
 
     <div class="seller order-only">
-      <strong>מוכר:</strong> [שם העסק] · עוסק מס' [מספר עוסק] · [כתובת] · [טלפון]<br>
-      מוצר דיגיטלי (PDF) · המחיר שמופיע הוא המחיר הסופי · אספקה בוואטסאפ עד 24 שעות בימי חול ·
-      ביטול: עד שליחת הקובץ – החזר מלא; אחרי השליחה – רק בקובץ פגום או טעות. <a href="/terms.html">מדיניות מלאה</a>
+      <strong>מוכר:</strong> נאור פרויקטים (עוסק פטור) · יבנה · <span dir="ltr" class="nw">050-9139137</span><br>
+      מוצר דיגיטלי (PDF) · המחיר שמופיע הוא המחיר הסופי · הקובץ נשלח למייל מיד אחרי התשלום, וקבלה נשלחת אוטומטית ·
+      קובץ פגום, שגוי או שלא הגיע – נתקן, ואם לא נצליח נחזיר את הכסף. <a href="/terms.html#packs">מדיניות מלאה</a>
     </div>
   </div>
 </section>
@@ -196,12 +198,11 @@
   <div class="wrap">
     <h2>איך מזמינים</h2>
     <ol class="steps">
-      <li>לוחצים על כפתור ההזמנה. נפתח וואטסאפ ל־<span dir="ltr" class="nw">050-9139137</span> עם הודעה מוכנה. עונה קודם עוזר דיגיטלי מבוסס AI של בשבילי, ובכל שלב אפשר לבקש את נאור.</li>
-      <li>מאשרים שזה מוצר דיגיטלי (ראו מדיניות ביטול) ומקבלים את פרטי התשלום.</li>
-      <li>משלמים בביט. <span class="order-only">התשלום עובר לנאור עזרא, [שם העסק / מספר עוסק] – אותו שם שמופיע בביט.</span> לעולם לא נבקש מכם קוד, סיסמה או פרטי אשראי.</li>
-      <li>אחרי שנאור רואה את התשלום, הקובץ נשלח בוואטסאפ <strong>עד 24 שעות בימי חול</strong>, עם קבלה ופרטי העסקה. הזמנה מיום חמישי אחרי 20:00, משבת או מחג – עד מוצאי שבת או החג.</li>
+      <li>לוחצים על כפתור הקנייה וכותבים שם ומייל.</li>
+      <li>עוברים לדף התשלום המאובטח של Morning (חשבונית ירוקה) ומשלמים באשראי, בביט, ב־Apple Pay או ב־Google Pay. פרטי האשראי לא עוברים דרכנו.</li>
+      <li>מיד אחרי התשלום מגיע מייל עם קישור להורדת הקובץ, ובמייל נפרד – קבלה.</li>
     </ol>
-    <p class="small">בשבת ובחג לא מטפלים בהזמנות.</p>
+    <p class="small">המייל לא הגיע תוך כמה דקות? כדאי לבדוק בתיקיית הספאם, ואם הוא לא שם – לכתוב לנו בוואטסאפ.</p>
     <a class="btn btn-q" href="https://wa.me/972509139137?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%99%D7%A9%20%D7%9C%D7%99%20%D7%A9%D7%90%D7%9C%D7%94%20%D7%A2%D7%9C%20%D7%94%D7%97%D7%91%D7%99%D7%9C%D7%95%D7%AA%20%D7%A9%D7%9C%20%D7%91%D7%A9%D7%91%D7%99%D7%9C%D7%99">יש לי שאלה (וואטסאפ)</a>
   </div>
 </section>
@@ -255,11 +256,62 @@
 
 <footer>
   <div class="wrap">
-    <div><strong>בשבילי</strong> · [שם העסק] · עוסק מס' [מספר עוסק] · [כתובת] · [טלפון]</div>
+    <div><strong>בשבילי</strong> · נאור פרויקטים (עוסק פטור) · יבנה · <span dir="ltr" class="nw">050-9139137</span></div>
     <div>וואטסאפ: <a href="https://wa.me/972509139137"><span dir="ltr">050-9139137</span></a> · <a href="/terms.html">תנאי שימוש ומדיניות ביטול</a> · <a href="/privacy.html">מדיניות פרטיות</a></div>
     <div>החבילות לשימוש אישי או לכיתה אחת. נוסח הפסוקים: ספריא (Sefaria).</div>
   </div>
 </footer>
 
+
+<dialog id="buy" dir="rtl" style="border:0;border-radius:18px;padding:22px;max-width:380px;width:92%">
+  <form id="buyForm" method="dialog" style="margin:0">
+    <h3 id="buyTitle" style="margin:0 0 6px">קנייה</h3>
+    <p class="small" style="margin:0 0 12px">לאן לשלוח את הקובץ?</p>
+    <label style="display:block;font-weight:700">שם<input name="name" required minlength="2" maxlength="80" autocomplete="name" style="display:block;width:100%;font-size:18px;padding:10px;margin:4px 0 10px;border:1px solid #ccc;border-radius:10px"></label>
+    <label style="display:block;font-weight:700">מייל<input name="email" type="email" required maxlength="254" autocomplete="email" dir="ltr" style="display:block;width:100%;font-size:18px;padding:10px;margin:4px 0 10px;border:1px solid #ccc;border-radius:10px"></label>
+    <p id="buyErr" role="alert" style="color:#b91c1c;min-height:1.2em;margin:0 0 6px"></p>
+    <button id="buyGo" type="submit" class="btn btn-order" style="width:100%">להמשך לתשלום</button>
+    <button type="button" id="buyCancel" class="btn btn-q" style="width:100%">ביטול</button>
+    <p class="small" style="margin:8px 0 0">התשלום והקבלה דרך Morning (חשבונית ירוקה). נשתמש במייל רק כדי לשלוח את הקובץ והקבלה.</p>
+  </form>
+</dialog>
+<script>
+(function () {
+  var FN = "https://gywpdzkvkdisonuzhsib.supabase.co/functions/v1/create-pack-checkout";
+  var TITLES = { shemot: "ספר שמות · 39 ₪", tubishvat: "ט\"ו בשבט · 29 ₪", bundle: "שתי החבילות · 55 ₪" };
+  var dlg = document.getElementById("buy"), form = document.getElementById("buyForm");
+  var err = document.getElementById("buyErr"), go = document.getElementById("buyGo"), pack = null;
+  var src = new URLSearchParams(location.search).get("utm_source") || document.referrer.split("/")[2] || "";
+  document.querySelectorAll("[data-pack]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      pack = b.getAttribute("data-pack");
+      document.getElementById("buyTitle").textContent = TITLES[pack];
+      err.textContent = ""; go.disabled = false; go.textContent = "להמשך לתשלום";
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    });
+  });
+  document.getElementById("buyCancel").addEventListener("click", function () { dlg.close(); });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var fd = new FormData(form);
+    go.disabled = true; go.textContent = "מעבירים לתשלום…"; err.textContent = "";
+    fetch(FN, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pack: pack, name: fd.get("name"), email: fd.get("email"), source: src }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (x.ok && x.j.url) { location.href = x.j.url; return; }
+        var m = { bad_email: "כתובת המייל לא נראית תקינה.", bad_name: "צריך שם.", too_many: "יותר מדי ניסיונות. אפשר לנסות שוב בעוד שעה.",
+          orders_closed: "ההזמנות עוד לא פתוחות." }[x.j.error] || "משהו לא עבד. אפשר לנסות שוב, או לכתוב לנו בוואטסאפ 050-9139137.";
+        err.textContent = m; go.disabled = false; go.textContent = "להמשך לתשלום";
+      })
+      .catch(function () { err.textContent = "אין חיבור. אפשר לנסות שוב."; go.disabled = false; go.textContent = "להמשך לתשלום"; });
+  });
+  if (new URLSearchParams(location.search).get("payment") === "failed") {
+    var n = document.createElement("div"); n.className = "soon"; n.style.display = "block";
+    n.textContent = "התשלום לא הושלם, ולא חויבתם. אפשר לנסות שוב.";
+    document.querySelector(".cards").before(n);
+  }
+})();
+</script>
 </body>
 </html>
