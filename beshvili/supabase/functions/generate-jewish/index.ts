@@ -8,8 +8,12 @@ const RATE_LIMIT_SECONDS   = 60;
 const MAX_FIELD_LEN        = 500;
 const MAX_NOTES_LEN        = 1000;
 const FREE_MAX_PAGES       = 2;
+// Bounded by standard-speed output inside the 270s fetch window (~27k tokens ≈
+// 8 pages). Opus 4.8 fast mode was removed on 2026-11-30 — see generate-booklet.
 const PARENT_MAX_PAGES     = 8;
-const TEACHER_MAX_PAGES    = 15;
+const TEACHER_MAX_PAGES    = 8;
+const STREAM_MAX_TOKENS    = 26000; // fits the 270s streaming fetch window
+const NOSTREAM_MAX_TOKENS  = 11000; // fits the 120s no-stream budget
 
 function getCors(req: Request) {
   const origin = req.headers.get("origin") ?? "";
@@ -321,7 +325,13 @@ Deno.serve(async (req) => {
     }
 
     const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!apiKey) throw new Error("ANTHROPIC_API_KEY missing");
+    if (!apiKey) {
+      // Don't throw: the outer catch can't refund or release the 60s lock.
+      console.error("[generate-jewish] ANTHROPIC_API_KEY missing");
+      await releaseLock();
+      refundGeneration();
+      return new Response(JSON.stringify({ error: "internal_error" }), { status: 500, headers: cors });
+    }
 
     const esc = (s: string) => s
       .replace(/<\/?user_input\b[^>]*>/gi, "")
@@ -382,9 +392,13 @@ ${notes ? `הוראות נוספות מהמורה: ${esc(notes)}` : ""}
     // Right-size to page count — the old 12000-token floor let a 1-page request
     // over-generate (model wrote far past one page, ~185s). ~7000 tokens/page is
     // ample for rich content with sources while keeping small requests fast.
-    const maxTokens = fast
-      ? Math.min(40000, Math.max(5000, effPages * 4000))   // fast: lighter, ~half the output
-      : Math.min(64000, Math.max(8000, effPages * 7000));   // match generate-booklet ceiling
+    // The ceiling must also fit the time window (see generate-booklet).
+    const tokenCeiling = noStream ? NOSTREAM_MAX_TOKENS : STREAM_MAX_TOKENS;
+    const maxTokens = noStream
+      ? Math.min(tokenCeiling, Math.max(5000, effPages * (fast ? 3000 : 4500)))
+      : fast
+      ? Math.min(tokenCeiling, Math.max(5000, effPages * 4000))   // fast: lighter, ~half the output
+      : Math.min(tokenCeiling, Math.max(8000, effPages * 7000));
 
     const monthlyLimit = isAdmin ? -1 : isTeacher ? TEACHER_MONTHLY_LIMIT : isParent ? PARENT_MONTHLY_LIMIT : freeAllowance;
     const remaining = isAdmin ? -1 : monthlyLimit - (isPaid ? usedMonthly : usedTotal) - 1;
@@ -393,13 +407,17 @@ ${notes ? `הוראות נוספות מהמורה: ${esc(notes)}` : ""}
     // Generate fully server-side and return one JSON response.
     if (noStream) {
       const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      // One shared deadline for all attempts (see generate-booklet).
+      const nsDeadline = Date.now() + 120_000;
       try {
         for (let attempt = 1; attempt <= 3; attempt++) {
+          const nsRemaining = nsDeadline - Date.now();
+          if (nsRemaining < 20_000) break; // not enough time left for a real attempt
           const r = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
             // Stay safely under the platform wall-clock limit so a clean ai_timeout
             // is returned (with "open in browser" guidance) instead of a raw infra 5xx.
-            signal: AbortSignal.timeout(130_000),
+            signal: AbortSignal.timeout(nsRemaining),
             headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01", "anthropic-beta": "prompt-caching-2024-07-31" },
             body: JSON.stringify({
               model: "claude-opus-4-8",
@@ -424,9 +442,10 @@ ${notes ? `הוראות נוספות מהמורה: ${esc(notes)}` : ""}
           refundGeneration();
           return new Response(JSON.stringify({ error: r.status === 529 || r.status === 503 ? "ai_overloaded" : "ai_error" }), { status: 503, headers: cors });
         }
+        // Loop ended without a response = the shared deadline left no time.
         await releaseLock();
         refundGeneration();
-        return new Response(JSON.stringify({ error: "ai_overloaded" }), { status: 503, headers: cors });
+        return new Response(JSON.stringify({ error: "ai_timeout" }), { status: 503, headers: cors });
       } catch (e) {
         await releaseLock();
         refundGeneration();
@@ -453,16 +472,13 @@ ${notes ? `הוראות נוספות מהמורה: ${esc(notes)}` : ""}
       let contentChars = 0;  // actual HTML delivered — refund decisions (client salvage bar: 6000)
       let clientGone = false; // w.write failed → the CLIENT disconnected (not Anthropic)
       try {
-        // 8+ page requests can't finish at standard output speed inside the
-        // 270s fetch cap (~100 tok/s ≈ 27k tokens ≈ 8-9 pages) — use Opus 4.8
-        // fast mode so the full budget completes in time. Same rationale and
-        // fallback as generate-booklet.
-        const useFastSpeed = effPages >= 8;
-        const anthropicBody = (fastSpeed: boolean) => JSON.stringify({
+        // Standard speed only: Opus 4.8 fast mode was removed on 2026-11-30
+        // (speed:"fast" now errors). Page caps + STREAM_MAX_TOKENS keep the
+        // request inside the 270s fetch window.
+        const anthropicBody = JSON.stringify({
           model: "claude-opus-4-8",
           max_tokens: maxTokens,
           stream: true,
-          ...(fastSpeed ? { speed: "fast" } : {}),
           system: [{ type: "text", text: JEWISH_SYSTEM, cache_control: { type: "ephemeral" } }],
           messages: [{ role: "user", content: userMsg }],
         });
@@ -471,8 +487,6 @@ ${notes ? `הוראות נוספות מהמורה: ${esc(notes)}` : ""}
         // Retry transient Anthropic overload (529/503/429) up to 3 attempts;
         // heartbeats keep the client alive through the backoffs.
         let anthropicResp: Response | null = null;
-        let fastSpeed = useFastSpeed;
-        let fastRetried = false;
         // Shared wall-clock budget for ALL attempts — a late failure must not
         // start a fresh 270s attempt that Deno's 300s hard limit kills mid-pump
         // (no error frame, no refund, no lock release).
@@ -488,30 +502,11 @@ ${notes ? `הוראות נוספות מהמורה: ${esc(notes)}` : ""}
                 "content-type": "application/json",
                 "x-api-key": apiKey,
                 "anthropic-version": "2023-06-01",
-                "anthropic-beta": fastSpeed
-                  ? "prompt-caching-2024-07-31,fast-mode-2026-02-01"
-                  : "prompt-caching-2024-07-31",
+                "anthropic-beta": "prompt-caching-2024-07-31",
               },
-              body: anthropicBody(fastSpeed),
+              body: anthropicBody,
             });
             if (r.ok) { anthropicResp = r; break; }
-            // 400 = fast-mode beta unavailable → drop to standard at once;
-            // 429 = retry once STILL fast (see generate-booklet), fall back
-            // only on the second one.
-            if (fastSpeed && r.status === 400 && attempt < 3) {
-              console.warn(`[generate-jewish] fast-mode 400, falling back to standard speed`);
-              fastSpeed = false;
-              await r.body?.cancel().catch(() => {});
-              await sleep(600);
-              continue;
-            }
-            if (fastSpeed && r.status === 429 && attempt < 3) {
-              if (fastRetried) fastSpeed = false; else fastRetried = true;
-              console.warn(`[generate-jewish] fast-mode 429, ${fastSpeed ? "retrying fast" : "falling back to standard"}`);
-              await r.body?.cancel().catch(() => {});
-              await sleep(1200 * attempt);
-              continue;
-            }
             if ((r.status === 529 || r.status === 503 || r.status === 429) && attempt < 3) {
               console.warn(`[generate-jewish] Anthropic ${r.status}, retry ${attempt}`);
               await r.body?.cancel().catch(() => {});

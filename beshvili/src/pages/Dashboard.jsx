@@ -182,7 +182,7 @@ export default function Dashboard() {
           {!loading && bookletCount > 0 && (
             <div className="flex items-center gap-1.5 text-[11px] text-grow font-medium">
               <span>⏱</span>
-              <span>חסכת ~{bookletCount * 45 >= 60 ? `${(bookletCount * 45 / 60).toFixed(1).replace(".0","")} שעות` : `${bookletCount * 45} דק'`} הכנה</span>
+              <span>חסכת בערך {bookletCount * 45 >= 60 ? `${(bookletCount * 45 / 60).toFixed(1).replace(".0","")} שעות` : `${bookletCount * 45} דק'`} הכנה</span>
             </div>
           )}
           <InstallPWA variant="sidebar" />
@@ -231,7 +231,7 @@ export default function Dashboard() {
                 <div className="flex-1">
                   <p className="font-semibold text-ink text-sm">ברוכה הבאה! 2 חוברות חינמיות מחכות לך</p>
                   <p className="text-xs text-ink/55 mt-0.5 leading-relaxed">
-                    מורות פרטיות חוסכות <strong className="text-magic">3+ שעות הכנה בשבוע</strong> עם בשבילי — כל חוברת מוכנה ב-60 שניות במקום שעה
+                    חוברת אישית מוכנה להדפסה תוך דקה-שתיים, במקום שעה של הכנה ידנית
                   </p>
                 </div>
               </div>
@@ -268,7 +268,7 @@ export default function Dashboard() {
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs text-ink/50">
                   {packActive
-                    ? `🎟️ נותרו לך ${packCredits} חוברות בחבילה (עד 10 עמודים + מפתח תשובות)`
+                    ? `🎟️ נותרו לך ${packCredits} חוברות בחבילה (עד 8 עמודים + מפתח תשובות)`
                     : remaining === 1
                     ? "⚠️ נשארה לך חוברת חינמית אחת בלבד"
                     : `נותרו לך ${remaining} חוברות חינמיות`}

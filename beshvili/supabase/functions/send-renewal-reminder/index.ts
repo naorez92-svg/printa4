@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
     <div style="background:#F7F6FB;border-radius:12px;padding:16px;margin-bottom:24px;">
       <p style="margin:0 0 8px;font-weight:bold;color:#20184A;font-size:14px;">התוכנית שלך — ${profile.plan === "parent" ? "הורה 🌟" : profile.plan === "teacher" ? "מורה 🚀" : "פרו 🚀"}:</p>
       <ul style="margin:0;padding-right:20px;color:#555;font-size:14px;line-height:2;">
-        ${profile.plan === "parent" ? "<li>5 חוברות לחודש</li><li>עד 10 עמודים לחוברת</li>" : "<li>20 חוברות לחודש</li><li>עד 20 עמודים לחוברת</li>"}
+        ${profile.plan === "parent" ? "<li>5 חוברות לחודש</li><li>עד 8 עמודים לחוברת</li>" : "<li>20 חוברות לחודש</li><li>עד 8 עמודים לחוברת</li>"}
         <li>מפתח תשובות אוטומטי</li>
         <li>שמירה בענן לצמיתות</li>
       </ul>

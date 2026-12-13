@@ -17,7 +17,7 @@ const PACK = {
   price: 15,
   booklets: 5,
   color: "blue",
-  features: ["5 חוברות מלאות — תשלום אחד, בלי מנוי", "עד 10 עמודים לחוברת", "מפתח תשובות", "בלי תאריך תפוגה — מתי שנוח לך"],
+  features: ["5 חוברות מלאות — תשלום אחד, בלי מנוי", "עד 8 עמודים לחוברת", "מפתח תשובות", "בלי תאריך תפוגה — מתי שנוח לך"],
 };
 
 const PLANS = [
@@ -30,7 +30,7 @@ const PLANS = [
     booklets: 5,
     pages: 10,
     color: "blue",
-    features: ["5 חוברות לחודש (בכל גודל)", "עד 10 עמודים לחוברת", "מפתח תשובות", "שמירה בענן"],
+    features: ["5 חוברות לחודש (בכל גודל)", "עד 8 עמודים לחוברת", "מפתח תשובות", "שמירה בענן"],
   },
   {
     id: "teacher",
@@ -42,7 +42,7 @@ const PLANS = [
     pages: 20,
     color: "purple",
     badge: "מומלץ",
-    features: ["20 חוברות לחודש (בכל גודל)", "עד 20 עמודים לחוברת — עמודים לא נספרים במכסה", "מפתח תשובות אוטומטי", "ניהול פרופילי תלמידים", "שמירה בענן לצמיתות", "תמיכה אישית ישירה"],
+    features: ["20 חוברות לחודש (בכל גודל)", "עד 8 עמודים לחוברת — עמודים לא נספרים במכסה", "מפתח תשובות אוטומטי", "ניהול פרופילי תלמידים", "שמירה בענן לצמיתות", "תמיכה אישית ישירה"],
   },
 ];
 
@@ -208,9 +208,9 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
         {bookletCount > 0 && (
           <div className="bg-grow/8 border border-grow/20 rounded-xl px-3 py-2 text-center">
             <p className="text-xs font-semibold text-grow">
-              כבר חסכת ~{bookletCount * 45 >= 60 ? `${(bookletCount * 45 / 60).toFixed(1).replace(".0","")} שעות` : `${bookletCount * 45} דק'`} עם בשבילי 🎉
+              כבר חסכת בערך {bookletCount * 45 >= 60 ? `${(bookletCount * 45 / 60).toFixed(1).replace(".0","")} שעות` : `${bookletCount * 45} דק'`} עם בשבילי 🎉
             </p>
-            <p className="text-[10px] text-ink/45 mt-0.5">שדרגי וחסכי עוד 15 שעות בכל חודש</p>
+            <p className="text-[10px] text-ink/45 mt-0.5">הערכה: כ-45 דקות הכנה לכל חוברת</p>
           </div>
         )}
 
@@ -224,11 +224,11 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
           </div>
         ) : selectedPlan === "teacher" ? (
           <div className="bg-magic/8 border border-magic/20 rounded-2xl px-3 py-2.5 text-right">
-            <p className="text-xs font-semibold text-magic">20 חוברות = 20 שעות הכנה שנחסכות 💡</p>
+            <p className="text-xs font-semibold text-magic">20 חוברות בחודש לתלמידים שלך 💡</p>
             <p className="text-xs text-ink/60 mt-0.5">
               {saleActive
-                ? <>מורה פרטית גובה ₪120/שעה — ₪29 לחודש ראשון זה <strong className="text-magic">ROI של 80x</strong></>
-                : <>מורה פרטית גובה ₪120/שעה — ₪59 לחודש זה <strong className="text-magic">ROI של 40x</strong></>}
+                ? <>₪29 לחודש הראשון ≈ <strong className="text-magic">₪1.5 לחוברת</strong></>
+                : <>₪59 לחודש ≈ <strong className="text-magic">₪3 לחוברת</strong></>}
             </p>
           </div>
         ) : (
@@ -304,7 +304,7 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-sm font-bold text-ink">🎟️ לא מוכנה למנוי? חבילת 5 חוברות</p>
-              <p className="text-[11px] text-ink/50 mt-0.5">תשלום חד-פעמי · בלי התחייבות · עד 10 עמודים + מפתח תשובות</p>
+              <p className="text-[11px] text-ink/50 mt-0.5">תשלום חד-פעמי · בלי התחייבות · עד 8 עמודים + מפתח תשובות</p>
             </div>
             <span className="text-lg font-bold text-blue-600 flex-shrink-0">₪15</span>
           </div>

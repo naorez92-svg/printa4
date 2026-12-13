@@ -8,9 +8,16 @@ const TEACHER_MONTHLY_LIMIT  = 20;  // teacher tier (59₪) per calendar month �
 const RATE_LIMIT_SECONDS     = 60;  // min gap between generations per user
 const MAX_FREE_TEXT_LEN      = 2000;
 const MAX_FIELD_LEN          = 500;
-const FREE_MAX_PAGES         = 2;   // free tier: max 2 pages (great-but-small taste; paid gets 8/15)
-const PARENT_MAX_PAGES       = 10;
-const TEACHER_MAX_PAGES      = 20;
+const FREE_MAX_PAGES         = 2;   // free tier: max 2 pages (great-but-small taste)
+// Paid caps are bounded by what Opus 4.8 can write at STANDARD speed inside the
+// 270s Anthropic fetch window (~100 tok/s ≈ 27k tokens ≈ 8 rich pages). Fast
+// mode for Opus 4.8 was removed by Anthropic on 2026-11-30 (speed:"fast" now
+// errors), so the old 10/20-page caps produced truncated booklets.
+const PARENT_MAX_PAGES       = 8;
+const TEACHER_MAX_PAGES      = 8;
+// Output-token ceilings that finish inside the time windows below at ~100 tok/s.
+const STREAM_MAX_TOKENS      = 26000; // streaming: 270s fetch cap
+const NOSTREAM_MAX_TOKENS    = 11000; // no-stream (in-app webview): 120s budget
 
 // Restrict CORS to known origins (production + Vercel previews + localhost dev)
 function getCors(req: Request) {
@@ -570,7 +577,13 @@ Deno.serve(async (req) => {
 
     // ── 5. Build AI prompt ──────────────────────────────────────────────────
     const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!apiKey) throw new Error("ANTHROPIC_API_KEY missing");
+    if (!apiKey) {
+      // Don't throw: the outer catch can't refund or release the 60s lock.
+      console.error("[generate-booklet] ANTHROPIC_API_KEY missing");
+      await releaseLock();
+      refundGeneration();
+      return new Response(JSON.stringify({ error: "internal_error" }), { status: 500, headers: cors });
+    }
 
     const answerKeyNote = withAnswerKey
       ? `\nלאחר עמוד הרפלקציה — הוסף עמוד נוסף: "מפתח תשובות — לשימוש המורה/הורה בלבד" עם כל תשובות התרגילים, מסודר לפי עמוד.`
@@ -637,9 +650,14 @@ Deno.serve(async (req) => {
     // 1-page request still had room to generate ~5 pages of content, so the model
     // over-generated and a "1 page" booklet took ~185s. ~7000 tokens/page is
     // generous for rich A4 content while letting small requests finish fast.
-    const maxTokens = fast
-      ? Math.min(40000, Math.max(5000, effPages * 4000))   // fast: lighter page, ~half the output
-      : Math.min(64000, Math.max(8000, effPages * 7000));
+    // The ceiling must also FIT the time window: a budget the model can't write
+    // before the abort fires just turns into a timeout with nothing saved.
+    const tokenCeiling = noStream ? NOSTREAM_MAX_TOKENS : STREAM_MAX_TOKENS;
+    const maxTokens = noStream
+      ? Math.min(tokenCeiling, Math.max(5000, effPages * (fast ? 3000 : 4500)))
+      : fast
+      ? Math.min(tokenCeiling, Math.max(5000, effPages * 4000))   // fast: lighter page, ~half the output
+      : Math.min(tokenCeiling, Math.max(8000, effPages * 7000));
 
     // Rate-limit timestamp already stamped atomically above (step 3 CAS).
     const monthlyLimit = isAdmin ? -1 : isTeacher ? TEACHER_MONTHLY_LIMIT : isParent ? PARENT_MONTHLY_LIMIT : freeAllowance;
@@ -652,13 +670,18 @@ Deno.serve(async (req) => {
     // existing HTTP-error handling (quota/overload/timeout) covers them.
     if (noStream) {
       const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      // One shared deadline for all attempts: a retry after a slow failure must
+      // not start a fresh full-length window.
+      const nsDeadline = Date.now() + 120_000;
       try {
         for (let attempt = 1; attempt <= 3; attempt++) {
+          const nsRemaining = nsDeadline - Date.now();
+          if (nsRemaining < 20_000) break; // not enough time left for a real attempt
           const r = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
             // Stay safely under the platform wall-clock limit so a clean ai_timeout
             // is returned (with "open in browser" guidance) instead of a raw infra 5xx.
-            signal: AbortSignal.timeout(130_000),
+            signal: AbortSignal.timeout(nsRemaining),
             headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01", "anthropic-beta": "prompt-caching-2024-07-31" },
             body: JSON.stringify({
               model: "claude-opus-4-8",
@@ -672,7 +695,9 @@ Deno.serve(async (req) => {
             const html = (data?.content ?? []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
             // Guard against an empty/garbage body returning a "success" with no booklet.
             if (!html || !html.includes("<")) { await releaseLock(); refundGeneration(); return new Response(JSON.stringify({ error: "empty_html" }), { status: 502, headers: cors }); }
-            return new Response(JSON.stringify({ html, remaining, pages: effPages, capped: pageCount > effPages }), { status: 200, headers: cors });
+            const truncated = data?.stop_reason === "max_tokens";
+            if (truncated) console.warn(`[generate-booklet] no-stream hit max_tokens (${maxTokens}) pages=${effPages}`);
+            return new Response(JSON.stringify({ html, remaining, pages: effPages, capped: pageCount > effPages, truncated }), { status: 200, headers: cors });
           }
           if ((r.status === 529 || r.status === 503 || r.status === 429) && attempt < 3) {
             await r.body?.cancel().catch(() => {});
@@ -684,9 +709,11 @@ Deno.serve(async (req) => {
           refundGeneration();
           return new Response(JSON.stringify({ error: r.status === 529 || r.status === 503 ? "ai_overloaded" : "ai_error" }), { status: 503, headers: cors });
         }
+        // Loop ended without a response: either retries were exhausted on
+        // overload, or the shared deadline left no time for another attempt.
         await releaseLock();
         refundGeneration();
-        return new Response(JSON.stringify({ error: "ai_overloaded" }), { status: 503, headers: cors });
+        return new Response(JSON.stringify({ error: Date.now() >= nsDeadline - 20_000 ? "ai_timeout" : "ai_overloaded" }), { status: 503, headers: cors });
       } catch (e) {
         await releaseLock();
         refundGeneration();
@@ -723,20 +750,15 @@ Deno.serve(async (req) => {
       let contentChars = 0;
       let clientGone = false; // w.write failed → the CLIENT disconnected (not Anthropic)
       try {
-        // Long booklets physically can't finish at standard output speed: the
-        // Anthropic fetch is capped at 270s (Deno wall clock is 300s), and at
-        // the observed ~100 tok/s that yields ~27k tokens ≈ 8-9 rich pages —
-        // a 15-20 page request ALWAYS died mid-stream (the paying-teacher
-        // headline feature). Opus 4.8 fast mode streams up to 2.5× faster, so
-        // the full 64k budget (≈18-20 pages) completes in ~250s. Premium
-        // output pricing — enabled only where the booklet is otherwise
-        // impossible; per-customer cost is watched in the admin economics card.
-        const useFastSpeed = effPages >= 8;
-        const anthropicBody = (fastSpeed: boolean) => JSON.stringify({
+        // Standard output speed only. The Anthropic fetch is capped at 270s
+        // (Deno wall clock is 300s); at ~100 tok/s that is ~27k tokens ≈ 8 rich
+        // pages, which is why page caps are 8 and max_tokens ≤ STREAM_MAX_TOKENS.
+        // (Opus 4.8 fast mode — speed:"fast" + the fast-mode beta — was removed
+        // on 2026-11-30 and now returns an error, so it is no longer sent.)
+        const anthropicBody = JSON.stringify({
           model: "claude-opus-4-8",
           max_tokens: maxTokens,
           stream: true,
-          ...(fastSpeed ? { speed: "fast" } : {}),
           system: [{ type: "text", text: activeSystem, cache_control: { type: "ephemeral" } }],
           messages: [{ role: "user", content: activeUserMsg }],
         });
@@ -748,8 +770,6 @@ Deno.serve(async (req) => {
         // invisible to the user. A real 270s timeout is NOT retried (it already
         // consumed the budget).
         let anthropicResp: Response | null = null;
-        let fastSpeed = useFastSpeed;
-        let fastRetried = false;
         // Total wall-clock budget for ALL attempts. Per-attempt 270s timeouts
         // without a shared deadline meant a failure at t=200s started attempt 2
         // with a fresh 270s window — the isolate then hit Deno's 300s hard kill
@@ -766,35 +786,11 @@ Deno.serve(async (req) => {
                 "content-type": "application/json",
                 "x-api-key": apiKey,
                 "anthropic-version": "2023-06-01",
-                "anthropic-beta": fastSpeed
-                  ? "prompt-caching-2024-07-31,fast-mode-2026-02-01"
-                  : "prompt-caching-2024-07-31",
+                "anthropic-beta": "prompt-caching-2024-07-31",
               },
-              body: anthropicBody(fastSpeed),
+              body: anthropicBody,
             });
             if (r.ok) { anthropicResp = r; break; }
-            // 400 with fast mode = the beta isn't available to this org —
-            // drop to standard speed immediately (a content-caused 400 will
-            // simply resurface there and be reported normally).
-            if (fastSpeed && r.status === 400 && attempt < 3) {
-              console.warn(`[generate-booklet] fast-mode 400, falling back to standard speed`);
-              fastSpeed = false;
-              await r.body?.cancel().catch(() => {});
-              await sleep(600);
-              continue;
-            }
-            // 429 with fast mode may be a transient blip OR the separate
-            // fast-mode rate limit: retry once STILL in fast mode (dropping it
-            // on the first 429 would force the long booklet onto standard
-            // speed, where it dies inside the 270s cap — the exact failure
-            // fast mode exists to prevent); fall back only on the second.
-            if (fastSpeed && r.status === 429 && attempt < 3) {
-              if (fastRetried) fastSpeed = false; else fastRetried = true;
-              console.warn(`[generate-booklet] fast-mode 429, ${fastSpeed ? "retrying fast" : "falling back to standard"}`);
-              await r.body?.cancel().catch(() => {});
-              await sleep(1200 * attempt);
-              continue;
-            }
             if ((r.status === 529 || r.status === 503 || r.status === 429) && attempt < 3) {
               console.warn(`[generate-booklet] Anthropic ${r.status}, retry ${attempt}`);
               await r.body?.cancel().catch(() => {});

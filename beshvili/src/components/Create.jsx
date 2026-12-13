@@ -63,10 +63,11 @@ const GOAL_PICKS = [
   { icon: "🔢", label: "חיבור וחיסור",     goal: "חיבור וחיסור: אלגוריתמים, מעבר עשרת, בעיות" },
 ];
 const EMPTY = { childName: "", grade: "", world: "כדורגל", goal: "", level: "medium", weaknesses: "" };
-// Page options are plan-aware: the teacher plan is SOLD as "עד 20 עמודים"
-// (server TEACHER_MAX_PAGES=20) — the picker must actually offer it.
-const PAGE_OPTIONS_FREE_PARENT = [2, 5, 7, 10];
-const PAGE_OPTIONS_TEACHER     = [2, 5, 10, 15, 20];
+// Page options mirror the server caps (generate-booklet PARENT/TEACHER_MAX_PAGES
+// = 8): longer booklets can't finish at standard speed inside the time limit
+// since Opus 4.8 fast mode was removed (2026-11-30).
+const PAGE_OPTIONS_FREE_PARENT = [2, 4, 6, 8];
+const PAGE_OPTIONS_TEACHER     = [2, 4, 6, 8];
 const LOADING_MSGS = [
   "מכינה את החוברת... ✍️",
   "בונה תרגילים מגוונים...",
@@ -759,20 +760,20 @@ export default function Create({ onSaved, remaining, isPro, plan = "free", packC
 
           {/* Value hook */}
           <div className="bg-magic/8 border border-magic/20 rounded-xl px-3 py-2 text-right text-xs text-magic">
-            20 חוברות = 20 שעות הכנה שנחסכות 💡 · מורה פרטית = ROI של <strong>40x</strong>
+            חוברת מוכנה בכמה דקות במקום הכנה ידנית 💡
           </div>
 
           <div className="grid grid-cols-2 gap-3 text-right">
             <div className="bg-blue-50 border border-blue-100 rounded-2xl p-3 space-y-1">
               <p className="font-bold text-blue-700 text-sm">🌟 הורה</p>
               <p className="text-2xl font-bold text-blue-700">₪19<span className="text-xs font-normal text-blue-400">/חודש</span></p>
-              <p className="text-xs text-blue-500">5 חוברות · 10 עמודים</p>
+              <p className="text-xs text-blue-500">5 חוברות · עד 8 עמודים</p>
               <p className="text-xs font-semibold text-blue-600">≈ ₪4 לחוברת</p>
             </div>
             <div className="bg-purple-50 border border-purple-100 rounded-2xl p-3 space-y-1">
               <p className="font-bold text-magic text-sm">🚀 מורה</p>
               <p className="text-2xl font-bold text-magic">₪59<span className="text-xs font-normal text-magic/50">/חודש</span></p>
-              <p className="text-xs text-magic/60">20 חוברות · 20 עמודים</p>
+              <p className="text-xs text-magic/60">20 חוברות · עד 8 עמודים</p>
               <p className="text-xs font-semibold text-magic">≈ ₪3 לחוברת</p>
             </div>
           </div>
@@ -829,7 +830,7 @@ export default function Create({ onSaved, remaining, isPro, plan = "free", packC
                 <p className="font-display font-bold text-ink text-base">החוברת מוכנה!</p>
                 <p className="text-xs text-ink/55 mt-0.5">
                   {saveWarning ? "מוכנה להדפסה ·" : "נשמרה בענן ·"}&nbsp;
-                  <span className="text-grow font-semibold">⏱ חסכת ~{timeSaved} דקות הכנה</span>
+                  <span className="text-grow font-semibold">⏱ חסכת כ-{timeSaved} דקות הכנה (הערכה)</span>
                 </p>
               </div>
             </div>
@@ -837,15 +838,15 @@ export default function Create({ onSaved, remaining, isPro, plan = "free", packC
             {/* ROI stats */}
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="bg-white/70 rounded-xl px-3 py-2 text-center">
-                <p className="text-[10px] text-ink/40 mb-0.5">זמן שחסכת עכשיו</p>
+                <p className="text-[10px] text-ink/40 mb-0.5">זמן שחסכת עכשיו (הערכה)</p>
                 <p className="font-bold text-grow text-xl">⏱ {timeSaved} דק'</p>
               </div>
               <div className="bg-white/70 rounded-xl px-3 py-2 text-center">
                 <p className="text-[10px] text-ink/40 mb-0.5">
-                  {bookletCount > 1 ? "סה\"כ חסכת" : "שווי מול מורה פרטית"}
+                  {bookletCount > 1 ? "סה\"כ חסכת (הערכה: 45 דק' לחוברת)" : "חוברות שיצרת"}
                 </p>
                 <p className="font-bold text-brand text-xl">
-                  {bookletCount > 1 ? totalSavedStr : `₪${Math.round(timeSaved / 60 * 120)}`}
+                  {bookletCount > 1 ? totalSavedStr : bookletCount}
                 </p>
               </div>
             </div>
@@ -1315,9 +1316,9 @@ export default function Create({ onSaved, remaining, isPro, plan = "free", packC
               );
             })}
           </div>
-          {!paidBenefits && <p className="text-[10px] text-ink/30 mt-1 text-center">חוברות גדולות יותר (5–10 עמ') זמינות בתוכנית בתשלום</p>}
-          {packCredit && <p className="text-[10px] text-magic/70 mt-1 text-center">🎟️ חוברת מהחבילה שלך — עד 10 עמודים + מפתח תשובות</p>}
-          {isPro && <p className="text-[10px] text-grow/70 mt-1 text-center">💡 המכסה נספרת בחוברות, לא בעמודים — חוברת של 20 עמודים = חוברת אחת מהמכסה</p>}
+          {!paidBenefits && <p className="text-[10px] text-ink/30 mt-1 text-center">חוברות גדולות יותר (עד 8 עמ') זמינות בתוכנית בתשלום</p>}
+          {packCredit && <p className="text-[10px] text-magic/70 mt-1 text-center">🎟️ חוברת מהחבילה שלך — עד 8 עמודים + מפתח תשובות</p>}
+          {isPro && <p className="text-[10px] text-grow/70 mt-1 text-center">💡 המכסה נספרת בחוברות, לא בעמודים — חוברת של 8 עמודים = חוברת אחת מהמכסה</p>}
         </div>}
 
         {/* Answer key toggle — hidden in quick mode; a PAID selling point, so
@@ -1460,7 +1461,7 @@ export default function Create({ onSaved, remaining, isPro, plan = "free", packC
             {/* Tip shown while waiting */}
             <div className="bg-magic/5 border border-magic/15 rounded-2xl px-4 py-3 text-center">
               <p className="text-xs text-ink/60 leading-relaxed">
-                💡 <strong className="text-magic">ידעת?</strong> מורות פרטיות חוסכות בממוצע <strong>3 שעות הכנה בשבוע</strong> עם בשבילי — זמן שמוקדש ללמידה אמיתית
+                💡 <strong className="text-magic">טיפ:</strong> אם חסר משהו בחוברת, כתבי אותו בשדה ההנחיות החופשיות וצרי גרסה חדשה
               </p>
             </div>
 
