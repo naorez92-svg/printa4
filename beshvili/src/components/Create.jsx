@@ -132,9 +132,6 @@ export default function Create({ onSaved, remaining, isPro, plan = "free", packC
   const [childSaved, setChildSaved] = useState(false);
   const { children: savedChildren, loaded: childrenLoaded, save: saveChild } = useChildren();
   const [photoUrl, setPhotoUrl] = useState(null);
-  const [photoUploading, setPhotoUploading] = useState(false);
-  const photoInputRef = useRef(null);
-  const [showPhoto, setShowPhoto] = useState(false);
   const [recentTmpl, setRecentTmpl] = useState(null);
   const [showAllTemplates, setShowAllTemplates] = useState(false);  // collapse 14→6 by default
   const firstTimer = bookletCount === 0;
@@ -682,34 +679,6 @@ export default function Create({ onSaved, remaining, isPro, plan = "free", packC
     return () => window.removeEventListener("keydown", h);
   }, [create, active, html]);
 
-  const handlePhotoUpload = useCallback(async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    track("photo_upload_started", { size_bytes: file.size });
-    if (file.size > 5 * 1024 * 1024) { track("photo_upload_failed", { reason: "too_large" }); alert("תמונה גדולה מדי — מקסימום 5MB"); return; }
-    setPhotoUploading(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setPhotoUploading(false); return; }
-    const ext = file.name.split(".").pop() || "jpg";
-    // Unguessable filename: a shared booklet embeds this public URL (leaking the
-    // user's folder id), so a timestamp name let someone brute-force a user's
-    // OTHER children's photos. A random UUID makes each photo a secret capability.
-    const rand = (crypto?.randomUUID?.() ?? `${Date.now()}-${Math.round(Math.random() * 1e9)}`);
-    const path = `${user.id}/${rand}.${ext}`;
-    const { error: upErr } = await supabase.storage.from("child-photos").upload(path, file, { upsert: true });
-    if (upErr) {
-      setPhotoUploading(false);
-      track("photo_upload_failed", { reason: "upload_error" });
-      alert("העלאת התמונה נכשלה — ודאי שהקובץ הוא תמונה תקינה (JPG/PNG) עד 5MB");
-      return;
-    }
-    const { data: { publicUrl } } = supabase.storage.from("child-photos").getPublicUrl(path);
-    track("photo_upload_succeeded", {});
-    setPhotoUrl(publicUrl);
-    setPhotoUploading(false);
-    e.target.value = "";
-  }, []);
-
   const reset = () => { setHtml(null); htmlRef.current = null; setF(EMPTY); setFreeText(""); setError(null); setBookletId(null); setShareToken(null); setBookletTitle(null); setShowRating(false); setChildSaved(false); setPhotoUrl(null); setSaveWarning(false); setCappedPages(null); };
   const set   = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const applyTmpl = (tmpl) => {
@@ -1041,47 +1010,17 @@ export default function Create({ onSaved, remaining, isPro, plan = "free", packC
               <input className="w-full border border-ink/20 rounded-xl p-3 outline-none focus:border-magic text-right bg-canvas/50" placeholder="כיתה" value={f.grade} onChange={set("grade")} disabled={loading} />
             </div>
 
-            {/* Child photo upload — progressive disclosure */}
-            <input type="file" ref={photoInputRef} accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-            {(!showPhoto && !photoUrl) ? (
-              <button
-                type="button"
-                onClick={() => setShowPhoto(true)}
-                className="text-xs text-ink/35 hover:text-magic transition-colors text-right w-full py-1"
-              >
-                📷 הוסף תמונה לשער (אופציונלי) +
-              </button>
-            ) : (
+            {/* Child photos: NEW uploads are switched off (privacy — minors' photos).
+                A photo already saved on a child profile still shows here so the
+                parent can see it will be used and remove it for this booklet. */}
+            {photoUrl && (
               <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  aria-label="העלה תמונת פרופיל"
-                  onClick={() => !loading && !photoUploading && photoInputRef.current?.click()}
-                  disabled={loading || photoUploading}
-                  className={`relative flex-shrink-0 w-12 h-12 rounded-full border-2 border-dashed overflow-hidden flex items-center justify-center transition-colors ${photoUrl ? "border-grow" : "border-magic/30 hover:border-magic/60"}`}
-                >
-                  {photoUploading ? (
-                    <div className="w-4 h-4 border-2 border-magic border-t-transparent rounded-full animate-spin" />
-                  ) : photoUrl ? (
-                    <img src={photoUrl} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-lg">📷</span>
-                  )}
-                </button>
-                <div className="flex-1 text-right">
-                  {photoUploading ? (
-                    <p className="text-xs text-ink/50">טוען תמונה...</p>
-                  ) : photoUrl ? (
-                    <div className="flex items-center justify-between">
-                      <button type="button" onClick={() => setPhotoUrl(null)} className="text-xs text-red-400 hover:text-red-600 transition-colors" disabled={loading}>הסר תמונה ×</button>
-                      <p className="text-xs text-grow font-medium">תמונה תופיע בשער ✓</p>
-                    </div>
-                  ) : (
-                    <div>
-                      <p className="text-xs text-ink/50">תמונה לשער <span className="text-ink/30">(אופציונלי)</span></p>
-                      <p className="text-xs text-ink/30">תופיע כאיור עגול בשער החוברת</p>
-                    </div>
-                  )}
+                <div className="relative flex-shrink-0 w-12 h-12 rounded-full border-2 border-grow overflow-hidden">
+                  <img src={photoUrl} alt="" className="w-full h-full object-cover" />
+                </div>
+                <div className="flex-1 flex items-center justify-between">
+                  <button type="button" onClick={() => setPhotoUrl(null)} className="text-xs text-red-400 hover:text-red-600 transition-colors" disabled={loading}>הסר תמונה ×</button>
+                  <p className="text-xs text-grow font-medium">תמונה שמורה תופיע בשער</p>
                 </div>
               </div>
             )}
