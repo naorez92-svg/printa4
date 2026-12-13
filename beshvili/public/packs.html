@@ -1,17 +1,19 @@
 <!DOCTYPE html>
 <!--
   עמוד ההזמנה של בשבילי – www.beshvili.com/packs
-  מצב הזמנות: data-orders="closed" = הכפתורים להזמנה מוסתרים, ומופיעה הודעת "ההזמנות נפתחות בקרוב".
-  לשנות ל-data-orders="open" רק אחרי שמפתחות Morning הוגדרו כסודות ב-Supabase ובוצעה קנייה אמיתית אחת לבדיקה.
+  מצב הזמנות (data-orders):
+    "manual" = כפתור הקנייה פותח וואטסאפ עם הודעה מוכנה. נאור שולח בקשת תשלום בביט, ואחרי התשלום שולח את הקובץ והקבלה במייל.
+    "open"   = טופס שם + מייל ודף התשלום של Morning. רק אחרי שהסליקה ב-Morning פעילה ובוצעה קנייה אמיתית אחת לבדיקה.
+    "closed" = הכפתורים מוסתרים, ומופיעה הודעת "ההזמנות נפתחות בקרוב".
   כפתורי ההזמנה פותחים טופס (שם + מייל) ששולח ל-create-pack-checkout ומעביר לדף התשלום המאובטח של Morning.
   תמונות וקובץ הדוגמה צריכים להיות בתיקייה /samples/ באתר.
   קישור בדיקה: /packs?preview=bk7q2 פותח את כפתורי ההזמנה רק בדפדפן שנכנס דרכו, כדי לבדוק את Morning
   לפני פתיחת המכירות לכולם. לא לפרסם את הקישור.
 -->
-<html lang="he" dir="rtl" data-orders="closed">
+<html lang="he" dir="rtl" data-orders="manual">
 <head>
 <meta charset="utf-8">
-<script>if(/[?&]preview=bk7q2(&|$)/.test(location.search)&&document.documentElement.getAttribute("data-orders")==="closed")document.documentElement.setAttribute("data-orders","open");</script>
+<script>if(/[?&]preview=bk7q2(&|$)/.test(location.search))document.documentElement.setAttribute("data-orders","open");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>חבילות דפי עבודה להדפסה – ספר שמות וט"ו בשבט | בשבילי</title>
 <meta name="description" content="דפי עבודה להדפסה לפרשות ספר שמות (כיתות ב׳–ד׳) ולט&quot;ו בשבט שחל השנה בשבת (כיתות א׳–ד׳). PDF בשחור־לבן. פרשת שמות להורדה חינם.">
@@ -52,6 +54,7 @@
   .soon{display:none;background:#fff;border:2px dashed var(--purple);border-radius:14px;padding:12px 16px;margin:14px 0 6px;font-weight:600;text-align:center}
   html[data-orders="closed"] .order-only{display:none}
   html[data-orders="closed"] .soon{display:block}
+  html[data-orders="manual"] .m-open,html:not([data-orders="manual"]) .m-manual{display:none}
   .cards{display:grid;gap:18px}
   .card{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:20px}
   .card .tag{display:inline-block;border-radius:999px;padding:2px 14px;font-weight:800;font-size:15px;color:#fff;background:var(--purple)}
@@ -181,7 +184,9 @@
 
     <div class="seller order-only">
       <strong>מוכר:</strong> נאור פרויקטים (עוסק פטור) · יבנה · <span dir="ltr" class="nw">050-9139137</span><br>
-      מוצר דיגיטלי (PDF) · המחיר שמופיע הוא המחיר הסופי · הקובץ נשלח למייל מיד אחרי התשלום, וקבלה נשלחת אוטומטית ·
+      מוצר דיגיטלי (PDF) · המחיר שמופיע הוא המחיר הסופי ·
+      <span class="m-open">הקובץ נשלח למייל מיד אחרי התשלום, וקבלה נשלחת אוטומטית ·</span>
+      <span class="m-manual">התשלום בביט, והקובץ והקבלה נשלחים למייל אחרי התשלום ·</span>
       קובץ פגום, שגוי או שלא הגיע – נתקן, ואם לא נצליח נחזיר את הכסף. <a href="/terms.html#packs">מדיניות מלאה</a>
     </div>
   </div>
@@ -217,12 +222,18 @@
 <section class="alt" id="how">
   <div class="wrap">
     <h2>איך מזמינים</h2>
-    <ol class="steps">
+    <ol class="steps m-manual">
+      <li>לוחצים על כפתור הקנייה, ונפתח וואטסאפ עם הודעה מוכנה.</li>
+      <li>מוסיפים להודעה את המייל שלכם ושולחים.</li>
+      <li>מקבלים מאיתנו בקשת תשלום בביט. אחרי התשלום הקובץ והקבלה נשלחים למייל.</li>
+    </ol>
+    <p class="small m-manual">אנחנו עונים בעצמנו, ולכן לפעמים זה לוקח כמה שעות.</p>
+    <ol class="steps m-open">
       <li>לוחצים על כפתור הקנייה וכותבים שם ומייל.</li>
       <li>עוברים לדף התשלום המאובטח של Morning (חשבונית ירוקה) ומשלמים באשראי, בביט, ב־Apple Pay או ב־Google Pay. פרטי האשראי לא עוברים דרכנו.</li>
       <li>מיד אחרי התשלום מגיע מייל עם קישור להורדת הקובץ, ובמייל נפרד – קבלה.</li>
     </ol>
-    <p class="small">המייל לא הגיע תוך כמה דקות? כדאי לבדוק בתיקיית הספאם, ואם הוא לא שם – לכתוב לנו בוואטסאפ.</p>
+    <p class="small m-open">המייל לא הגיע תוך כמה דקות? כדאי לבדוק בתיקיית הספאם, ואם הוא לא שם – לכתוב לנו בוואטסאפ.</p>
     <a class="btn btn-q" href="https://wa.me/972509139137?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%99%D7%A9%20%D7%9C%D7%99%20%D7%A9%D7%90%D7%9C%D7%94%20%D7%A2%D7%9C%20%D7%94%D7%97%D7%91%D7%99%D7%9C%D7%95%D7%AA%20%D7%A9%D7%9C%20%D7%91%D7%A9%D7%91%D7%99%D7%9C%D7%99">יש לי שאלה (וואטסאפ)</a>
   </div>
 </section>
@@ -251,7 +262,7 @@
       <p>עד שהקובץ נשלח – כן, החזר מלא. אחרי שהקובץ נשלח אי אפשר לבטל, כי זה מוצר דיגיטלי (מידע). קובץ פגום, שגוי או עם טעות מהותית – נתקן, ואם לא נצליח נחזיר את הכסף. <a href="/terms.html">המדיניות המלאה</a></p></details>
 
     <details><summary>אילו פרטים אתם שומרים עליי?</summary>
-      <p>את השם והמייל שכתבתם בהזמנה, את פרטי ההזמנה (חבילה, סכום, מועד, ומאיזה פרסום הגעתם), ואם כתבתם לנו בוואטסאפ – גם את השיחה. את התשלום מעבדת Morning (חשבונית ירוקה), ופרטי האשראי לא מגיעים אלינו. אנחנו לא מבקשים שום פרט על הילדים. לא נשלח לכם פרסומות בלי שהסכמתם. <a href="/privacy.html">מדיניות הפרטיות</a></p></details>
+      <p>את השם והמייל שכתבתם בהזמנה, את פרטי ההזמנה (חבילה, סכום, מועד, ומאיזה פרסום הגעתם), ואם כתבתם לנו בוואטסאפ – גם את השיחה. את התשלום מעבדים ביט או Morning (חשבונית ירוקה), ופרטי האשראי לא מגיעים אלינו. אנחנו לא מבקשים שום פרט על הילדים. לא נשלח לכם פרסומות בלי שהסכמתם. <a href="/privacy.html">מדיניות הפרטיות</a></p></details>
 
     <details><summary>התשלום לא עבר. מה עושים?</summary>
       <p>לא חויבתם. אפשר לנסות שוב באמצעי תשלום אחר, או לכתוב לנו בוואטסאפ ונמצא פתרון.</p></details>
@@ -306,6 +317,11 @@
     b.addEventListener("click", function () {
       pack = b.getAttribute("data-pack");
       bsTrack("InitiateCheckout", { content_ids: [pack], content_type: "product", value: PRICES[pack], currency: "ILS" });
+      if (document.documentElement.getAttribute("data-orders") === "manual") {
+        var msg = "שלום, אני רוצה לקנות את " + WA_NAMES[pack] + ". המייל שלי: ";
+        location.href = "https://wa.me/972509139137?text=" + encodeURIComponent(msg);
+        return;
+      }
       document.getElementById("buyTitle").textContent = TITLES[pack];
       err.textContent = ""; go.disabled = false; go.textContent = "להמשך לתשלום";
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
@@ -315,6 +331,7 @@
     a.addEventListener("click", function () { bsTrack("Lead", { content_name: "shemot_sample" }); });
   });
   var PRICES = { shemot: 39, tubishvat: 29, bundle: 55 };
+  var WA_NAMES = { shemot: "חבילת ספר שמות (39 ₪)", tubishvat: "חוברת ט\"ו בשבט (29 ₪)", bundle: "שתי החבילות, ספר שמות וט\"ו בשבט (55 ₪)" };
   document.getElementById("buyCancel").addEventListener("click", function () { dlg.close(); });
   form.addEventListener("submit", function (e) {
     e.preventDefault();
