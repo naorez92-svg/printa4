@@ -405,6 +405,9 @@ export default function Login() {
                   </button>
                 </div>
                 {heroError && <p className="text-red-300 text-xs text-center">{heroError}</p>}
+                <p className="text-white/60 text-[11px] text-center">
+                  בהרשמה את מאשרת את <a href="/terms.html" target="_blank" className="underline">תנאי השימוש</a> ו<a href="/privacy.html" target="_blank" className="underline">מדיניות הפרטיות</a>
+                </p>
               </div>
             )}
           </div>
@@ -850,6 +853,9 @@ export default function Login() {
                   className="w-full bg-gradient-to-l from-brand to-magic text-white rounded-xl p-3.5 font-display font-semibold disabled:opacity-50 hover:opacity-90 transition-opacity shadow-sm">
                   {loading ? "שולח…" : "שלחו לי קישור ✉️"}
                 </button>
+                <p className="text-[11px] text-ink/55 text-center leading-relaxed">
+                  בהרשמה את מאשרת את <a href="/terms.html" target="_blank" className="underline hover:text-magic">תנאי השימוש</a> ואת <a href="/privacy.html" target="_blank" className="underline hover:text-magic">מדיניות הפרטיות</a>
+                </p>
               </div>
             )}
           </div>

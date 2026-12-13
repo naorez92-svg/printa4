@@ -120,6 +120,12 @@ export default function Preview({ html, onReset, shareToken, title, active = tru
     // flipped first.
     if (IS_INAPP) {
       if (shareToken) {
+        // Printing from a webview goes through the booklet's share link, which
+        // makes it viewable by anyone who has the link — say so before doing it.
+        if (!window.confirm("כדי להדפיס, נפתח את החוברת בדפדפן רגיל דרך קישור.\nכל מי שיקבל את הקישור יוכל לראות את החוברת (כולל השם שמופיע בה).\nלהמשיך?")) {
+          track("inapp_print_public_declined", { context });
+          return;
+        }
         const target = `${window.location.origin}/b/${shareToken}?print=1`;
         if (IS_ANDROID) {
           // The intent:// navigation cancels in-flight requests — so AWAIT the
