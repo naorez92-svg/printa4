@@ -704,7 +704,10 @@ Deno.serve(async (req) => {
             await sleep(1200 * attempt);
             continue;
           }
-          console.error(`[generate-booklet] no-stream Anthropic ${r.status}`);
+          const errText = await r.text().catch(() => "");
+          let errInfo = errText.slice(0, 300);
+          try { const j = JSON.parse(errText); errInfo = `${j?.error?.type ?? ""}: ${String(j?.error?.message ?? "").slice(0, 300)}`; } catch { /* keep raw */ }
+          console.error(`[generate-booklet] no-stream Anthropic ${r.status} ${errInfo}`);
           await releaseLock();
           refundGeneration();
           return new Response(JSON.stringify({ error: r.status === 529 || r.status === 503 ? "ai_overloaded" : "ai_error" }), { status: 503, headers: cors });
@@ -797,7 +800,10 @@ Deno.serve(async (req) => {
               await sleep(1200 * attempt);
               continue;
             }
-            console.error(`[generate-booklet] Anthropic ${r.status}`);
+            const errText = await r.text().catch(() => "");
+            let errInfo = errText.slice(0, 300);
+            try { const j = JSON.parse(errText); errInfo = `${j?.error?.type ?? ""}: ${String(j?.error?.message ?? "").slice(0, 300)}`; } catch { /* keep raw */ }
+            console.error(`[generate-booklet] Anthropic ${r.status} ${errInfo}`);
             releaseLock();
             refundGeneration();
             await w.write(sseError(r.status === 529 || r.status === 503 || r.status === 429 ? "overloaded_error" : "api_error"));
