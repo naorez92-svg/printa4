@@ -14,7 +14,8 @@ export const IS_ANDROID = /Android/i.test(UA);
 // Open `url` in the device's real browser, escaping the in-app webview.
 // Android: an intent:// URL hands the link to Chrome. iOS in-app browsers give
 // JS no reliable way to force Safari, so we copy the link and tell the user.
-export function openExternal(url) {
+// `iosMessage` overrides the default (print-oriented) instructions on iOS.
+export function openExternal(url, iosMessage) {
   // A '#' fragment would collide with the intent:// "#Intent;..." delimiter, so drop it.
   const noHash = url.split("#")[0];
   if (IS_ANDROID) {
@@ -26,5 +27,7 @@ export function openExternal(url) {
     return;
   }
   try { navigator.clipboard?.writeText(noHash); } catch { /* ignore */ }
-  alert(`להדפסה ושמירת PDF צריך דפדפן רגיל 🌐\n\nהקישור הועתק — פתחי את Safari והדביקי אותו בשורת הכתובת:\n${noHash}`);
+  alert(iosMessage
+    ? `${iosMessage}\n\n${noHash}`
+    : `להדפסה ושמירת PDF צריך דפדפן רגיל 🌐\n\nהקישור הועתק — פתחי את Safari והדביקי אותו בשורת הכתובת:\n${noHash}`);
 }

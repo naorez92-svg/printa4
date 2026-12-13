@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import { track } from "../hooks/useEvents";
 import Logo from "../components/Logo";
+import { IS_INAPP, openExternal } from "../lib/inapp";
 
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -91,8 +92,6 @@ const IconPrint = ({ size = 32, className = "" }) => (
 
 const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
-const SUBJECTS = ["חשבון 📐", "עברית ✍️", "אנגלית 🌍", "מדעים 🔬", "היסטוריה 📜", "גיאוגרפיה 🗺️"];
-
 // Supabase auth errors arrive in English ("Failed to fetch", "Network request
 // failed", "Email rate limit exceeded"…). Israeli users must never see a raw
 // English string, so map the common cases to Hebrew. Network/connectivity
@@ -107,11 +106,49 @@ function friendlyAuthError(err) {
     return "כתובת המייל לא תקינה — בדקי שוב";
   }
   if (/rate limit|too many/i.test(msg)) {
-    return "נשלחו יותר מדי בקשות — המתיני רגע ונסי שוב";
+    return "נשלחו יותר מדי בקשות — המתיני כמה דקות ונסי שוב";
   }
   // A Hebrew message from Supabase (rare) or any unknown case: show it as-is
   // only if it has Hebrew chars, otherwise a safe Hebrew fallback.
   return /[֐-׿]/.test(msg) ? msg : "שגיאה בשליחה — נסי שנית";
+}
+
+// signInWithOtp errors that share HTTP 429 mean very different things:
+//  • "…you can only request this after N seconds" — the per-address throttle.
+//    A link WAS sent to this address in the last minute, so pointing the user
+//    to her inbox is honest.
+//  • "Email rate limit exceeded" (code over_email_send_rate_limit, no
+//    "after N seconds") — the PROJECT-wide hourly email cap. Nothing was sent.
+//  • over_request_rate_limit — too many auth requests from this IP. Nothing sent.
+// Only the first may be shown as "sent"; everything else must surface as an error.
+function classifyOtpError(err) {
+  const msg = (err && err.message) || "";
+  if (/after \d+ second/i.test(msg)) return "recently_sent";
+  if (err?.code === "over_email_send_rate_limit" || /email rate limit/i.test(msg)) return "project_email_limit";
+  if (err?.code === "over_request_rate_limit" || err?.status === 429) return "request_limit";
+  return "other";
+}
+const OTP_LIMIT_MSG = {
+  project_email_limit: "יש עומס זמני בשליחת מיילי כניסה, והמייל לא נשלח. נסי שוב בעוד כמה דקות 🙏",
+  request_limit: "נשלחו יותר מדי בקשות מהחיבור הזה, והמייל לא נשלח. המתיני כמה דקות ונסי שוב",
+};
+
+// Shown instead of the Google button inside Facebook/Instagram/etc. webviews,
+// where Google refuses OAuth (403 disallowed_useragent).
+const OPEN_IN_BROWSER_MSG_IOS = "לכניסה עם Google צריך דפדפן רגיל 🌐\n\nהקישור הועתק — פתחי את Safari והדביקי אותו בשורת הכתובת.\nאפשר גם להיכנס כאן עם המייל.";
+function InAppGoogleHint({ dark = false }) {
+  return (
+    <div className={`rounded-xl px-3 py-2.5 text-xs leading-relaxed text-right ${dark ? "bg-white/10 border border-white/20 text-white/85" : "bg-amber-50 border border-amber-200 text-amber-800"}`}>
+      <p>בדפדפן של פייסבוק או אינסטגרם אי אפשר להיכנס עם Google. אפשר להיכנס עם המייל, או לפתוח את האתר ב-Chrome או Safari.</p>
+      <button
+        type="button"
+        onClick={() => { track("auth_inapp_open_browser", {}); openExternal(window.location.href, OPEN_IN_BROWSER_MSG_IOS); }}
+        className={`mt-2 w-full rounded-lg px-3 py-2 font-semibold ${dark ? "bg-white/90 text-ink/80" : "bg-white border border-amber-300 text-amber-900"}`}
+      >
+        פתיחה בדפדפן רגיל
+      </button>
+    </div>
+  );
 }
 
 export default function Login() {
@@ -124,8 +161,9 @@ export default function Login() {
   const [heroSent, setHeroSent] = useState(false);
   const [heroLoading, setHeroLoading] = useState(false);
   const [heroError, setHeroError] = useState("");
-  const [subjectIdx, setSubjectIdx]       = useState(0);
-  const [subjectVisible, setSubjectVisible] = useState(true);
+  // True when the "sent" state comes from Supabase's per-address throttle
+  // (a link went out <60s ago) rather than from this request — wording differs.
+  const [recentlySent, setRecentlySent] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
 
   // Magic-link / OAuth errors come back in the URL (hash or query). Without this
@@ -148,14 +186,6 @@ export default function Login() {
     // The error renders inside #login-form at the bottom of a long landing page —
     // scroll to it, or the user who clicked an expired link sees nothing at all.
     setTimeout(() => scrollTo("login-form"), 150);
-  }, []);
-
-  useEffect(() => {
-    const t = setInterval(() => {
-      setSubjectVisible(false);
-      setTimeout(() => { setSubjectIdx(i => (i + 1) % SUBJECTS.length); setSubjectVisible(true); }, 280);
-    }, 2400);
-    return () => clearInterval(t);
   }, []);
 
   // Fire auth_verify_screen_view once when the verify screen renders.
@@ -192,6 +222,9 @@ export default function Login() {
   };
 
   const signInWithGoogle = async () => {
+    // Google blocks OAuth inside embedded webviews (403 disallowed_useragent).
+    // The button is hidden there; this guard covers any stray caller.
+    if (IS_INAPP) return;
     track("auth_google_click", { method: "google" });
     setLoading(true);
     setError("");
@@ -218,17 +251,19 @@ export default function Login() {
     setHeroLoading(false);
     if (err) {
       const msg = err.message || "";
-      // Only a genuine throttle (HTTP 429 / "after N seconds") means the link was
-      // already sent. Any OTHER error must surface, not be silently swallowed as "sent".
-      const alreadySent = err.status === 429 || /after \d+ second/i.test(msg);
-      if (alreadySent) {
+      const kind = classifyOtpError(err);
+      if (kind === "recently_sent") {
+        track("auth_email_rate_limited", { location: "hero" });
+        setRecentlySent(true);
         setHeroSent(true);
       } else {
-        track("auth_email_error", { error: msg, location: "hero" });
-        setHeroError(friendlyAuthError(err));
+        if (kind === "project_email_limit") track("auth_email_project_limit", { location: "hero" });
+        track("auth_email_error", { error: msg, code: err.code || null, kind, location: "hero" });
+        setHeroError(OTP_LIMIT_MSG[kind] || friendlyAuthError(err));
       }
     } else {
       track("auth_email_sent", { method: "magic_link", location: "hero" });
+      setRecentlySent(false);
       setHeroSent(true);
     }
   };
@@ -245,18 +280,19 @@ export default function Login() {
     setLoading(false);
     if (err) {
       const msg = err.message || "";
-      // Only a genuine throttle (429 / "after N seconds") means the link is already
-      // out. Every other error must be shown, not hidden behind the verify screen.
-      const alreadySent = err.status === 429 || /after \d+ second/i.test(msg);
-      if (alreadySent) {
+      const kind = classifyOtpError(err);
+      if (kind === "recently_sent") {
         track("auth_email_rate_limited", {});
+        setRecentlySent(true);
         setStep("verify");
       } else {
-        track("auth_email_error", { error: msg });
-        setError(friendlyAuthError(err));
+        if (kind === "project_email_limit") track("auth_email_project_limit", {});
+        track("auth_email_error", { error: msg, code: err.code || null, kind });
+        setError(OTP_LIMIT_MSG[kind] || friendlyAuthError(err));
       }
     } else {
       track("auth_email_sent", { method: "magic_link" });
+      setRecentlySent(false);
       setStep("verify");
     }
   };
@@ -288,17 +324,17 @@ export default function Login() {
         <div className="absolute bottom-0 right-0 w-80 h-80 bg-brand/20 rounded-full blur-3xl pointer-events-none" />
         <div className="relative max-w-2xl mx-auto space-y-6">
           <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-4 py-1.5 text-sm text-white/70">
-            <span className="w-2 h-2 bg-grow rounded-full animate-pulse inline-block flex-shrink-0" />
+            <span className="w-2 h-2 bg-grow rounded-full inline-block flex-shrink-0" />
             חוברת עבודה אישית בעברית · 2 חוברות חינם להתחלה
           </div>
           <h1 className="text-4xl sm:text-5xl font-bold text-white font-display leading-tight">
             הילד הופך לגיבור —<br />
             <span className="text-transparent bg-clip-text bg-gradient-to-l from-brand to-[#A78BFA]">
-              ואת חוסכת 3 שעות בשבוע
+              ואת חוסכת זמן הכנה
             </span>
           </h1>
           <p className="text-xl text-white/65 leading-relaxed max-w-lg mx-auto">
-<strong className="text-brand">לא עוד דף עבודה גנרי.</strong> חוברת אישית ומעוצבת בעברית — בעולם שהילד אוהב, עם 3 רמות קושי ומפתח תשובות. מוכנה להדפסה תוך 60 שניות
+<strong className="text-brand">לא עוד דף עבודה גנרי.</strong> חוברת אישית ומעוצבת בעברית — בעולם שהילד אוהב, עם 3 רמות קושי ומפתח תשובות. מוכנה להדפסה תוך דקה-שתיים
           </p>
           <button
             onClick={() => goToLoginForm("hero")}
@@ -311,32 +347,44 @@ export default function Login() {
           <div className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl px-5 py-4 max-w-xs mx-auto w-full">
             {heroSent ? (
               <div className="text-center space-y-2 py-1">
-                <p className="text-white font-semibold text-sm">✉️ בדוק את {heroEmail}</p>
-                <p className="text-white/50 text-xs">שלחנו קישור — לחץ עליו להיכנס</p>
+                <p className="text-white font-semibold text-sm break-all">✉️ בדקי את {heroEmail}</p>
+                <p className="text-white/60 text-xs">{recentlySent ? "כבר שלחנו לכתובת הזו קישור לפני פחות מדקה — לחצי עליו כדי להיכנס" : "שלחנו קישור — לחצי עליו כדי להיכנס"}</p>
                 {inboxFor(heroEmail) && (
                   <a href={inboxFor(heroEmail).url} target="_blank" rel="noopener noreferrer"
                     onClick={() => track("auth_open_inbox_click", { provider: inboxFor(heroEmail).name, location: "hero" })}
                     className="inline-block bg-white/90 hover:bg-white text-ink/80 rounded-xl px-4 py-2 text-xs font-semibold transition-colors">
-                    📬 פתח את {inboxFor(heroEmail).name}
+                    📬 פתחי את {inboxFor(heroEmail).name}
                   </a>
                 )}
+                <button
+                  type="button"
+                  onClick={() => { track("auth_change_email_click", { location: "hero" }); setHeroSent(false); setHeroError(""); setRecentlySent(false); }}
+                  className="block mx-auto text-white/60 hover:text-white text-xs underline underline-offset-2">
+                  טעיתי במייל / שליחה מחדש
+                </button>
               </div>
             ) : (
               <div className="space-y-3">
                 <p className="text-white/55 text-xs text-center">── כניסה מהירה ──</p>
-                <button
-                  onClick={signInWithGoogle}
-                  disabled={heroLoading || loading}
-                  className="w-full flex items-center justify-center gap-2.5 bg-white/90 hover:bg-white rounded-xl px-4 py-2.5 text-sm font-semibold text-ink/80 transition-all disabled:opacity-50"
-                >
-                  <GoogleIcon />
-                  כניסה עם Google
-                </button>
-                <div className="relative flex items-center gap-2">
-                  <div className="flex-1 border-t border-white/15" />
-                  <span className="text-white/55 text-xs">או</span>
-                  <div className="flex-1 border-t border-white/15" />
-                </div>
+                {IS_INAPP ? (
+                  <InAppGoogleHint dark />
+                ) : (
+                  <>
+                    <button
+                      onClick={signInWithGoogle}
+                      disabled={heroLoading || loading}
+                      className="w-full flex items-center justify-center gap-2.5 bg-white/90 hover:bg-white rounded-xl px-4 py-2.5 text-sm font-semibold text-ink/80 transition-all disabled:opacity-50"
+                    >
+                      <GoogleIcon />
+                      כניסה עם Google
+                    </button>
+                    <div className="relative flex items-center gap-2">
+                      <div className="flex-1 border-t border-white/15" />
+                      <span className="text-white/55 text-xs">או</span>
+                      <div className="flex-1 border-t border-white/15" />
+                    </div>
+                  </>
+                )}
                 <div className="flex gap-2">
                   <input
                     className="flex-1 min-w-0 bg-white/10 border border-white/20 rounded-xl px-3 py-2.5 text-sm text-white placeholder-white/55 outline-none focus:border-white/50 transition-colors text-right"
@@ -361,19 +409,7 @@ export default function Login() {
             )}
           </div>
 
-          <p className="text-xs text-white/30">ללא כרטיס אשראי · ללא סיסמה · כניסה קלה במייל</p>
-          <div className="flex items-center justify-center gap-2 pt-1">
-            <span className="w-1.5 h-1.5 bg-grow rounded-full animate-pulse flex-shrink-0" />
-            <span className="text-xs text-white/35">
-              עכשיו נוצרת חוברת{" "}
-              <span
-                style={{ transition: "opacity 0.28s ease", opacity: subjectVisible ? 1 : 0 }}
-                className="text-brand font-semibold"
-              >
-                {SUBJECTS[subjectIdx]}
-              </span>
-            </span>
-          </div>
+          <p className="text-xs text-white/60">ללא כרטיס אשראי · ללא סיסמה · כניסה קלה במייל</p>
         </div>
       </section>
 
@@ -421,7 +457,7 @@ export default function Login() {
               </div>
               {/* Badge */}
               <div className="absolute -bottom-3 -right-2 bg-grow text-white rounded-xl shadow-lg px-3 py-1.5 flex items-center gap-1.5">
-                <span className="text-xs font-bold">⚡ נוצר ב-58 שניות</span>
+                <span className="text-xs font-bold">דוגמה להמחשה</span>
               </div>
             </div>
             {/* Benefits list */}
@@ -445,7 +481,7 @@ export default function Login() {
                 className="inline-flex items-center gap-2 bg-gradient-to-l from-brand to-magic text-white rounded-xl px-5 py-2.5 text-sm font-semibold hover:opacity-90 transition-opacity shadow-md mt-2"
               >
                 <span>✨ רוצי לראות חוברת אמיתית?</span>
-                <span className="text-white/60 text-xs font-normal">חינם, 60 שניות</span>
+                <span className="text-white/60 text-xs font-normal">חינם, תוך דקה-שתיים</span>
               </button>
             </div>
           </div>
@@ -459,13 +495,12 @@ export default function Login() {
           <p className="text-ink/65 mb-10 text-sm">מורה פרטית, מחנכת, או הורה שרוצה לעזור — בשבילי עובדת בשבילך</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {[
-              { Icon: IconTeacher, title: "מורה פרטית", desc: "חוברת ייחודית לכל תלמיד, בדיוק לפי הקשיים שלו. לא עוד שעות הכנה — 60 שניות במקום שעה", bg: "bg-gradient-to-br from-magic/15 to-magic/5", border: "border-magic/30", highlight: true },
+              { Icon: IconTeacher, title: "מורה פרטית", desc: "חוברת ייחודית לכל תלמיד, לפי מה שהוא צריך לתרגל. חוברת מוכנה בכמה דקות במקום שעה של הכנה", bg: "bg-gradient-to-br from-magic/15 to-magic/5", border: "border-magic/30" },
               { Icon: IconClass, title: "מחנכת כיתה", desc: "מבחן חצי שנתי, חוברת חזרה לפני בחינה, חוברת העשרה — לכל הכיתה בכמה לחיצות", bg: "bg-gradient-to-br from-grow/10 to-grow/5", border: "border-grow/20" },
               { Icon: IconParent, title: "הורה", desc: "תרגול בעולם שהילד אוהב — כדורגל, גיימינג, חיות. לומד בלי להרגיש שהוא לומד", bg: "bg-gradient-to-br from-brand/10 to-brand/5", border: "border-brand/20" },
-            ].map(({ Icon, title, desc, bg, border, highlight }) => (
-              <div key={title} className={`${bg} rounded-2xl p-6 text-center border ${border} shadow-sm ${highlight ? "ring-2 ring-magic/20 shadow-magic/10" : ""}`}>
-                {highlight && <div className="text-xs font-bold text-magic bg-magic/10 rounded-full px-3 py-1 inline-block mb-3">הכי פופולרי ⭐</div>}
-                <div className="flex justify-center mb-3"><Icon size={44} /></div>
+            ].map(({ Icon, title, desc, bg, border }) => (
+              <div key={title} className={`${bg} rounded-2xl p-6 text-center border ${border} shadow-sm`}>
+                                <div className="flex justify-center mb-3"><Icon size={44} /></div>
                 <h3 className="font-bold text-ink mb-2 font-display">{title}</h3>
                 <p className="text-ink/60 text-sm leading-relaxed">{desc}</p>
               </div>
@@ -479,9 +514,9 @@ export default function Login() {
         <div className="max-w-3xl mx-auto">
           <div className="grid grid-cols-3 gap-4 text-center">
             {[
-              { num: "3+", label: "שעות חינם בשבוע", sub: "שחוסכת מורה פרטית" },
-              { num: "60″", label: "זמן יצירת חוברת", sub: "במקום שעה של הכנה" },
-              { num: "₪3", label: "עלות לחוברת", sub: "בתוכנית מורה" },
+              { num: "2", label: "חוברות חינם", sub: "בלי כרטיס אשראי" },
+              { num: "1–2 דק'", label: "זמן יצירה משוער", sub: "תלוי במספר העמודים" },
+              { num: "≈₪3", label: "לחוברת", sub: "בתוכנית מורה (₪59 ל-20 חוברות)" },
             ].map(({ num, label, sub }) => (
               <div key={label}>
                 <div className="text-2xl sm:text-3xl font-bold text-magic font-display">{num}</div>
@@ -497,12 +532,12 @@ export default function Login() {
       <section className="py-14 px-5 bg-canvas">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-2xl font-bold text-ink mb-2 font-display">איך זה עובד?</h2>
-          <p className="text-ink/65 mb-10 text-sm">3 שלבים פשוטים — תוך פחות מדקה</p>
+          <p className="text-ink/65 mb-10 text-sm">3 שלבים פשוטים — תוך כמה דקות</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
             {[
               { num: "01", Icon: IconWrite, title: "בחרי תלמיד ונושא", desc: "שם, כיתה, העולם האהוב, יעד פדגוגי — או פשוט כתבי מה תרצי בחופשיות" },
-              { num: "02", Icon: IconSpark, title: "AI יוצר תוך 60 שניות", desc: "חוברת עבודה מלאה עם תרגילים, עמודים ומפתח תשובות — הכל בעברית, מותאם לרמת הילד" },
-              { num: "03", Icon: IconPrint, title: "הדפסי ומסרי", desc: "לחצי הדפס ← שמרי כ-PDF — קובץ A4 מוכן, כיתה של 30 ילדים תוך 3 דקות" },
+              { num: "02", Icon: IconSpark, title: "AI יוצר תוך דקה-שתיים", desc: "חוברת עבודה מלאה עם תרגילים, עמודים ומפתח תשובות — הכל בעברית, מותאם לרמת הילד" },
+              { num: "03", Icon: IconPrint, title: "הדפסי ומסרי", desc: "לחצי הדפס ← שמרי כ-PDF — קובץ A4 מוכן להדפסה" },
             ].map(({ num, Icon, title, desc }) => (
               <div key={num} className="relative bg-white rounded-2xl p-6 border border-ink/5 shadow-sm">
                 <div className="absolute -top-3 right-4 text-xs font-bold text-white bg-gradient-to-l from-brand to-magic rounded-full px-2.5 py-1">{num}</div>
@@ -524,7 +559,7 @@ export default function Login() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
               { icon: "🎯", title: "אישי לכל תלמיד", desc: "לפי שם, כיתה, עולם תוכן וקשיים ספציפיים" },
-              { icon: "📄", title: "1–20 עמודים", desc: "שער אישי, תרגילים, חשיבה, רפלקציה ומפתח" },
+              { icon: "📄", title: "1–8 עמודים", desc: "שער אישי, תרגילים, חשיבה, רפלקציה ומפתח" },
               { icon: "👥", title: "ניהול תלמידים", desc: "שמרי פרופיל לכל תלמיד — הגדרות נשמרות" },
               { icon: "☁️", title: "ארכיון בענן", desc: "כל החוברות שיצרת — גישה מכל מכשיר" },
             ].map(({ icon, title, desc }) => (
@@ -549,7 +584,7 @@ export default function Login() {
             <h2 className="text-2xl font-bold text-ink mb-2 font-display">חומרי יהדות לפי תכנית המפמ"ר</h2>
             <p className="text-ink/65 text-sm max-w-lg mx-auto leading-relaxed">
               מורות לחינוך דתי לאומי — עכשיו אפשר ליצור דפי עבודה, מבחנים וסיכומים בכל מקצועות היהדות,
-              מותאמים לתכנית הלימודים הרשמית של משרד החינוך.
+              לפי נושאי תכנית הלימודים של משרד החינוך.
             </p>
           </div>
 
@@ -585,7 +620,7 @@ export default function Login() {
               ))}
             </div>
             <p className="text-center text-xs text-ink/65">
-              כל החומרים מותאמים לתכנית הלימודים הרשמית · ציטוטי מקורות מדויקים · עברית תקנית · מוכן להדפסה A4
+              מבוסס על נושאי תכנית המפמ"ר · נוצר ב-AI — מומלץ לעבור על המקורות והציטוטים לפני חלוקה · מוכן להדפסה A4
             </p>
           </div>
         </div>
@@ -623,7 +658,7 @@ export default function Login() {
                           <li>✅ יודע כיתות, רמות, ותכנית ישראלית</li>
                           <li>✅ 3 שדות → לחיצה → מוכן</li>
                           <li>✅ ארכיון בענן לכל החוברות</li>
-                          <li>✅ 60 שניות</li>
+                          <li>✅ חוברת מעוצבת תוך דקה-שתיים</li>
                         </ul>
                       </div>
                     </div>
@@ -633,7 +668,7 @@ export default function Login() {
               },
               {
                 q: "כמה זמן לוקח ליצור חוברת?",
-                a: "בממוצע 45-90 שניות מרגע שלחצת 'צור חוברת'. מילוי הטופס לוקח עוד 30 שניות. כלומר — תוך פחות מ-2 דקות יש לך חוברת מוכנה להדפסה.",
+                a: "בדרך כלל דקה עד שתיים מרגע שלחצת 'צור חוברת', וחוברת ארוכה יכולה לקחת עד כמה דקות. מסך הטעינה מראה את ההתקדמות עמוד אחרי עמוד.",
               },
               {
                 q: "האם צריך ידע טכני או לדעת לכתוב פרומפטים?",
@@ -645,11 +680,11 @@ export default function Login() {
               },
               {
                 q: "אפשר לערוך את החוברת אחרי שנוצרה?",
-                a: "כרגע לא — אבל אפשר ליצור גרסה חדשה עם הנחיות מעודכנות. מורות רבות מוצאות שהחוברת יוצאת כל כך טובה שהן לא צריכות לערוך. אם יש תוספת שרצית — פשוט ציינו אותה בשדה 'הנחיות חופשיות'.",
+                a: "כרגע לא — אבל אפשר ליצור גרסה חדשה עם הנחיות מעודכנות. אם חסר משהו, כתבי אותו בשדה 'הנחיות חופשיות' וצרי גרסה חדשה.",
               },
               {
                 q: "האם הנתונים של התלמידים שלי מוגנים?",
-                a: "לחלוטין. בשבילי לא שומרת שמות תלמידים אמיתיים — רק את מה שאת מזינה (שם, כיתה, נושא). אנחנו עובדים עם Supabase שמצפין את כל הנתונים ועומד בתקנות GDPR. לא מוכרים נתונים לאף גורם.",
+                a: "אנחנו שומרים רק את מה שאת מזינה (שם פרטי או כינוי, כיתה, נושא, והערות אם הוספת). שם פרטי או כינוי מספיק — ואין צורך לכתוב אבחנות רפואיות. החוברות פרטיות כברירת מחדל ונפתחות לאחרים רק בקישור שאת משתפת. כדי ליצור את החוברת, הפרטים נשלחים לעיבוד אצל Anthropic (ארה\"ב). לא מוכרים נתונים לאף גורם, ואפשר לבקש מחיקה בכל עת. הפרטים המלאים במדיניות הפרטיות.",
               },
               {
                 q: "מה קורה אחרי 2 החוברות החינמיות?",
@@ -682,16 +717,16 @@ export default function Login() {
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-2xl font-bold text-ink mb-2 font-display">מחירים שקופים</h2>
           <p className="text-ink/65 mb-2 text-sm">מתחילים חינם, משדרגים כשרוצים</p>
-          <p className="text-xs text-magic font-medium mb-10">מורה פרטית = ₪120/שעה · חוברת בבשבילי = ₪3 · החישוב פשוט 🧮</p>
+          <p className="text-xs text-magic font-medium mb-10">בתוכנית מורה: ₪59 לחודש ל-20 חוברות ≈ ₪3 לחוברת</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
             {/* Teacher — most prominent, shown first on mobile */}
             <div className="bg-gradient-to-br from-magic/10 to-brand/10 rounded-2xl p-6 border-2 border-magic/40 shadow-float sm:scale-105 text-right relative overflow-hidden flex flex-col order-first sm:order-last">
               <div className="absolute top-3 left-3 bg-magic text-white text-xs rounded-full px-2.5 py-1 font-semibold">מומלץ למורות</div>
               <div className="text-2xl mb-2">🚀 מורה פרטית</div>
               <div className="text-3xl font-bold text-magic mb-1 font-display">₪59<span className="text-sm font-normal text-ink/40">/חודש</span></div>
-              <div className="text-xs text-magic/60 font-semibold mb-4">≈ ₪3 לחוברת · 20 שעות הכנה שנחסכות</div>
+              <div className="text-xs text-magic/60 font-semibold mb-4">≈ ₪3 לחוברת</div>
               <ul className="space-y-2 text-sm text-ink/70 mb-5 flex-1">
-                {["20 חוברות לחודש", "עד 20 עמודים לחוברת", "מיתוג אישי — לוגו + שם על כל חוברת", "מבחנים רשמיים ללא אימוג'ים", "מפתח תשובות אוטומטי", "ניהול תלמידים + ארכיון בענן", "תמיכה אישית ישירה"].map((f) => (
+                {["20 חוברות לחודש", "עד 8 עמודים לחוברת", "מיתוג אישי — לוגו + שם על כל חוברת", "מבחנים רשמיים ללא אימוג'ים", "מפתח תשובות אוטומטי", "ניהול תלמידים + ארכיון בענן", "תמיכה אישית ישירה"].map((f) => (
                   <li key={f} className="flex items-center gap-2"><span className="text-magic font-bold">✓</span>{f}</li>
                 ))}
               </ul>
@@ -721,7 +756,7 @@ export default function Login() {
               <div className="text-3xl font-bold text-brand mb-1 font-display">₪19<span className="text-sm font-normal text-ink/40">/חודש</span></div>
               <div className="text-xs text-ink/40 mb-4">ביטול בכל עת</div>
               <ul className="space-y-2 text-sm text-ink/70 mb-5">
-                {["5 חוברות לחודש", "עד 10 עמודים", "מפתח תשובות", "שמירה בענן"].map((f) => (
+                {["5 חוברות לחודש", "עד 8 עמודים", "מפתח תשובות", "שמירה בענן"].map((f) => (
                   <li key={f} className="flex items-center gap-2"><span className="text-brand">✓</span>{f}</li>
                 ))}
               </ul>
@@ -753,7 +788,7 @@ export default function Login() {
               ))}
             </div>
             <h2 className="text-2xl font-bold text-ink font-display mb-2">מוכנה להתחיל?</h2>
-            <p className="text-ink/65">2 חוברות חינם · ללא כרטיס אשראי · 30 שניות הרשמה</p>
+            <p className="text-ink/65">2 חוברות חינם · ללא כרטיס אשראי · הרשמה במייל בלי סיסמה</p>
           </div>
           <div className="bg-canvas rounded-2xl p-6 border border-ink/10 shadow-sm">
             {step === "verify" ? (
@@ -762,40 +797,46 @@ export default function Login() {
                   <span className="text-4xl">✉️</span>
                 </div>
                 <div className="space-y-1">
-                  <p className="font-bold text-ink text-xl font-display">בדוק את תיבת הדואר</p>
-                  <p className="text-ink/65 text-sm">שלחנו קישור כניסה לכתובת:</p>
+                  <p className="font-bold text-ink text-xl font-display">בדקי את תיבת הדואר</p>
+                  <p className="text-ink/65 text-sm">{recentlySent ? "כבר שלחנו לפני פחות מדקה קישור כניסה לכתובת:" : "שלחנו קישור כניסה לכתובת:"}</p>
                   <p className="text-magic font-semibold text-sm break-all">{email}</p>
                 </div>
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-700 leading-relaxed text-right">
-                  <p><strong>לא מצאת?</strong> בדוק ספאם / קידומי מכירות</p>
-                  <p className="mt-1">לחץ על הכפתור בתוך המייל — תיכנס ישירות לאפליקציה ✨</p>
+                  <p><strong>לא מצאת?</strong> בדקי בספאם / קידומי מכירות</p>
+                  <p className="mt-1">לחצי על הכפתור בתוך המייל — תיכנסי ישירות לאפליקציה ✨</p>
                 </div>
                 {error && <p className="text-red-500 text-sm text-center">{error}</p>}
                 {inboxFor(email) && (
                   <a href={inboxFor(email).url} target="_blank" rel="noopener noreferrer"
                     onClick={() => track("auth_open_inbox_click", { provider: inboxFor(email).name, location: "form" })}
                     className="block w-full bg-gradient-to-l from-brand to-magic text-white rounded-xl px-4 py-3 text-sm font-semibold hover:opacity-90 transition-opacity">
-                    📬 פתח את {inboxFor(email).name}
+                    📬 פתחי את {inboxFor(email).name}
                   </a>
                 )}
-                <button onClick={() => { track("auth_change_email_click", {}); setStep("email"); setError(""); }}
+                <button onClick={() => { track("auth_change_email_click", {}); setStep("email"); setError(""); setRecentlySent(false); }}
                   className="w-full text-sm text-ink/65 hover:text-magic transition-colors border border-ink/15 rounded-xl px-4 py-2.5 hover:border-magic/40">
-                  שנה מייל / שלח קישור מחדש
+                  שינוי מייל / שליחה מחדש
                 </button>
               </div>
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-ink/60 text-center">כניסה / הרשמה — בלי סיסמה</p>
-                <button onClick={signInWithGoogle} disabled={loading}
-                  className="w-full flex items-center justify-center gap-3 bg-white border border-ink/20 rounded-xl p-3.5 text-sm font-semibold text-ink/80 hover:border-ink/40 hover:bg-gray-50 transition-all shadow-sm disabled:opacity-50">
-                  <GoogleIcon />
-                  כניסה עם Google
-                </button>
-                <div className="relative flex items-center gap-3">
-                  <div className="flex-1 border-t border-ink/10" />
-                  <span className="text-xs text-ink/55">או עם מייל</span>
-                  <div className="flex-1 border-t border-ink/10" />
-                </div>
+                {IS_INAPP ? (
+                  <InAppGoogleHint />
+                ) : (
+                  <>
+                    <button onClick={signInWithGoogle} disabled={loading}
+                      className="w-full flex items-center justify-center gap-3 bg-white border border-ink/20 rounded-xl p-3.5 text-sm font-semibold text-ink/80 hover:border-ink/40 hover:bg-gray-50 transition-all shadow-sm disabled:opacity-50">
+                      <GoogleIcon />
+                      כניסה עם Google
+                    </button>
+                    <div className="relative flex items-center gap-3">
+                      <div className="flex-1 border-t border-ink/10" />
+                      <span className="text-xs text-ink/55">או עם מייל</span>
+                      <div className="flex-1 border-t border-ink/10" />
+                    </div>
+                  </>
+                )}
                 <input
                   className="w-full border border-ink/20 rounded-xl p-3 bg-white text-right outline-none focus:border-magic transition-colors"
                   placeholder="כתובת אימייל"
