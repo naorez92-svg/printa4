@@ -84,6 +84,23 @@
     .btn{display:inline-block;min-width:320px}
   }
 </style>
+<script>
+/* Meta Pixel for the static pack pages. The id below is filled at build time
+   from VITE_FB_PIXEL_ID (vite.config.js). No id = no pixel, bsTrack is a no-op.
+   No personal data is sent: event names, pack id and price only. */
+(function () {
+  var ID = "__FB_PIXEL_ID__";
+  window.bsTrack = function () {};
+  if (!/^\d{6,20}$/.test(ID)) return;
+  !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+    if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = "2.0"; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v;
+    s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+  fbq("set", "autoConfig", false, ID);
+  fbq("init", ID);
+  fbq("track", "PageView");
+  window.bsTrack = function (ev, params, opts) { try { fbq("track", ev, params || {}, opts || {}); } catch (e) {} };
+})();
+</script>
 </head>
 <body>
 
@@ -285,11 +302,16 @@
   document.querySelectorAll("[data-pack]").forEach(function (b) {
     b.addEventListener("click", function () {
       pack = b.getAttribute("data-pack");
+      bsTrack("InitiateCheckout", { content_ids: [pack], content_type: "product", value: PRICES[pack], currency: "ILS" });
       document.getElementById("buyTitle").textContent = TITLES[pack];
       err.textContent = ""; go.disabled = false; go.textContent = "להמשך לתשלום";
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
     });
   });
+  document.querySelectorAll("a.btn-free").forEach(function (a) {
+    a.addEventListener("click", function () { bsTrack("Lead", { content_name: "shemot_sample" }); });
+  });
+  var PRICES = { shemot: 39, tubishvat: 29, bundle: 55 };
   document.getElementById("buyCancel").addEventListener("click", function () { dlg.close(); });
   form.addEventListener("submit", function (e) {
     e.preventDefault();
