@@ -4,7 +4,9 @@
 //   MORNING_API_KEY_ID, MORNING_API_KEY_SECRET  – API key from Morning settings
 //   MORNING_ENV            – "production" (default) or "sandbox"
 //   MORNING_PLUGIN_ID      – optional clearing plugin id
-//   PACK_WEBHOOK_SECRET    – random string, signs the notify URL
+//   PACK_WEBHOOK_SECRET    – optional; otherwise the notify URL is signed with
+//                            a key derived from the service role key
+//   OWNER_EMAIL            – optional; gets an email when a payment can't be verified
 //   RESEND_API_KEY         – already used by the other email functions
 
 export const PACKS: Record<string, { title: string; price: number; files: string[] }> = {
@@ -59,8 +61,9 @@ async function hmacHex(key: string, msg: string) {
 }
 
 export async function orderSignature(orderId: string) {
-  const secret = Deno.env.get("PACK_WEBHOOK_SECRET");
-  if (!secret) throw new Error("PACK_WEBHOOK_SECRET missing");
+  const secret = Deno.env.get("PACK_WEBHOOK_SECRET") ??
+    (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ? `pack-webhook:${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` : "");
+  if (!secret) throw new Error("no signing key");
   return await hmacHex(secret, `order:${orderId}`);
 }
 
