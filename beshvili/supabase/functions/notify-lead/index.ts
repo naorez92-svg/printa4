@@ -13,7 +13,10 @@ const PLAN_LABELS: Record<string, string> = {
   teacher: "מורה פרטית (₪59/חודש)",
   pro:     "פרו",
   compass: "מצפן 🧭 — דוח (₪49)",
+  pack5:   "חבילת 5 חוברות (₪15, חד-פעמי)",
 };
+// List prices — a promised price below these is an intro/sale price.
+const LIST_PRICES: Record<string, number> = { parent: 19, teacher: 59 };
 
 function getCors(req: Request) {
   const origin = req.headers.get("origin") ?? "";
@@ -63,7 +66,7 @@ Deno.serve(async (req) => {
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     const name    = clean(body.name, 100);
     const phone   = clean(body.phone, 40) || null;
-    const planId  = ["parent", "teacher", "pro", "compass"].includes(body.plan) ? body.plan : "teacher";
+    const planId  = ["parent", "teacher", "pro", "compass", "pack5"].includes(body.plan) ? body.plan : "teacher";
     const method  = body.method === "bit" ? "bit" : body.method === "whatsapp" ? "whatsapp" : "unknown";
     // The price PROMISED at click time (sale first month ₪29/₪9) — dropping it
     // meant payment emails later demanded full price from sale-price leads.
@@ -132,7 +135,7 @@ Deno.serve(async (req) => {
       <tr><td style="padding:8px 0;color:#888;">אימייל</td><td style="padding:8px 0;"><a href="mailto:${esc(userEmail)}" style="color:#6C5CE7;">${esc(userEmail)}</a></td></tr>
       ${phone ? `<tr><td style="padding:8px 0;color:#888;">טלפון</td><td style="padding:8px 0;font-weight:bold;">${esc(phone)}</td></tr>` : ""}
       <tr><td style="padding:8px 0;color:#888;">תוכנית מבוקשת</td><td style="padding:8px 0;font-weight:bold;color:#6C5CE7;">${esc(planLabel)}</td></tr>
-      ${price ? `<tr><td style="padding:8px 0;color:#888;">מחיר שהובטח</td><td style="padding:8px 0;font-weight:bold;">₪${price}${price < 50 ? " (מבצע חודש ראשון)" : ""}</td></tr>` : ""}
+      ${price ? `<tr><td style="padding:8px 0;color:#888;">מחיר שהובטח</td><td style="padding:8px 0;font-weight:bold;">₪${price}${LIST_PRICES[planId] && price < LIST_PRICES[planId] ? " (מבצע חודש ראשון)" : ""}</td></tr>` : ""}
       <tr><td style="padding:8px 0;color:#888;">אמצעי תשלום</td><td style="padding:8px 0;">${esc(methodLabel)}</td></tr>
       <tr><td style="padding:8px 0;color:#888;">תוכנית נוכחית</td><td style="padding:8px 0;">${esc(currentPlan)}</td></tr>
       <tr><td style="padding:8px 0;color:#888;">חוברות שיצר/ה</td><td style="padding:8px 0;">${bookletCount}</td></tr>

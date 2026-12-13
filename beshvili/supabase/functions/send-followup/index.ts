@@ -418,7 +418,7 @@ Deno.serve(async (req) => {
         </p>
         <div style="background:#f0f0ff;border-radius:12px;padding:16px;margin:0 0 16px;text-align:center;">
           <p style="margin:0;color:#6C5CE7;font-weight:bold;">מורה פרטית חוסכת ~3 שעות הכנה בשבוע עם בשבילי</p>
-          <p style="margin:8px 0 0;color:#555;font-size:14px;">20 חוברות לחודש · עד 20 עמודים · מפתח תשובות אוטומטי</p>
+          <p style="margin:8px 0 0;color:#555;font-size:14px;">20 חוברות לחודש · עד 8 עמודים · מפתח תשובות אוטומטי</p>
         </div>
         <p style="color:#555;line-height:1.7;margin:0 0 16px;">
           תוכנית מורה: <strong style="color:#6C5CE7;">₪59/חודש</strong> — פחות מ-₪3 לחוברת.
@@ -509,7 +509,7 @@ Deno.serve(async (req) => {
         </p>
         <p style="color:#555;line-height:1.7;margin:0 0 16px;">
           כדי להמשיך לחסוך זמן כל שבוע — שדרגי לתוכנית מורה:
-          20 חוברות לחודש, עד 20 עמודים, מפתח תשובות. <strong style="color:#6C5CE7;">₪59/חודש</strong>.
+          20 חוברות לחודש, עד 8 עמודים, מפתח תשובות. <strong style="color:#6C5CE7;">₪59/חודש</strong>.
         </p>`;
 
     const ctaText = remaining > 0 ? "צרי חוברת עכשיו ✨" : "שדרגי לפרו 🚀";

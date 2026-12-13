@@ -176,7 +176,7 @@ export default function History({ isPro = false, onUpgrade, onCreateNew, onCreat
           <div>
             <div className="text-[11px] font-semibold text-grow/70 mb-0.5">⏱ סה״כ חסכת בהכנות</div>
             <div className="text-2xl font-bold text-grow font-display leading-none">~{totalSavedStr}</div>
-            <div className="text-[10px] text-ink/35 mt-1">{items.length} חוברות × ~45 דק׳ ממוצע</div>
+            <div className="text-[10px] text-ink/35 mt-1">הערכה: {items.length} חוברות × ~45 דק׳</div>
           </div>
           <div className="text-5xl">🏆</div>
         </div>

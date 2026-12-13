@@ -9,8 +9,16 @@
 // "standard events".
 //
 // Privacy: we deliberately send NO personal data (no email / phone / name) to
-// the pixel — only event names + non-PII counts. Advanced matching can be added
-// later via the Conversions API (server-side, in the Edge Function).
+// the pixel — only event names + non-PII counts. Meta also receives the page
+// URL with every event, so:
+//   • the pixel never loads on /b/<token> or /f/<token> (capability links to a
+//     child's booklet / feedback form);
+//   • it waits until Supabase has removed auth tokens / codes from the URL
+//     after a magic-link or Google redirect;
+//   • App.jsx strips the weekly-nudge params (child name, grade, goal…) from
+//     the address bar before this runs;
+//   • automatic configuration (button-text / page-metadata collection) is off.
+// What the pixel does is described in public/privacy.html — keep them in sync.
 //
 // Setup: set VITE_FB_PIXEL_ID in the build env (see .env.local.example). When
 // it's unset (local dev / preview), every function here is a safe no-op.
@@ -20,10 +28,25 @@ const PIXEL_ID = import.meta.env.VITE_FB_PIXEL_ID;
 
 let loaded = false;
 
+// Capability-link pages: the token in the path opens a child's booklet.
+const isPrivatePath = () => /^\/(b|f)\//.test(window.location.pathname);
+// Auth redirect leftovers that must never reach a third party.
+const AUTH_PARAM_RE = /(^|[?&#])(access_token|refresh_token|provider_token|token_hash|token|code|error|error_code|error_description)=/i;
+const urlHasAuthParams = () => AUTH_PARAM_RE.test(window.location.search) || AUTH_PARAM_RE.test(window.location.hash);
+// Weekly-nudge deep-link params (see App.jsx) — never send these to Meta.
+const CHILD_PARAM_RE = /[?&](wk|child|grade|goal|weak)=/i;
+
 // Inject the official Meta Pixel base snippet exactly once. Returns false (and
 // does nothing) when no pixel id is configured, so callers never have to guard.
-export function initPixel() {
+// If the URL still carries auth tokens (magic-link / OAuth redirect), wait for
+// Supabase to clean it (polls up to ~10s) and give up rather than leak them.
+export function initPixel(_tries = 0) {
   if (loaded || !PIXEL_ID || typeof window === "undefined") return false;
+  if (isPrivatePath()) return false;
+  if (urlHasAuthParams() || CHILD_PARAM_RE.test(window.location.search)) {
+    if (_tries < 33) setTimeout(() => initPixel(_tries + 1), 300);
+    return false;
+  }
   loaded = true;
 
   /* eslint-disable */
@@ -46,6 +69,8 @@ export function initPixel() {
   })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
   /* eslint-enable */
 
+  // No automatic button-text / page-metadata collection.
+  window.fbq("set", "autoConfig", false, PIXEL_ID);
   window.fbq("init", PIXEL_ID);
   window.fbq("track", "PageView");
   return true;
@@ -56,6 +81,8 @@ export function initPixel() {
 function emit(kind, name, params) {
   try {
     if (!PIXEL_ID || typeof window === "undefined" || typeof window.fbq !== "function") return;
+    // Same URL guards as initPixel: every event carries the current URL.
+    if (isPrivatePath() || urlHasAuthParams() || CHILD_PARAM_RE.test(window.location.search)) return;
     if (params && Object.keys(params).length) window.fbq(kind, name, params);
     else window.fbq(kind, name);
   } catch {

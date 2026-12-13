@@ -14,6 +14,11 @@
   },
   "redirects": [
     {
+      "source": "/packs",
+      "destination": "/packs.html",
+      "permanent": false
+    },
+    {
       "source": "/",
       "has": [
         {

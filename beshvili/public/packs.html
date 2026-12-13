@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<!--
+  עמוד ההזמנה של בשבילי – www.beshvili.com/packs
+  מצב הזמנות: data-orders="closed" = הכפתורים להזמנה מוסתרים, ומופיעה הודעת "ההזמנות נפתחות בקרוב".
+  לשנות ל-data-orders="open" רק אחרי: פתיחת תיק עוסק, מערכת קבלות, /terms.html באוויר,
+  ומילוי כל [פרטי העוסק] בעמוד (חפשו "[" – לא מפרסמים עמוד שיש בו סוגריים מרובעים).
+  תמונות וקובץ הדוגמה צריכים להיות בתיקייה /samples/ באתר.
+-->
+<html lang="he" dir="rtl" data-orders="closed">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חבילות דפי עבודה להדפסה – ספר שמות וט"ו בשבט | בשבילי</title>
+<meta name="description" content="דפי עבודה להדפסה לפרשות ספר שמות (כיתות ב׳–ד׳) ולט&quot;ו בשבט שחל השנה בשבת (כיתות א׳–ד׳). PDF בשחור־לבן. פרשת שמות להורדה חינם.">
+<meta property="og:title" content="בשבילי – דפי עבודה לספר שמות ולט&quot;ו בשבט">
+<meta property="og:description" content="לכל פרשה: דף קריאה, דף פעילות ושאלה לשולחן השבת. פרשת שמות המלאה – חינם להורדה.">
+<meta property="og:image" content="https://www.beshvili.com/samples/shemot-cover.png">
+<meta property="og:locale" content="he_IL">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#20184A;--canvas:#F7F6FB;--amber:#F4A02C;--purple:#6C5CE7;--teal:#1FB58F;--muted:#5b5677;--line:#e2dff0}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Assistant","Noto Sans Hebrew",Arial,sans-serif;font-size:18px;line-height:1.6;color:var(--ink);background:var(--canvas)}
+  a{color:var(--purple)}
+  img{max-width:100%;height:auto;display:block}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+  header.top{background:var(--ink);color:var(--canvas)}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+  .logo{font-weight:800;font-size:26px;color:var(--canvas);text-decoration:none}
+  .logo span{color:var(--amber)}
+  header.top nav a{color:var(--canvas);text-decoration:none;font-size:16px;margin-inline-start:14px}
+  h1{font-size:32px;line-height:1.2;margin:0 0 12px;font-weight:800}
+  h2{font-size:27px;line-height:1.25;margin:0 0 12px;font-weight:800}
+  h3{font-size:21px;margin:18px 0 6px}
+  section{padding:36px 0}
+  .hero{padding:34px 0 30px;background:#fff;border-bottom:1px solid var(--line)}
+  .hero img{max-width:420px;width:100%;margin:8px auto 0;border:1px solid var(--line);border-radius:10px}
+  .lead{font-size:19px;color:var(--ink);margin:0 0 8px}
+  .small{font-size:15px;color:var(--muted)}
+  .btn{display:block;text-align:center;font-weight:800;text-decoration:none;border-radius:14px;padding:15px 18px;font-size:20px;margin:14px 0 6px;border:0}
+  .btn-free{background:var(--amber);color:var(--ink);font-size:22px;padding:18px}
+  .btn-order{background:var(--teal);color:#fff}
+  .btn-q{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+  .soon{display:none;background:#fff;border:2px dashed var(--purple);border-radius:14px;padding:12px 16px;margin:14px 0 6px;font-weight:600;text-align:center}
+  html[data-orders="closed"] .order-only{display:none}
+  html[data-orders="closed"] .soon{display:block}
+  .cards{display:grid;gap:18px}
+  .card{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:20px}
+  .card .tag{display:inline-block;border-radius:999px;padding:2px 14px;font-weight:800;font-size:15px;color:#fff;background:var(--purple)}
+  .card.tub .tag{background:var(--teal)}
+  .card.bundle{border-color:var(--amber);border-width:3px}
+  .card.bundle .tag{background:var(--amber);color:var(--ink)}
+  .price{font-size:34px;font-weight:800;margin:6px 0 0}
+  .price small{font-size:16px;font-weight:600;color:var(--muted)}
+  ul.list{padding-inline-start:20px;margin:8px 0}
+  ul.list li{margin:4px 0}
+  .shabbat{background:#fff7e9;border-right:5px solid var(--amber);border-radius:10px;padding:10px 14px;margin:10px 0}
+  .gallery{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .gallery figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}
+  .gallery figcaption{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.35}
+  .steps{counter-reset:s;list-style:none;padding:0;margin:0}
+  .steps li{counter-increment:s;position:relative;padding:0 46px 14px 0}
+  .steps li::before{content:counter(s);position:absolute;right:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .seller{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5;margin:12px 0}
+  details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+  summary{font-weight:800;cursor:pointer}
+  details p{margin:8px 0 2px}
+  .alt{background:#fff}
+  .nw{white-space:nowrap}
+  footer{background:var(--ink);color:var(--canvas);padding:26px 0 34px;font-size:15px;line-height:1.7}
+  footer a{color:var(--canvas)}
+  @media (min-width:760px){
+    h1{font-size:44px}
+    h2{font-size:32px}
+    .hero-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center}
+    .cards{grid-template-columns:1fr 1fr}
+    .card.bundle{grid-column:1 / -1}
+    .gallery{grid-template-columns:repeat(3,1fr)}
+    .btn{display:inline-block;min-width:320px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="https://www.beshvili.com/">בשבילי<span>.</span></a>
+    <nav><a href="#packs">החבילות</a><a href="#how">איך מזמינים</a><a href="#faq">שאלות</a></nav>
+  </div>
+</header>
+
+<!-- 1. Hero -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>ספר שמות מתחיל ב־2 בינואר. הדפים לשולחן השבת כבר מוכנים.</h1>
+      <p class="lead">דפי עבודה להדפסה לפרשות השבוע ולט"ו בשבט, לכיתות א׳–ד׳: הסיפור במילים של ילדים, הפסוקים עצמם בניקוד מלא, פעילות, שאלה לשולחן השבת – ומפתח תשובות בשבילכם.</p>
+      <p class="small">קובץ PDF בשחור־לבן. מדפיסים בבית, בלי מסך.</p>
+      <a class="btn btn-free" href="/samples/sample-shemot.pdf" download>הורידו את פרשת שמות חינם</a>
+      <p class="small">5 עמודים: דף קריאה, דף פעילות ותשובות. בלי הרשמה.</p>
+    </div>
+    <div>
+      <img src="/samples/shemot-preview-2.png" width="1080" height="1528" alt="דף הפעילות של פרשת שמות, עם השאלה לשולחן השבת" fetchpriority="high">
+    </div>
+  </div>
+</section>
+
+<!-- 2. Packs -->
+<section id="packs">
+  <div class="wrap">
+    <h2>החבילות</h2>
+    <div class="cards">
+
+      <article class="card">
+        <span class="tag">פרשות השבוע</span>
+        <h3>ספר שמות – לכיתות ב׳–ד׳</h3>
+        <p class="price">39 ₪ <small>· 11 פרשות, משמות ועד פקודי</small></p>
+        <ul class="list">
+          <li><strong>26 עמודים:</strong> שער, דף הסבר להורים ולמורים, 22 דפי עבודה (דף קריאה ודף פעילות לכל פרשה) ו־2 עמודי מפתח תשובות.</li>
+          <li><strong>דף קריאה:</strong> סיפור הפרשה בעברית פשוטה, מילון קטן ושני פסוקים בניקוד מלא, עם מראה מקום.</li>
+          <li><strong>דף פעילות</strong> שמשתנה מפרשה לפרשה: סידור אירועים, שאלות הבנה, נכון/לא נכון, השלמה עם מחסן מילים, מתיחת קו, תפזורת וציור.</li>
+          <li><strong>שאלה לשולחן השבת</strong> בכל פרשה – מדברים עליה בסעודה, ומי שרוצה כותב רעיון במוצאי שבת.</li>
+          <li>מפתח תשובות מלא. מעוצב לשחור־לבן על A4.</li>
+        </ul>
+        <p class="small">מצטרפים באמצע? מקבלים את כל 11 הפרשות, ואפשר להשלים את מה שעבר.</p>
+        <a class="btn btn-order order-only" href="https://wa.me/972509139137?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%94%D7%96%D7%9E%D7%99%D7%9F%20%D7%90%D7%AA%20%D7%97%D7%91%D7%99%D7%9C%D7%AA%20%D7%A1%D7%A4%D7%A8%20%D7%A9%D7%9E%D7%95%D7%AA%20%2839%20%E2%82%AA%29">להזמנה בוואטסאפ · <span class="nw">39 ₪</span></a>
+        <div class="soon">ההזמנות נפתחות בקרוב. בינתיים – פרשת שמות חינם למעלה.</div>
+      </article>
+
+      <article class="card tub">
+        <span class="tag">ט"ו בשבט · מהדורת שבת</span>
+        <h3>חוברת ט"ו בשבט – לכיתות א׳–ד׳</h3>
+        <p class="price">29 ₪ <small>· 18 עמודים, 2 מסלולי קושי</small></p>
+        <div class="shabbat"><strong>השנה ט"ו בשבט חל בשבת</strong> (23.1.2027, שבת שירה). בראש כל דף כתוב מתי משתמשים בו: לפני שבת, בשבת בעל פה, או אחרי שבת.</div>
+        <ul class="list">
+          <li><strong>18 עמודים:</strong> 13 דפי פעילות, שער, דף להורים, מדריך "השנה: ט"ו בשבט בשבת" ו־2 עמודי מפתח תשובות.</li>
+          <li><strong>2 מסלולים:</strong> א׳–ב׳ (מנוקד: הקפה, התאמה וציור) ו־ג׳–ד׳ (מקורות ושאלות חשיבה), ודפים לכל המשפחה.</li>
+          <li>ראש השנה לאילן · שבעת המינים · ברכות הפירות (הכללים הבסיסיים; בשאלות מעשיות – לשאול רב) · סיפור חוני והחרוב · נטיעות.</li>
+          <li>חידות, 2 תפזורות ותשבץ. תכנון סדר ט"ו בשבט בבית.</li>
+          <li><strong>2 דפים לשולחן השבת</strong> – בעל פה, בלי כתיבה.</li>
+        </ul>
+        <p class="small">כדי להספיק להדפיס לפני השבת של 23.1 – כדאי להזמין עד יום חמישי 21.1.</p>
+        <a class="btn btn-order order-only" href="https://wa.me/972509139137?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%94%D7%96%D7%9E%D7%99%D7%9F%20%D7%90%D7%AA%20%D7%97%D7%95%D7%91%D7%A8%D7%AA%20%D7%98%22%D7%95%20%D7%91%D7%A9%D7%91%D7%98%20%2829%20%E2%82%AA%29">להזמנה בוואטסאפ · <span class="nw">29 ₪</span></a>
+        <div class="soon">ההזמנות נפתחות בקרוב.</div>
+      </article>
+
+      <article class="card bundle">
+        <span class="tag">שתיהן ביחד</span>
+        <h3>ספר שמות + ט"ו בשבט</h3>
+        <p class="price">55 ₪ <small>· חוסכים 13 ₪ לעומת קנייה בנפרד (39 + 29)</small></p>
+        <p>שני קבצי PDF, נשלחים יחד.</p>
+        <a class="btn btn-order order-only" href="https://wa.me/972509139137?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%94%D7%96%D7%9E%D7%99%D7%9F%20%D7%90%D7%AA%20%D7%A9%D7%AA%D7%99%20%D7%94%D7%97%D7%91%D7%99%D7%9C%D7%95%D7%AA%20%D7%99%D7%97%D7%93%20%E2%80%93%20%D7%A1%D7%A4%D7%A8%20%D7%A9%D7%9E%D7%95%D7%AA%20%D7%95%D7%98%22%D7%95%20%D7%91%D7%A9%D7%91%D7%98%20%2855%20%E2%82%AA%29">להזמנת שתיהן · <span class="nw">55 ₪</span></a>
+        <div class="soon">ההזמנות נפתחות בקרוב.</div>
+      </article>
+    </div>
+
+    <div class="seller order-only">
+      <strong>מוכר:</strong> [שם העסק] · עוסק מס' [מספר עוסק] · [כתובת] · [טלפון]<br>
+      מוצר דיגיטלי (PDF) · המחיר שמופיע הוא המחיר הסופי · אספקה בוואטסאפ עד 24 שעות בימי חול ·
+      ביטול: עד שליחת הקובץ – החזר מלא; אחרי השליחה – רק בקובץ פגום או טעות. <a href="/terms.html">מדיניות מלאה</a>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Samples -->
+<section class="alt" id="samples">
+  <div class="wrap">
+    <h2>ככה זה נראה – בלי טשטוש</h2>
+    <div class="gallery">
+      <figure><a href="/samples/shemot-cover.png"><img src="/samples/shemot-cover.png" width="1080" height="1528" loading="lazy" alt="שער חבילת ספר שמות"></a><figcaption>השער של חבילת ספר שמות</figcaption></figure>
+      <figure><a href="/samples/shemot-preview-1.png"><img src="/samples/shemot-preview-1.png" width="1080" height="1528" loading="lazy" alt="דף הקריאה של פרשת שמות"></a><figcaption>פרשת שמות – דף הקריאה: הסיפור, מילון קטן והפסוקים</figcaption></figure>
+      <figure><a href="/samples/shemot-preview-2.png"><img src="/samples/shemot-preview-2.png" width="1080" height="1528" loading="lazy" alt="דף הפעילות של פרשת שמות"></a><figcaption>פרשת שמות – דף הפעילות והשאלה לשולחן השבת</figcaption></figure>
+      <figure><a href="/samples/tubishvat-cover.png"><img src="/samples/tubishvat-cover.png" width="1080" height="1528" loading="lazy" alt="שער חוברת ט&quot;ו בשבט"></a><figcaption>השער של חוברת ט"ו בשבט – מהדורת שבת</figcaption></figure>
+      <figure><a href="/samples/tubishvat-preview-1.png"><img src="/samples/tubishvat-preview-1.png" width="1080" height="1528" loading="lazy" alt="דף שבעת המינים"></a><figcaption>שבעת המינים – מסלול א׳–ב׳</figcaption></figure>
+      <figure><a href="/samples/tubishvat-preview-2.png"><img src="/samples/tubishvat-preview-2.png" width="1080" height="1528" loading="lazy" alt="דף שבת שירה – עצים בפרשת בשלח"></a><figcaption>שבת שירה – עצים בפרשת בשלח (בעל פה, לשולחן השבת)</figcaption></figure>
+    </div>
+    <h3>רוצים לנסות לפני שקונים?</h3>
+    <a class="btn btn-free" href="/samples/sample-shemot.pdf" download>הורידו את פרשת שמות חינם</a>
+    <p class="small">5 עמודים להדפסה. בלי הרשמה ובלי להשאיר פרטים.</p>
+  </div>
+</section>
+
+<!-- 4. Why pay -->
+<section>
+  <div class="wrap">
+    <h2>למה לשלם, כשיש דפי פרשה בחינם?</h2>
+    <p>יש הרבה דפי פרשה בחינם. מה שונה כאן: מבנה קבוע לכל 11 הפרשות, הפסוקים עצמם בניקוד מלא, שאלה אחת לשולחן השבת ומפתח תשובות – כך שלא צריך לחפש כל שבוע מחדש. והכי פשוט: תורידו את פרשת שמות, ותחליטו אחרי שבת אחת.</p>
+  </div>
+</section>
+
+<!-- 5. How ordering works -->
+<section class="alt" id="how">
+  <div class="wrap">
+    <h2>איך מזמינים</h2>
+    <ol class="steps">
+      <li>לוחצים על כפתור ההזמנה. נפתח וואטסאפ ל־<span dir="ltr" class="nw">050-9139137</span> עם הודעה מוכנה. עונה קודם עוזר דיגיטלי מבוסס AI של בשבילי, ובכל שלב אפשר לבקש את נאור.</li>
+      <li>מאשרים שזה מוצר דיגיטלי (ראו מדיניות ביטול) ומקבלים את פרטי התשלום.</li>
+      <li>משלמים בביט. <span class="order-only">התשלום עובר לנאור עזרא, [שם העסק / מספר עוסק] – אותו שם שמופיע בביט.</span> לעולם לא נבקש מכם קוד, סיסמה או פרטי אשראי.</li>
+      <li>אחרי שנאור רואה את התשלום, הקובץ נשלח בוואטסאפ <strong>עד 24 שעות בימי חול</strong>, עם קבלה ופרטי העסקה. הזמנה מיום חמישי אחרי 20:00, משבת או מחג – עד מוצאי שבת או החג.</li>
+    </ol>
+    <p class="small">בשבת ובחג לא מטפלים בהזמנות.</p>
+    <a class="btn btn-q" href="https://wa.me/972509139137?text=%D7%A9%D7%9C%D7%95%D7%9D%2C%20%D7%99%D7%A9%20%D7%9C%D7%99%20%D7%A9%D7%90%D7%9C%D7%94%20%D7%A2%D7%9C%20%D7%94%D7%97%D7%91%D7%99%D7%9C%D7%95%D7%AA%20%D7%A9%D7%9C%20%D7%91%D7%A9%D7%91%D7%99%D7%9C%D7%99">יש לי שאלה (וואטסאפ)</a>
+  </div>
+</section>
+
+<!-- 6. FAQ -->
+<section id="faq">
+  <div class="wrap">
+    <h2>שאלות ותשובות</h2>
+
+    <details><summary>איך מדפיסים?</summary>
+      <p>על A4, בשחור־לבן, בבית או בכל מכון העתקות. אפשר להדפיס את אותו עמוד כמה פעמים לילדים שונים באותה משפחה.</p></details>
+
+    <details><summary>לאיזה גיל זה מתאים?</summary>
+      <p>ספר שמות – כיתות ב׳–ד׳ (בכיתה ב׳ מומלץ לקרוא יחד). ט"ו בשבט – כיתות א׳–ד׳, בשני מסלולים. מכיתה ה׳ ומעלה זה כנראה יהיה קל מדי.</p></details>
+
+    <details><summary>מי הכין את הדפים?</summary>
+      <p>את הדפים הכנתי, נאור, בעזרת כלי בינה מלאכותית (AI) – אותה טכנולוגיה שעליה בנוי האתר. הסיפור נכתב לפי פשט הפסוקים, ובמקומות שנוסף הסבר – לפי רש"י. הפסוקים מובאים כמו שהם ממהדורות שמופיעות בספריא (Sefaria), עם מראה מקום. שמות ה׳ כתובים בכינוי. רב לא עבר על החוברות, ולכן בשאלות הלכה מעשיות – למשל ברכות – כתוב בדפים לשאול רב. מצאתם טעות? כתבו לנו, ונשלח קובץ מתוקן לכל מי שקנה.</p></details>
+
+    <details><summary>מה עושים עם הדפים אחרי השימוש?</summary>
+      <p>בדפים יש פסוקים מהתורה. רבים נוהגים להניח דפים כאלה בגניזה. מומלץ לשאול את הרב שלכם.</p></details>
+
+    <details><summary>אני מורה. מותר להדפיס לכל הכיתה?</summary>
+      <p>כן. רכישה אחת מאפשרת להדפיס לתלמידים של כיתה אחת שאתם מלמדים, לאורך כל השנה. לא מעבירים את הקובץ עצמו הלאה – לא למורים אחרים, לא לקבוצות ולא לאתרים. למורה נוסף או לבית ספר – כתבו לנו.</p></details>
+
+    <details><summary>אפשר לבטל ולקבל החזר?</summary>
+      <p>עד שהקובץ נשלח – כן, החזר מלא. אחרי שהקובץ נשלח אי אפשר לבטל, כי זה מוצר דיגיטלי (מידע). קובץ פגום, שגוי או עם טעות מהותית – נתקן, ואם לא נצליח נחזיר את הכסף. <a href="/terms.html">המדיניות המלאה</a></p></details>
+
+    <details><summary>אילו פרטים אתם שומרים עליי?</summary>
+      <p>את מספר הטלפון, את תוכן השיחה בוואטסאפ, את פרטי ההזמנה (חבילה, סכום, מועד, ומאיזה פרסום הגעתם) ואת שם המשלם כפי שמופיע בביט. העוזר בוואטסאפ מופעל על ידי ספק בינה מלאכותית חיצוני, שמעבד את ההודעות כדי לענות. אנחנו לא מבקשים שום פרט על הילדים. לא נשלח לכם פרסומות בלי שהסכמתם. <a href="/privacy.html">מדיניות הפרטיות</a></p></details>
+
+    <details><summary>אין לי ביט. מה עושים?</summary>
+      <p>כתבו לנו בוואטסאפ, ונמצא דרך אחרת לשלם.</p></details>
+
+    <details><summary>מצאתי טעות. מה עושים?</summary>
+      <p>כתבו לנו בוואטסאפ עם מספר העמוד. נתקן ונשלח קובץ מעודכן לכל מי שקנה.</p></details>
+  </div>
+</section>
+
+<!-- 7. Refund summary -->
+<section class="alt">
+  <div class="wrap">
+    <h2>מדיניות ביטול – בקצרה</h2>
+    <ul class="list">
+      <li>עד שהקובץ נשלח: אפשר לבטל ולקבל החזר מלא, בלי דמי ביטול.</li>
+      <li>אחרי שהקובץ נשלח: זהו מוצר דיגיטלי (מידע), ולכן אין זכות ביטול (סעיף 14ג(ד) לחוק הגנת הצרכן).</li>
+      <li>קובץ פגום, שגוי או עם טעות מהותית: נתקן, ואם לא נצליח – נחזיר את הכסף.</li>
+    </ul>
+    <p><a href="/terms.html">תנאי השימוש ומדיניות הביטול המלאה</a></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div><strong>בשבילי</strong> · [שם העסק] · עוסק מס' [מספר עוסק] · [כתובת] · [טלפון]</div>
+    <div>וואטסאפ: <a href="https://wa.me/972509139137"><span dir="ltr">050-9139137</span></a> · <a href="/terms.html">תנאי שימוש ומדיניות ביטול</a> · <a href="/privacy.html">מדיניות פרטיות</a></div>
+    <div>החבילות לשימוש אישי או לכיתה אחת. נוסח הפסוקים: ספריא (Sefaria).</div>
+  </div>
+</footer>
+
+</body>
+</html>

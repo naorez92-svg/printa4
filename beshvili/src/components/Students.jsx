@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import QuickCreate from "./QuickCreate";
 import StudentHistory from "./StudentHistory";
@@ -38,55 +38,18 @@ function avatarColor(name) {
   return AVATAR_COLORS[code % AVATAR_COLORS.length];
 }
 
-async function uploadPhoto(file) {
-  if (file.size > 5 * 1024 * 1024) { alert("תמונה גדולה מדי — מקסימום 5MB"); return null; }
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const ext = file.name.split(".").pop() || "jpg";
-  // Unguessable filename (random UUID) so a leaked photo URL can't be used to
-  // brute-force a user's other children's photos. See Create.jsx for rationale.
-  const rand = (crypto?.randomUUID?.() ?? `${Date.now()}-${Math.round(Math.random() * 1e9)}`);
-  const path = `${user.id}/${rand}.${ext}`;
-  const { error } = await supabase.storage.from("child-photos").upload(path, file, { upsert: true });
-  if (error) {
-    console.error("photo upload:", error);
-    alert("העלאת התמונה נכשלה — ודאי שהקובץ הוא תמונה תקינה (JPG/PNG) עד 5MB");
-    return null;
-  }
-  const { data: { publicUrl } } = supabase.storage.from("child-photos").getPublicUrl(path);
-  return publicUrl;
-}
-
-function PhotoUploader({ photoUrl, uploading, inputRef, onFileChange, onRemove }) {
+// New child-photo uploads are switched off (privacy — minors' photos). An
+// already-saved photo is still shown on the edit form so it can be removed.
+function SavedPhoto({ photoUrl, onRemove }) {
+  if (!photoUrl) return null;
   return (
     <div className="flex items-center gap-3">
-      <input type="file" ref={inputRef} accept="image/*" onChange={onFileChange} className="hidden" />
-      <div
-        onClick={() => !uploading && inputRef.current?.click()}
-        className={`relative flex-shrink-0 w-12 h-12 rounded-full border-2 border-dashed cursor-pointer overflow-hidden flex items-center justify-center transition-colors ${photoUrl ? "border-grow" : "border-magic/30 hover:border-magic/60"}`}
-      >
-        {uploading ? (
-          <div className="w-4 h-4 border-2 border-magic border-t-transparent rounded-full animate-spin" />
-        ) : photoUrl ? (
-          <img src={photoUrl} alt="" className="w-full h-full object-cover" />
-        ) : (
-          <span className="text-lg">📷</span>
-        )}
+      <div className="relative flex-shrink-0 w-12 h-12 rounded-full border-2 border-grow overflow-hidden">
+        <img src={photoUrl} alt="" className="w-full h-full object-cover" />
       </div>
-      <div className="flex-1 text-right">
-        {uploading ? (
-          <p className="text-xs text-ink/50">טוען תמונה...</p>
-        ) : photoUrl ? (
-          <div className="flex items-center justify-between">
-            <button type="button" onClick={onRemove} className="text-xs text-red-400 hover:text-red-600 transition-colors">הסר ×</button>
-            <p className="text-xs text-grow font-medium">תמונה תופיע בשער ✓</p>
-          </div>
-        ) : (
-          <div>
-            <p className="text-xs text-ink/50">תמונת פרופיל <span className="text-ink/30">(אופציונלי)</span></p>
-            <p className="text-xs text-ink/30">תופיע בשער החוברת</p>
-          </div>
-        )}
+      <div className="flex-1 flex items-center justify-between">
+        <button type="button" onClick={onRemove} className="text-xs text-red-400 hover:text-red-600 transition-colors">הסרת התמונה ×</button>
+        <p className="text-xs text-grow font-medium">תמונה שמורה</p>
       </div>
     </div>
   );
@@ -201,9 +164,6 @@ export default function Students({ onBookletSaved, remaining, isPro, bookletCoun
   const [saveError, setSaveError] = useState(null);
   const [showAdd, setShowAdd]     = useState(false);
   const [form, setForm]           = useState(EMPTY);
-  const [photoUrl, setPhotoUrl]   = useState(null);
-  const [photoUploading, setPhotoUploading] = useState(false);
-  const addPhotoRef = useRef(null);
   const [saving, setSaving]       = useState(false);
   const [quickCreate, setQuickCreate] = useState(null);
   const [history, setHistory]         = useState(null);
@@ -212,8 +172,6 @@ export default function Students({ onBookletSaved, remaining, isPro, bookletCoun
   const [deleteError, setDeleteError] = useState(null);
   const [editForm, setEditForm]       = useState(null);
   const [editPhotoUrl, setEditPhotoUrl] = useState(null);
-  const [editPhotoUploading, setEditPhotoUploading] = useState(false);
-  const editPhotoRef = useRef(null);
 
   const fetchStudents = async () => {
     const { data, error } = await supabase
@@ -228,25 +186,6 @@ export default function Students({ onBookletSaved, remaining, isPro, bookletCoun
 
   useEffect(() => { fetchStudents(); }, []);
 
-  const handleAddPhoto = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setPhotoUploading(true);
-    const url = await uploadPhoto(file);
-    if (url) setPhotoUrl(url);
-    setPhotoUploading(false);
-    e.target.value = "";
-  };
-
-  const handleEditPhoto = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setEditPhotoUploading(true);
-    const url = await uploadPhoto(file);
-    if (url) setEditPhotoUrl(url);
-    setEditPhotoUploading(false);
-    e.target.value = "";
-  };
 
   const addStudent = async () => {
     if (!form.name.trim()) return;
@@ -261,13 +200,11 @@ export default function Students({ onBookletSaved, remaining, isPro, bookletCoun
       level: form.level,
       special_needs: form.special_needs.trim() || null,
       worlds: [form.world],
-      photo_url: photoUrl || null,
     });
     setSaving(false);
     if (error) { setSaveError("השמירה נכשלה — נסה שנית"); return; }
     setShowAdd(false);
     setForm(EMPTY);
-    setPhotoUrl(null);
     fetchStudents();
   };
 
@@ -392,13 +329,6 @@ export default function Students({ onBookletSaved, remaining, isPro, bookletCoun
             onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
           />
 
-          <PhotoUploader
-            photoUrl={photoUrl}
-            uploading={photoUploading}
-            inputRef={addPhotoRef}
-            onFileChange={handleAddPhoto}
-            onRemove={() => setPhotoUrl(null)}
-          />
 
           <select
             className="w-full border border-ink/20 rounded-xl p-3 bg-canvas/50 text-right outline-none focus:border-magic"
@@ -450,7 +380,7 @@ export default function Students({ onBookletSaved, remaining, isPro, bookletCoun
               {saving ? "שומר..." : "💾 שמור תלמיד"}
             </button>
             <button
-              onClick={() => { setShowAdd(false); setForm(EMPTY); setPhotoUrl(null); setSaveError(null); }}
+              onClick={() => { setShowAdd(false); setForm(EMPTY); setSaveError(null); }}
               className="px-5 border border-ink/15 rounded-xl text-ink/50 hover:text-ink transition-colors"
             >
               ביטול
@@ -513,11 +443,8 @@ export default function Students({ onBookletSaved, remaining, isPro, bookletCoun
                   onChange={e => setEditForm(p => ({ ...p, name: e.target.value }))}
                   placeholder="שם *"
                 />
-                <PhotoUploader
+                <SavedPhoto
                   photoUrl={editPhotoUrl}
-                  uploading={editPhotoUploading}
-                  inputRef={editPhotoRef}
-                  onFileChange={handleEditPhoto}
                   onRemove={() => setEditPhotoUrl(null)}
                 />
                 <select

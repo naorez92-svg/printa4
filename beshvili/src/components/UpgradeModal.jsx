@@ -4,7 +4,10 @@ import { track } from "../hooks/useEvents";
 
 const WA = "972509139137";
 const BIT_PHONE = "0509139137";
-const SALE_EXPIRY_KEY = "beshvili_sale_expiry";
+// Intro price: first month discounted for the first 48 hours after SIGN-UP.
+// The window is anchored to the account's created_at (same on every device and
+// browser) — it used to start from a per-browser localStorage stamp, so every
+// new browser showed a fresh 48h countdown (fake urgency).
 const SALE_HOURS = 48;
 
 // One-time pack — the no-commitment offer for users who won't subscribe yet.
@@ -17,7 +20,7 @@ const PACK = {
   price: 15,
   booklets: 5,
   color: "blue",
-  features: ["5 חוברות מלאות — תשלום אחד, בלי מנוי", "עד 10 עמודים לחוברת", "מפתח תשובות", "בלי תאריך תפוגה — מתי שנוח לך"],
+  features: ["5 חוברות מלאות — תשלום אחד, בלי מנוי", "עד 8 עמודים לחוברת", "מפתח תשובות", "בלי תאריך תפוגה — מתי שנוח לך"],
 };
 
 const PLANS = [
@@ -30,7 +33,7 @@ const PLANS = [
     booklets: 5,
     pages: 10,
     color: "blue",
-    features: ["5 חוברות לחודש (בכל גודל)", "עד 10 עמודים לחוברת", "מפתח תשובות", "שמירה בענן"],
+    features: ["5 חוברות לחודש (בכל גודל)", "עד 8 עמודים לחוברת", "מפתח תשובות", "שמירה בענן"],
   },
   {
     id: "teacher",
@@ -42,25 +45,12 @@ const PLANS = [
     pages: 20,
     color: "purple",
     badge: "מומלץ",
-    features: ["20 חוברות לחודש (בכל גודל)", "עד 20 עמודים לחוברת — עמודים לא נספרים במכסה", "מפתח תשובות אוטומטי", "ניהול פרופילי תלמידים", "שמירה בענן לצמיתות", "תמיכה אישית ישירה"],
+    features: ["20 חוברות לחודש (בכל גודל)", "עד 8 עמודים לחוברת — עמודים לא נספרים במכסה", "מפתח תשובות אוטומטי", "ניהול פרופילי תלמידים", "שמירה בענן לצמיתות", "תמיכה אישית ישירה"],
   },
 ];
 
-function getOrCreateSaleExpiry() {
-  try {
-    let expiry = localStorage.getItem(SALE_EXPIRY_KEY);
-    if (!expiry) {
-      expiry = String(Date.now() + SALE_HOURS * 3600 * 1000);
-      localStorage.setItem(SALE_EXPIRY_KEY, expiry);
-    }
-    return Number(expiry);
-  } catch {
-    return 0; // storage blocked (private browsing, ITP) — show no timer
-  }
-}
-
-function getSecondsLeft() {
-  return Math.max(0, Math.floor((getOrCreateSaleExpiry() - Date.now()) / 1000));
+function secondsUntil(endsAtMs) {
+  return endsAtMs ? Math.max(0, Math.floor((endsAtMs - Date.now()) / 1000)) : 0;
 }
 
 function formatCountdown(s) {
@@ -75,7 +65,8 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
   const [name, setName]   = useState("");
   const [phone, setPhone] = useState("");
   const [sent, setSent]   = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(getSecondsLeft);
+  const [saleEndsAt, setSaleEndsAt] = useState(null); // ms; null until the account's created_at is known
+  const [secondsLeft, setSecondsLeft] = useState(0);
   const [lockedPrice, setLockedPrice] = useState(null);
   const dialogRef = useRef(null);
 
@@ -90,9 +81,20 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
   useEffect(() => { track("upgrade_modal_opened", { source, bookletCount }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const id = setInterval(() => setSecondsLeft(getSecondsLeft()), 1000);
-    return () => clearInterval(id);
+    let cancelled = false;
+    supabase.auth.getSession().then(({ data }) => {
+      const created = Date.parse(data?.session?.user?.created_at ?? "");
+      if (!cancelled && Number.isFinite(created)) setSaleEndsAt(created + SALE_HOURS * 3600 * 1000);
+    }).catch(() => {});
+    return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    setSecondsLeft(secondsUntil(saleEndsAt));
+    if (!saleEndsAt) return;
+    const id = setInterval(() => setSecondsLeft(secondsUntil(saleEndsAt)), 1000);
+    return () => clearInterval(id);
+  }, [saleEndsAt]);
 
   // Close on Esc — keyboard/screen-reader users must be able to dismiss the modal
   // without relying on the mouse-only backdrop click.
@@ -190,7 +192,7 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
             would be misleading) */}
         {saleActive && !!plan.salePrice && (
           <div className="bg-gradient-to-l from-red-500 to-orange-400 rounded-2xl px-4 py-2.5 text-white text-center -mx-2">
-            <p className="text-[11px] font-bold tracking-wide">🔥 מחיר מיוחד לחודש הראשון — נגמר בעוד</p>
+            <p className="text-[11px] font-bold tracking-wide">מחיר היכרות לחודש הראשון — ב-48 השעות הראשונות מההרשמה. נותרו:</p>
             <p className="font-mono text-2xl font-bold tracking-widest leading-tight">{formatCountdown(secondsLeft)}</p>
           </div>
         )}
@@ -208,9 +210,9 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
         {bookletCount > 0 && (
           <div className="bg-grow/8 border border-grow/20 rounded-xl px-3 py-2 text-center">
             <p className="text-xs font-semibold text-grow">
-              כבר חסכת ~{bookletCount * 45 >= 60 ? `${(bookletCount * 45 / 60).toFixed(1).replace(".0","")} שעות` : `${bookletCount * 45} דק'`} עם בשבילי 🎉
+              כבר חסכת בערך {bookletCount * 45 >= 60 ? `${(bookletCount * 45 / 60).toFixed(1).replace(".0","")} שעות` : `${bookletCount * 45} דק'`} עם בשבילי 🎉
             </p>
-            <p className="text-[10px] text-ink/45 mt-0.5">שדרגי וחסכי עוד 15 שעות בכל חודש</p>
+            <p className="text-[10px] text-ink/45 mt-0.5">הערכה: כ-45 דקות הכנה לכל חוברת</p>
           </div>
         )}
 
@@ -224,11 +226,11 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
           </div>
         ) : selectedPlan === "teacher" ? (
           <div className="bg-magic/8 border border-magic/20 rounded-2xl px-3 py-2.5 text-right">
-            <p className="text-xs font-semibold text-magic">20 חוברות = 20 שעות הכנה שנחסכות 💡</p>
+            <p className="text-xs font-semibold text-magic">20 חוברות בחודש לתלמידים שלך 💡</p>
             <p className="text-xs text-ink/60 mt-0.5">
               {saleActive
-                ? <>מורה פרטית גובה ₪120/שעה — ₪29 לחודש ראשון זה <strong className="text-magic">ROI של 80x</strong></>
-                : <>מורה פרטית גובה ₪120/שעה — ₪59 לחודש זה <strong className="text-magic">ROI של 40x</strong></>}
+                ? <>₪29 לחודש הראשון ≈ <strong className="text-magic">₪1.5 לחוברת</strong></>
+                : <>₪59 לחודש ≈ <strong className="text-magic">₪3 לחוברת</strong></>}
             </p>
           </div>
         ) : (
@@ -304,7 +306,7 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-sm font-bold text-ink">🎟️ לא מוכנה למנוי? חבילת 5 חוברות</p>
-              <p className="text-[11px] text-ink/50 mt-0.5">תשלום חד-פעמי · בלי התחייבות · עד 10 עמודים + מפתח תשובות</p>
+              <p className="text-[11px] text-ink/50 mt-0.5">תשלום חד-פעמי · בלי התחייבות · עד 8 עמודים + מפתח תשובות</p>
             </div>
             <span className="text-lg font-bold text-blue-600 flex-shrink-0">₪15</span>
           </div>
@@ -328,7 +330,7 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
             <div className="text-4xl">💙</div>
             <p className="font-semibold text-ink">תשלחי {displayPrice} ₪ בביט למספר:</p>
             <p className="text-2xl font-bold text-brand tracking-widest">{BIT_PHONE}</p>
-            <p className="text-sm text-ink/50">אחרי ששלחת — שלחי לנו וואטסאפ ונפעיל תוך שעה</p>
+            <p className="text-sm text-ink/50">אחרי ששלחת — שלחי לנו וואטסאפ ונפעיל בדרך כלל תוך שעה (בשעות הפעילות)</p>
             <a
               href={`https://wa.me/${WA}?text=${encodeURIComponent(`שלום! שלחתי ${displayPrice} ₪ בביט לתוכנית ${plan.title}, אפשר להפעיל? 🙏`)}`}
               target="_blank" rel="noopener noreferrer"
@@ -374,7 +376,7 @@ export default function UpgradeModal({ onClose, bookletCount = 0, source = "unkn
             </button>
 
             <p className="text-xs text-ink/30 text-center">
-              {plan.id === "pack5" ? "תשלום אחד, בלי מנוי" : "ביטול בכל עת"} · פעילה תוך שעה{saleActive && plan.salePrice ? " · מחיר מיוחד לחודש ראשון" : ""}
+              {plan.id === "pack5" ? "תשלום אחד, בלי מנוי" : "ביטול בכל עת"} · מופעל בדרך כלל תוך שעה בשעות הפעילות{saleActive && plan.salePrice ? " · מחיר מיוחד לחודש ראשון" : ""}
             </p>
           </div>
         )}

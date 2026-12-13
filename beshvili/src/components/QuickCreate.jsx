@@ -18,7 +18,7 @@ const SUBJECTS = [
   ["גאוגרפיה", "🗺️"],
 ];
 const WORLDS = ["כדורגל", "גיימינג", "חיות", "חלל", "בישול", "מוזיקה", "סוסים", "נינג'ה", "פוקימון", "מינקראפט"];
-const PAGE_OPTIONS = [2, 5, 7, 10];
+const PAGE_OPTIONS = [2, 4, 6, 8]; // mirrors server page caps (8)
 const LOADING_MSGS = [
   "קורא את הבקשה שלך...",
   "מתכנן את מבנה החוברת...",
@@ -35,7 +35,7 @@ export default function QuickCreate({ student, onClose, onSaved, remaining, isPr
   const [subject, setSubject]       = useState(initialSubject);
   const [world, setWorld]           = useState(student.worlds?.[0] || initialWorld);
   const [specificGoal, setSpecificGoal] = useState("");
-  const [pageCount, setPageCount]   = useState(isPro ? 5 : 2);
+  const [pageCount, setPageCount]   = useState(isPro ? 4 : 2);
   const [loading, setLoading]       = useState(false);
   const [loadingMsgIdx, setLoadingMsgIdx] = useState(0);
   const [streamChars, setStreamChars] = useState(0);

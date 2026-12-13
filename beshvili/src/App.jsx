@@ -18,10 +18,17 @@ const BookletFeedback = lazy(() => import("./pages/BookletFeedback"));
 // query string. Stash it before anything else runs; Dashboard consumes and
 // clears it after login (24h freshness guard there).
 try {
-  if (new URLSearchParams(window.location.search).get("wk") === "1") {
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.get("wk") === "1") {
     localStorage.setItem("beshvili_wk_starter", JSON.stringify({ search: window.location.search, at: Date.now() }));
+    // The stash now holds the starter (Dashboard falls back to it), so strip the
+    // child's name / grade / goal from the address bar BEFORE main.jsx calls
+    // initPixel(): Meta receives the page URL with every pixel event.
+    ["wk", "child", "grade", "goal", "level", "weak"].forEach((k) => qs.delete(k));
+    const rest = qs.toString();
+    window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
   }
-} catch { /* storage blocked — deep link degrades gracefully */ }
+} catch { /* storage blocked — deep link degrades gracefully (and the pixel stays off for this URL) */ }
 
 // /b/:token — public booklet share page (no auth needed)
 const shareMatch = window.location.pathname.match(/^\/b\/([0-9a-f-]{36})$/i);

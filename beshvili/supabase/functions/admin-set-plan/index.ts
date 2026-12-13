@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
     <div style="font-size:40px;text-align:center;">🎉</div>
     <h2 style="color:#20184A;text-align:center;margin:8px 0 14px;">${plan === "pack5" ? "החבילה שלך פעילה!" : "המנוי שלך פעיל!"}</h2>
     <p style="font-size:15px;color:#333;text-align:center;">${plan === "pack5"
-      ? `<strong style="color:#6C5CE7;">5 חוברות מלאות</strong> נוספו לחשבון (עד 10 עמודים + מפתח תשובות) — בלי מנוי, בלי תפוגה. אפשר להתחיל ליצור עכשיו.`
+      ? `<strong style="color:#6C5CE7;">5 חוברות מלאות</strong> נוספו לחשבון (עד 8 עמודים + מפתח תשובות) — בלי מנוי, בלי תפוגה. אפשר להתחיל ליצור עכשיו.`
       : `תוכנית <strong style="color:#6C5CE7;">${PLAN_LABEL[plan]}</strong> הופעלה — אפשר להתחיל ליצור עכשיו.`}</p>
     <div style="text-align:center;margin:22px 0 8px;">
       <a href="https://beshvili.com" style="display:inline-block;background:#6C5CE7;color:white;padding:13px 30px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px;">✨ ליצירת החוברת הבאה</a>

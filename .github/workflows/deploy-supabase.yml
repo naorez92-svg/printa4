@@ -2,6 +2,9 @@ name: Deploy Supabase (migrations + Edge Function)
 
 on:
   push:
+    # Production deploy: only main. Without this filter every push to a
+    # feature branch tried to deploy functions and migrations to the live project.
+    branches: [main]
     paths:
       - 'beshvili/supabase/functions/**'
       - 'beshvili/supabase/migrations/**'
@@ -16,7 +19,9 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: CLI 3.x+ needs --yes / --remote and broke this job (Dec 2026).
+          # 2.122.1 is the v2 stable line that last deployed successfully.
+          version: 2.122.1
           # Authenticate the "resolve latest CLI release" GitHub API call. Without a
           # token it uses the 60/hour unauthenticated limit shared across runners and
           # fails with "rate limit exceeded" — which silently blocked every Edge
@@ -146,7 +151,9 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: CLI 3.x+ needs --yes / --remote and broke this job (Dec 2026).
+          # 2.122.1 is the v2 stable line that last deployed successfully.
+          version: 2.122.1
           # Authenticate the "resolve latest CLI release" GitHub API call. Without a
           # token it uses the 60/hour unauthenticated limit shared across runners and
           # fails with "rate limit exceeded" — which silently blocked every Edge
@@ -160,7 +167,7 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Run DB migrations
-        run: supabase db push --include-all
+        run: supabase db push --linked --include-all --yes
         working-directory: beshvili
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
