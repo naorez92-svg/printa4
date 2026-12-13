@@ -5,10 +5,13 @@
   לשנות ל-data-orders="open" רק אחרי שמפתחות Morning הוגדרו כסודות ב-Supabase ובוצעה קנייה אמיתית אחת לבדיקה.
   כפתורי ההזמנה פותחים טופס (שם + מייל) ששולח ל-create-pack-checkout ומעביר לדף התשלום המאובטח של Morning.
   תמונות וקובץ הדוגמה צריכים להיות בתיקייה /samples/ באתר.
+  קישור בדיקה: /packs?preview=bk7q2 פותח את כפתורי ההזמנה רק בדפדפן שנכנס דרכו, כדי לבדוק את Morning
+  לפני פתיחת המכירות לכולם. לא לפרסם את הקישור.
 -->
 <html lang="he" dir="rtl" data-orders="closed">
 <head>
 <meta charset="utf-8">
+<script>if(/[?&]preview=bk7q2(&|$)/.test(location.search)&&document.documentElement.getAttribute("data-orders")==="closed")document.documentElement.setAttribute("data-orders","open");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>חבילות דפי עבודה להדפסה – ספר שמות וט"ו בשבט | בשבילי</title>
 <meta name="description" content="דפי עבודה להדפסה לפרשות ספר שמות (כיתות ב׳–ד׳) ולט&quot;ו בשבט שחל השנה בשבת (כיתות א׳–ד׳). PDF בשחור־לבן. פרשת שמות להורדה חינם.">
