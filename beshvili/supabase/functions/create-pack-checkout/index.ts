@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
       client: { name, emails: [email], add: true },
       income: [{ description: pack.title, quantity: 1, price: pack.price, currency: "ILS", vatType: 0 }],
       remarks: `הזמנה ${order.id}`,
-      successUrl: `${SITE}/packs-thanks.html?o=${order.id}`,
+      successUrl: `${SITE}/packs-thanks.html?o=${order.id}&p=${packId}`,
       failureUrl: `${SITE}/packs?payment=failed`,
       notifyUrl,
       custom: order.id,

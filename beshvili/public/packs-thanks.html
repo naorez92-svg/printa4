@@ -13,6 +13,23 @@
   a.btn{display:inline-block;margin-top:14px;background:#0f766e;color:#fff;text-decoration:none;font-weight:800;border-radius:14px;padding:12px 20px}
   .small{font-size:15px;color:#555}
 </style>
+<script>
+/* Meta Pixel for the static pack pages. The id below is filled at build time
+   from VITE_FB_PIXEL_ID (vite.config.js). No id = no pixel, bsTrack is a no-op.
+   No personal data is sent: event names, pack id and price only. */
+(function () {
+  var ID = "__FB_PIXEL_ID__";
+  window.bsTrack = function () {};
+  if (!/^\d{6,20}$/.test(ID)) return;
+  !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+    if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = "2.0"; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v;
+    s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+  fbq("set", "autoConfig", false, ID);
+  fbq("init", ID);
+  fbq("track", "PageView");
+  window.bsTrack = function (ev, params, opts) { try { fbq("track", ev, params || {}, opts || {}); } catch (e) {} };
+})();
+</script>
 </head>
 <body>
 <div class="wrap"><div class="card">
@@ -23,5 +40,12 @@
   <a class="btn" href="https://wa.me/972509139137">וואטסאפ 050-9139137</a>
   <p class="small" style="margin-top:22px"><a href="/packs">חזרה לחבילות</a></p>
 </div></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), p = q.get("p"), o = q.get("o") || "";
+  var PRICES = { shemot: 39, tubishvat: 29, bundle: 55 };
+  if (PRICES[p]) bsTrack("Purchase", { content_ids: [p], content_type: "product", value: PRICES[p], currency: "ILS" }, { eventID: "pack-" + o });
+})();
+</script>
 </body>
 </html>
