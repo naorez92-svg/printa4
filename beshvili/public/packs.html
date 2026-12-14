@@ -668,7 +668,6 @@
     function go() { measure(); tr.style.setProperty("--fill", 1); tr.classList.add("go"); }
     measure(); window.addEventListener("resize", measure);
     if (tr.scrollWidth <= tr.clientWidth + 4) document.getElementById("swipeHint").hidden = true;
-    if (tr.scrollWidth <= tr.clientWidth + 4) document.getElementById("swipeHint").hidden = true;
     if (!io) return go();
     new IntersectionObserver(function (es, ob) { if (es[0].isIntersecting) { setTimeout(go, 200); ob.disconnect(); } }, { threshold: .4 }).observe(tr);
   })();
