@@ -80,7 +80,15 @@
   .nw{white-space:nowrap}
   footer{background:var(--ink);color:var(--canvas);padding:26px 0 34px;font-size:15px;line-height:1.7}
   footer a{color:var(--canvas)}
+  .sticky{position:fixed;inset-inline:0;bottom:0;z-index:20;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(32,24,74,.08);transform:translateY(110%);transition:transform .2s}
+  .sticky.on{transform:none}
+  .sticky a{flex:1;text-align:center;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 6px;font-size:17px}
+  .sticky .s-free{background:var(--amber);color:var(--ink)}
+  .sticky .s-buy{background:var(--teal);color:#fff}
+  html[data-orders="closed"] .sticky .s-buy{display:none}
+  @media (max-width:759px){body{padding-bottom:76px}}
   @media (min-width:760px){
+    .sticky{display:none}
     h1{font-size:44px}
     h2{font-size:32px}
     .hero-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center}
@@ -290,9 +298,15 @@
     <div><strong>בשבילי</strong> · נאור פרויקטים (עוסק פטור) · יבנה · <span dir="ltr" class="nw">050-9139137</span></div>
     <div>וואטסאפ: <a href="https://wa.me/972509139137"><span dir="ltr">050-9139137</span></a> · <a href="/terms.html">תנאי שימוש ומדיניות ביטול</a> · <a href="/privacy.html">מדיניות פרטיות</a></div>
     <div>החבילות לשימוש אישי או לכיתה אחת. נוסח הפסוקים: ספריא (Sefaria).</div>
+    <div><a href="/login">כניסה לחשבון קיים במחולל החוברות</a></div>
   </div>
 </footer>
 
+
+<nav class="sticky" id="sticky" aria-label="קיצורים">
+  <a class="s-free btn-free" href="/samples/sample-shemot.pdf" download>פרשת שמות חינם</a>
+  <a class="s-buy" href="#packs">לחבילות · מ־29 ₪</a>
+</nav>
 
 <dialog id="buy" dir="rtl" style="border:0;border-radius:18px;padding:22px;max-width:380px;width:92%">
   <form id="buyForm" method="dialog" style="margin:0">
@@ -330,6 +344,16 @@
   document.querySelectorAll("a.btn-free").forEach(function (a) {
     a.addEventListener("click", function () { bsTrack("Lead", { content_name: "shemot_sample" }); });
   });
+  // Mobile shortcut bar: shown once the hero is out of view, hidden while the
+  // pack cards (with their own buy buttons) are on screen.
+  (function () {
+    var bar = document.getElementById("sticky"), hero = document.querySelector(".hero"), cards = document.querySelector(".cards");
+    if (!bar || !hero || !cards || !("IntersectionObserver" in window)) return;
+    var heroIn = true, cardsIn = false;
+    function upd() { bar.classList.toggle("on", !heroIn && !cardsIn); }
+    new IntersectionObserver(function (e) { heroIn = e[0].isIntersecting; upd(); }).observe(hero);
+    new IntersectionObserver(function (e) { cardsIn = e[0].isIntersecting; upd(); }, { threshold: 0.15 }).observe(cards);
+  })();
   var PRICES = { shemot: 39, tubishvat: 29, bundle: 55 };
   var WA_NAMES = { shemot: "חבילת ספר שמות (39 ₪)", tubishvat: "חוברת ט\"ו בשבט (29 ₪)", bundle: "שתי החבילות, ספר שמות וט\"ו בשבט (55 ₪)" };
   document.getElementById("buyCancel").addEventListener("click", function () { dlg.close(); });

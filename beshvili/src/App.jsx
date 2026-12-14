@@ -57,6 +57,13 @@ const PageSpinner = (
   </div>
 );
 
+export function shouldSendToPacks(loc) {
+  if (loc.pathname !== "/") return false;
+  if (loc.hash && loc.hash.length > 1) return false;
+  const qs = new URLSearchParams(loc.search);
+  return !["code", "error", "error_description", "token_hash", "type", "login"].some((k) => qs.has(k));
+}
+
 function AuthApp() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -123,7 +130,16 @@ function AuthApp() {
     } catch { /* storage blocked — skip */ }
   }, [loading, session]);
 
-  if (loading) return PageSpinner;
+  // The front page for a logged-out visitor is the pack store (/packs), while the
+  // booklet generator is not open to new sign-ups. /login still shows the old
+  // landing + sign-in for existing users. Never redirect an auth return (magic
+  // link / OAuth put tokens or errors in the hash or the query).
+  const sendToPacks = !loading && !session && shouldSendToPacks(window.location);
+  useEffect(() => {
+    if (sendToPacks) window.location.replace("/packs" + window.location.search);
+  }, [sendToPacks]);
+
+  if (loading || sendToPacks) return PageSpinner;
   return (
     <Suspense fallback={PageSpinner}>
       {session ? <Dashboard /> : <Login />}
