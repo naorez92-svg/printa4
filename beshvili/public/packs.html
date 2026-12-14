@@ -9,6 +9,7 @@
 -->
 <html lang="he" dir="rtl" data-orders="manual">
 <head>
+<script>(function(d){d.classList.add("js");setTimeout(function(){if(!d.classList.contains("rv-ok"))d.classList.remove("js");},2500);})(document.documentElement);</script>
 <meta charset="utf-8">
 <script>if(/[?&]preview=bk7q2(&|$)/.test(location.search))document.documentElement.setAttribute("data-orders","open");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -113,9 +114,9 @@
   .note b{display:block;font-size:13px;color:var(--purple);margin-bottom:2px}
   @keyframes pop{from{opacity:0;transform:scale(.6)}}
 
-  .rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
-  .rv.in{opacity:1;transform:none}
-  .rv.d1{transition-delay:.08s}.rv.d2{transition-delay:.16s}.rv.d3{transition-delay:.24s}
+  .js .rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+  .js .rv.in{opacity:1;transform:none}
+  .js .rv.d1{transition-delay:.08s}.rv.d2{transition-delay:.16s}.rv.d3{transition-delay:.24s}
 
   .inside{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin-top:22px}
   .tile{background:#fff;border-radius:var(--r);padding:18px;border:1px solid var(--line);transition:transform .2s,box-shadow .2s}
@@ -128,7 +129,7 @@
   .journey{background:var(--ink);color:var(--cream);border-radius:32px;margin:0 12px;padding:44px 0}
   .journey h2{color:#fff}
   .journey .sub{color:#d9d4f2}
-  .track{position:relative;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:26px 20px 18px;margin:0 -20px;scrollbar-width:none}
+  .track{position:relative;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;padding:26px 20px 18px;margin:0 -20px;scrollbar-width:none}
   .track::-webkit-scrollbar{display:none}
   .track::before{content:"";position:absolute;top:47px;right:20px;height:3px;width:calc((var(--len,1200px) - 140px) * var(--fill,0));background:var(--gold);border-radius:3px;transition:width 1.8s cubic-bezier(.2,.8,.2,1)}
   .track::after{content:"";position:absolute;top:47px;right:20px;height:3px;width:calc(var(--len,1200px) - 140px);background:#3a3175;border-radius:3px;z-index:-1}
@@ -177,7 +178,7 @@
   .bundle .duo img:last-child{rotate:4deg}
   .seller{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:15px;line-height:1.55;margin:20px 0 0}
 
-  .gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 20px 18px;margin:16px -20px 0;scrollbar-width:thin}
+  .gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;padding:8px 20px 18px;margin:16px -20px 0;scrollbar-width:thin}
   .gal figure{flex:0 0 72%;max-width:300px;scroll-snap-align:center;margin:0;background:#fff;border-radius:18px;padding:8px;border:1px solid var(--line);transition:transform .2s}
   .gal figure:hover{transform:translateY(-4px)}
   .gal a{display:block;cursor:zoom-in}
@@ -257,7 +258,7 @@
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none!important;transition:none!important}
-    .rv{opacity:1;transform:none}
+    .js .rv{opacity:1;transform:none}
     .mark::after{transform:none}
   }
 </style>
@@ -644,6 +645,7 @@
   var io = "IntersectionObserver" in window;
   (function () {
     var els = document.querySelectorAll(".rv");
+    document.documentElement.classList.add("rv-ok");
     if (!io) { els.forEach(function (e) { e.classList.add("in"); }); return; }
     var ob = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); ob.unobserve(e.target); } });
