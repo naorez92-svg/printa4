@@ -131,8 +131,8 @@
   .journey .sub{color:#d9d4f2}
   .track{position:relative;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;padding:26px 20px 18px;margin:0 -20px;scrollbar-width:none}
   .track::-webkit-scrollbar{display:none}
-  .track::before{content:"";position:absolute;top:47px;right:20px;height:3px;width:calc((var(--len,1200px) - 140px) * var(--fill,0));background:var(--gold);border-radius:3px;transition:width 1.8s cubic-bezier(.2,.8,.2,1)}
-  .track::after{content:"";position:absolute;top:47px;right:20px;height:3px;width:calc(var(--len,1200px) - 140px);background:#3a3175;border-radius:3px;z-index:-1}
+  .track::before{content:"";position:absolute;top:47px;right:var(--st,68px);height:3px;width:calc(var(--len,1000px) * var(--fill,0));background:var(--gold);border-radius:3px;transition:width 1.8s cubic-bezier(.2,.8,.2,1)}
+  .track::after{content:"";position:absolute;top:47px;right:var(--st,68px);height:3px;width:var(--len,1000px);background:#3a3175;border-radius:3px;z-index:-1}
   .track{isolation:isolate}
   .stop{flex:0 0 auto;scroll-snap-align:start;text-align:center;width:96px;position:relative;z-index:1}
   .stop .b{width:44px;height:44px;margin:0 auto 8px;border-radius:50%;background:#2e2563;border:3px solid #4b4189;display:grid;place-items:center;font-weight:800;font-size:15px;transition:background .3s,border-color .3s,color .3s}
@@ -255,6 +255,9 @@
     .compare{grid-template-columns:1fr 1fr}
     .steps{grid-template-columns:repeat(3,1fr)}
     .journey,.final{margin:0 auto;max-width:1140px}
+  }
+  @media (min-width:1100px){
+    .stop{flex:1 1 0;width:auto;min-width:0}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none!important;transition:none!important}
@@ -655,8 +658,16 @@
 
   (function () {
     var tr = document.getElementById("track");
-    function go() { tr.style.setProperty("--len", tr.scrollWidth + "px"); tr.style.setProperty("--fill", 1); tr.classList.add("go"); }
-    tr.style.setProperty("--len", tr.scrollWidth + "px");
+    function measure() {
+      var bs = tr.querySelectorAll(".stop .b"); if (!bs.length) return;
+      var t = tr.getBoundingClientRect(), f = bs[0].getBoundingClientRect(), l = bs[bs.length - 1].getBoundingClientRect();
+      var st = t.right - (f.left + f.width / 2) - tr.scrollLeft;
+      var len = Math.abs((f.left + f.width / 2) - (l.left + l.width / 2));
+      tr.style.setProperty("--st", st + "px"); tr.style.setProperty("--len", len + "px");
+    }
+    function go() { measure(); tr.style.setProperty("--fill", 1); tr.classList.add("go"); }
+    measure(); window.addEventListener("resize", measure);
+    if (tr.scrollWidth <= tr.clientWidth + 4) document.getElementById("swipeHint").hidden = true;
     if (tr.scrollWidth <= tr.clientWidth + 4) document.getElementById("swipeHint").hidden = true;
     if (!io) return go();
     new IntersectionObserver(function (es, ob) { if (es[0].isIntersecting) { setTimeout(go, 200); ob.disconnect(); } }, { threshold: .4 }).observe(tr);
