@@ -29,6 +29,11 @@
       "permanent": false
     },
     {
+      "source": "/mechonanim",
+      "destination": "/mechonanim.html",
+      "permanent": false
+    },
+    {
       "source": "/",
       "has": [
         {
