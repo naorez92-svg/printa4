@@ -1,4 +1,13 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(./hani-lashes/public/index.html)",
+      "Read(./beshvili/public/hani/**)",
+      "Read(./**/package-lock.json)",
+      "Read(./**/dist/**)",
+      "Read(./**/node_modules/**)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

@@ -1,23 +1,17 @@
 #!/bin/bash
-set -euo pipefail
+# Installs dependencies quietly, and only when they are missing.
+set -uo pipefail
 
 # Only run in Claude Code on the web (remote environment)
-if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
-  exit 0
+[ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0
+cd "$CLAUDE_PROJECT_DIR" || exit 0
+
+log=/tmp/session-setup.log
+if [ -f beshvili/package.json ] && [ ! -d beshvili/node_modules ]; then
+  if (cd beshvili && npm install --no-audit --no-fund) >"$log" 2>&1; then
+    echo "beshvili dependencies installed."
+  else
+    echo "beshvili npm install failed. See $log"
+  fi
 fi
-
-cd "$CLAUDE_PROJECT_DIR"
-
-# Install beshvili (React/Vite) dependencies
-if [ -f "beshvili/package.json" ]; then
-  echo "Installing beshvili npm dependencies..."
-  cd beshvili && npm install && cd ..
-fi
-
-# Install legacy Flask dependencies
-if [ -f "requirements.txt" ]; then
-  echo "Installing Python dependencies..."
-  pip install -q -r requirements.txt
-fi
-
-echo "Session setup complete."
+exit 0

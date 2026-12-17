@@ -4,13 +4,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Layout
 
-This repo contains three separate apps:
-- `beshvili/` — the booklets SaaS product (React + Vite + Supabase).
-- `compass/` — מצפן, the standalone career-guidance journey app (React + Vite,
-  same Supabase project, its own Vercel project / domain). Its Edge Function
-  lives in `beshvili/supabase/functions/career-compass/` (single Supabase
-  project, single deploy pipeline).
-- `app_cloud.py` / `Dockerfile` — legacy Flask prototype. Do not modify.
+This repo holds several separate apps. Work only in the folder of the app you were asked about.
+- `beshvili/`: בשבילי, the booklets SaaS (React + Vite + Supabase). Live at beshvili.com.
+- `compass/`: מצפן, career-guidance app (React + Vite, same Supabase project, its own
+  Vercel project). Its Edge Function lives in `beshvili/supabase/functions/career-compass/`.
+- `hani-lashes/`: חני, the browser reel editor, live at hani.beshvili.com. Edit `src/`, then run
+  `python3 build.py`. It writes both `hani-lashes/public/index.html` and the copy in
+  `beshvili/public/hani/`. Never edit those two by hand.
+- `maamen/`: מאמן, WhatsApp nutrition coach (FastAPI). Read `maamen/CLAUDE.md` first.
+- `mep-academy/`: MEP Academy (React + Vite, its own Vercel project).
+- `app_cloud.py` / `Dockerfile`: legacy Flask prototype. Do not modify.
+
+## Working Efficiently
+
+- Built and vendored files are huge (one is about 840KB) and blocked in `.claude/settings.json`.
+  Read the source instead. Search with Grep before opening a file over 500 lines, and read a range.
+- Small task (one or two files): do it directly. Do not start a subagent for it.
+- Wide search or bulk mechanical work: send it to the `scout` (Haiku) or `builder` (Sonnet) agent,
+  and keep design decisions, security and final review in the main session.
+- Finish with the `ship-check` skill. Never say something is pushed, deployed or fixed
+  without having checked it on the remote or the live site.
 
 ## Development (inside `beshvili/`)
 
