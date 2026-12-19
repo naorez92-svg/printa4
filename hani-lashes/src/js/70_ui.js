@@ -67,7 +67,7 @@ const UI = {
     $('resTitle').addEventListener('click', () => { if (++this.titleTaps >= 5) { $('debug').hidden = !$('debug').hidden; this.titleTaps = 0; } });
     $('aiNote').hidden = !hasClaude;
     this.setBadge((hasClaude || CLOUD.on) && OPTS.ai);
-    try { Brief.init(); IG.init(); Book.init(); } catch (e) { Log.warn('cloud_init', String(e)); }
+    try { Brief.init(); Book.init(); } catch (e) { Log.warn('cloud_init', String(e)); }
     this.renderGrid();
     this.show('upload');
   },
@@ -383,7 +383,6 @@ const UI = {
     if (!res.meta.hasAudio && sb.mood !== 'silent') addNote('בדפדפן הזה אי אפשר להוסיף מוזיקה לסרטון – הוסיפי שיר טרנדי באינסטגרם (שלב 3 למטה).');
     $('caption').value = captionText(copy);
     { const c = Cost.summary(); const el = $('costLine'); if (el) { el.hidden = !CLOUD.on; el.textContent = `עלות הריל הזה: ${Cost.fmt(c.lastIls)} · החודש: ${c.monthReels} רילים, ${Cost.fmt(c.monthIls)} בסך הכול (הערכה)`; } }
-    IG.render(); if ($('igStatus')) { $('igStatus').hidden = true; $('igStatus').textContent = ''; } if ($('igPublish')) { $('igPublish').disabled = false; $('igPublish').textContent = 'פרסום הריל באינסטגרם'; }
     $('soundTip').textContent = copy.soundTip;
     $('soundCard').classList.toggle('loud', !res.meta.hasAudio);
     const ideas = $('ideas'); ideas.textContent = '';
