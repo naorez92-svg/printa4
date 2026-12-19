@@ -75,6 +75,32 @@ button.primary.ready{animation:rdy 1.6s ease-out 1}
 .env b{display:block;font-size:16px;margin-bottom:4px}
 .env ol{margin:6px 0 0;padding-inline-start:20px}
 .env button{margin-top:10px}
+.brief{margin-top:16px}
+.brief .lbl{display:block;font-weight:700;font-size:16px;margin-bottom:4px}
+.brief-row{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+.brief-row textarea{flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:var(--cream);color:var(--ink);resize:vertical;min-height:56px}
+.mic{flex:none;min-width:92px;min-height:56px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1.5px solid var(--rose);background:#fff;color:var(--rose-t);font-weight:700;font-size:15px;padding:0 10px}
+.mic.rec{background:var(--rose);color:#fff;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(190,110,112,.18)}}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.qchips button{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--cream);color:var(--ink);font-size:14px;font-weight:700}
+.qchips button:active{background:var(--blush)}
+.card.ig h3{margin-top:0}
+.ig-btn{width:100%}
+.igu{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.linkish{background:none;border:none;color:var(--muted);text-decoration:underline;font-size:14px;padding:4px;min-height:auto}
+.cost{text-align:center;color:var(--muted);margin:8px 2px 14px}
+.quick-links{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.quick-links .ideas-link{margin:8px 0 6px;padding:0 12px;font-size:15px;flex:1 1 0;white-space:nowrap}
+.bk-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bk-form input,.bk-form select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--cream);color:var(--ink);font-family:inherit}
+.bk-form input[type=tel]{direction:ltr;text-align:right}
+.bk-form button{width:100%;margin-top:8px}
+.bk-h{margin:18px 2px 8px}
+.bk-row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin:8px 0}
+.bk-row b{display:block;font-size:16px}.bk-row span{font-size:14px;color:var(--muted)}
+.bk-acts{display:flex;align-items:center;gap:6px;flex:none}
+.bk-acts a.mini{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:999px;background:#25D366;color:#fff;font-weight:700;font-size:14px;text-decoration:none}
 details.opts{margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:0 14px}
 details>summary{cursor:pointer;font-weight:700;padding:14px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px}
 details>summary::-webkit-details-marker{display:none}
@@ -280,8 +306,8 @@ button.primary.xsave{min-height:52px;font-size:18px}
       <span class="pick-main">בחירת סרטונים ותמונות מהגלריה</span>
       <span class="pick-sub">עד 12 קבצים · אפשר גם סרטונים ארוכים</span>
     </label>
-    <p class="privacy" id="privacyLine">🔒 הכול קורה בתוך הטלפון שלך – הסרטונים לא נשלחים ולא נשמרים אצלנו.</p>
-    <button type="button" id="ideasBtn" class="ideas-link">💡 רעיונות לפרסום השבוע</button>
+    <p class="privacy" id="privacyLine">🔒 העריכה קורית בתוך הטלפון שלך. רק כמה תמונות קטנות מהסרטונים נשלחות ל-Claude כדי לבחור את הקטעים הכי טובים ולכתוב טקסטים, ולא נשמרות.</p>
+    <div class="quick-links"><button type="button" id="ideasBtn" class="ideas-link">💡 רעיונות לפרסום השבוע</button><button type="button" id="bookBtn" class="ideas-link">📅 תורים ללקוחות</button></div>
     <div class="selbar" id="selBar" hidden>
       <p class="count" id="countLine" aria-live="polite"></p>
       <label class="addmore" id="addMoreBtn" for="fileInput" role="button" tabindex="0">+ הוספת עוד</label>
@@ -292,13 +318,25 @@ button.primary.xsave{min-height:52px;font-size:18px}
     <p id="tip4k" class="note tip" role="note" hidden><span>טיפ: צילום ב-1080p מזרז את היצירה (הגדרות › מצלמה › הקלטת וידאו)</span><button type="button" id="tip4kX" aria-label="סגירה">✕</button></p>
     <p id="hint" class="hint" hidden>טיפ: הקישי על תמונה או סרטון כדי לסמן 'לפני' / 'אחרי' – או פשוט לחצי "צרי ריל"</p>
     <div id="retryBox" class="note retry" hidden><p id="retryMsg"></p><button type="button" id="retryBtn" class="mini">נסי שוב</button></div>
+    <div class="brief card" id="briefCard">
+      <label class="lbl" for="facts">ספרי במשפט: מה מיוחד בטיפול הזה?</label>
+      <p class="helper">ככה הטקסטים בריל יהיו מדויקים יותר, ופחות רילים ילכו לפח. לא חובה.</p>
+      <div class="brief-row">
+        <textarea id="facts" rows="2" maxlength="300" placeholder="למשל: סט ראשון שלה, מראה עדין לחתונה, נפח מלא…"></textarea>
+        <button type="button" id="micBtn" class="mic">🎤 ספרי בקול</button>
+      </div>
+      <div class="qchips" id="briefChips" aria-label="הוספה מהירה">
+        <button type="button" data-t="סט ראשון">סט ראשון</button>
+        <button type="button" data-t="מילוי">מילוי</button>
+        <button type="button" data-t="מראה טבעי ועדין">טבעי ועדין</button>
+        <button type="button" data-t="נפח מלא">נפח מלא</button>
+        <button type="button" data-t="לקראת חתונה או אירוע">לאירוע</button>
+        <button type="button" data-t="יש תורים פנויים השבוע">תורים פנויים השבוע</button>
+      </div>
+      <p class="helper">רק מה שכתוב כאן ייכנס לטקסטים כעובדה.</p>
+    </div>
     <details class="opts">
       <summary>אפשרויות</summary>
-      <div class="field">
-        <label class="lbl" for="facts">מה מיוחד בטיפול הזה? (לא חובה)</label>
-        <textarea id="facts" rows="2" maxlength="200" placeholder="למשל: סט ראשון, מראה עדין לחתונה, נפח מלא…"></textarea>
-        <p class="helper">רק מה שתכתבי כאן ייכנס לטקסטים כעובדה.</p>
-      </div>
       <div class="field" role="radiogroup" aria-label="סגנון">
         <span class="lbl" style="display:block;font-weight:700;margin-bottom:8px">סגנון</span>
         <div class="chips">
@@ -429,6 +467,26 @@ button.primary.xsave{min-height:52px;font-size:18px}
     <button type="button" id="plBack2" class="ghost">חזרה</button>
   </section>
 
+  <section id="scrBook" class="screen" hidden aria-labelledby="bkTitle">
+    <h2 id="bkTitle">📅 תורים ללקוחות</h2>
+    <p class="lead">רושמים תור, הוא נכנס ליומן שלך, ושולחים ללקוחה אישור בוואטסאפ. אפשר להגדיר מילוי שחוזר כל כמה שבועות.</p>
+    <div class="card bk-form">
+      <div class="field"><label class="lbl" for="bkName">שם הלקוחה</label><input type="text" id="bkName" class="rtl-in" autocomplete="off" maxlength="40"></div>
+      <div class="field"><label class="lbl" for="bkPhone">טלפון (לא חובה)</label><input type="tel" id="bkPhone" inputmode="tel" maxlength="20" placeholder="050-0000000"></div>
+      <div class="bk-2"><div class="field"><label class="lbl" for="bkDate">תאריך</label><input type="date" id="bkDate"></div>
+      <div class="field"><label class="lbl" for="bkTime">שעה</label><input type="time" id="bkTime" step="900"></div></div>
+      <div class="bk-2"><div class="field"><label class="lbl" for="bkType">טיפול</label><select id="bkType"><option value="full">סט חדש</option><option value="fill" selected>מילוי</option><option value="lift">הרמת ריסים</option><option value="remove">הסרה</option></select></div>
+      <div class="field"><label class="lbl" for="bkEvery">חוזר</label><select id="bkEvery"><option value="0">פעם אחת</option><option value="2">כל שבועיים</option><option value="3" selected>כל 3 שבועות</option><option value="4">כל 4 שבועות</option></select></div></div>
+      <button type="button" id="bkGoogle" class="primary">הוספה ליומן Google</button>
+      <button type="button" id="bkIcal" class="secondary">הוספה ליומן של האייפון</button>
+      <button type="button" id="bkSave" class="ghost">רק לשמור כאן</button>
+    </div>
+    <h3 class="bk-h">התורים הקרובים</h3>
+    <p id="bkEmpty" class="small">עוד אין תורים שמורים.</p>
+    <div id="bkList"></div>
+    <button type="button" id="bkBack" class="ghost">חזרה ליצירת ריל</button>
+  </section>
+
   <section id="scrResult" class="screen" hidden aria-labelledby="resTitle">
     <h2 id="resTitle">הריל מוכן! 🎉</h2>
     <p id="resSub"></p>
@@ -441,6 +499,20 @@ button.primary.xsave{min-height:52px;font-size:18px}
     <p id="saveFallback" class="note" role="status" hidden></p>
     <button type="button" id="shareBtn" class="secondary" hidden>שליחה לאינסטגרם / וואטסאפ</button>
     <div id="notes"></div>
+    <div class="card ig" id="igBox" hidden>
+      <h3>📲 פרסום ישיר לאינסטגרם</h3>
+      <div id="igConnectWrap" class="igc">
+        <p class="helper">מחברים פעם אחת את חשבון האינסטגרם העסקי (או חשבון יוצרת), ואחר כך כל ריל עולה בלחיצה אחת עם הכיתוב.</p>
+        <button type="button" id="igConnect" class="secondary ig-btn">חיבור לאינסטגרם</button>
+      </div>
+      <div id="igConnected" hidden>
+        <p class="igu">מחובר: <b id="igUser"></b> <button type="button" id="igDisconnect" class="linkish">ניתוק</button></p>
+        <button type="button" id="igPublish" class="primary ig-btn">פרסום הריל באינסטגרם עכשיו</button>
+        <p class="helper">אם האינסטגרם מקושר לפייסבוק (במרכז החשבונות), אפשר להגדיר שם שכל ריל יעלה אוטומטית גם לפייסבוק.</p>
+      </div>
+      <p id="igStatus" class="note" role="status" hidden></p>
+    </div>
+    <p id="costLine" class="small cost" hidden></p>
     <div class="card"><h3><span class="n">2</span>מעתיקים את הכיתוב לפוסט</h3><textarea id="caption" readonly aria-label="כיתוב לפוסט"></textarea><div class="row"><button type="button" id="copyBtn" class="mini">העתקת הכיתוב</button></div></div>
     <div class="card" id="howtoCard"><h3><span class="n">3</span>מעלים לאינסטגרם</h3>
       <ol class="howto">

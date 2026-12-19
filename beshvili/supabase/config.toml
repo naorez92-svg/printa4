@@ -14,3 +14,9 @@ verify_jwt = false
 
 [functions.view-booklet]
 verify_jwt = false
+
+[functions.hani-ai]
+verify_jwt = false
+
+[functions.hani-ig]
+verify_jwt = false

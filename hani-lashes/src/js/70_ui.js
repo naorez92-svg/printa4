@@ -20,7 +20,7 @@ function inAppBrowser() {
   return '';
 }
 const hasClaude = !!(window.claude && typeof window.claude.use === 'function');
-const samplePromise = hasClaude ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
+const samplePromise = hasClaude ? window.claude.use('sample').catch(() => null) : Promise.resolve(CLOUD.on ? cloudSample : null);
 const downloadsPromise = hasClaude ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
 downloadsPromise.then((d) => { S.downloads = d; });
 
@@ -37,7 +37,7 @@ const UI = {
     const st = Store.get(KEY_SETTINGS, {}) || {};
     $('facts').value = st.facts || ''; $('handle').value = st.handle || '';
     OPTS.facts = st.facts || ''; OPTS.handle = cleanHandle(st.handle);
-    $('facts').addEventListener('input', () => { OPTS.facts = $('facts').value.slice(0, 200); this.saveSettings(); });
+    $('facts').addEventListener('input', () => { OPTS.facts = $('facts').value.slice(0, 300); this.saveSettings(); });
     $('handle').addEventListener('input', () => { OPTS.handle = cleanHandle($('handle').value); this.saveSettings(); });
     this.initPicker();
     const drop = $('pickBtn');
@@ -66,7 +66,8 @@ const UI = {
     addEventListener('beforeunload', (e) => { if (S.running || (S.lastBlobs && !S.saved && S.screen === 'result')) { e.preventDefault(); e.returnValue = ''; } });
     $('resTitle').addEventListener('click', () => { if (++this.titleTaps >= 5) { $('debug').hidden = !$('debug').hidden; this.titleTaps = 0; } });
     $('aiNote').hidden = !hasClaude;
-    this.setBadge(hasClaude && OPTS.ai);
+    this.setBadge((hasClaude || CLOUD.on) && OPTS.ai);
+    try { Brief.init(); IG.init(); Book.init(); } catch (e) { Log.warn('cloud_init', String(e)); }
     this.renderGrid();
     this.show('upload');
   },
@@ -163,8 +164,8 @@ const UI = {
   saveSettings() { Store.set(KEY_SETTINGS, { facts: OPTS.facts, handle: OPTS.handle }); },
   show(name) {
     S.screen = name;
-    for (const id of ['scrUpload', 'scrProgress', 'scrResult', 'scrPlan', 'scrIdeas']) $(id).hidden = true;
-    $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload', plan: 'scrPlan', ideas: 'scrIdeas' }[name]).hidden = false;
+    for (const id of ['scrUpload', 'scrProgress', 'scrResult', 'scrPlan', 'scrIdeas', 'scrBook']) $(id).hidden = true;
+    $({ upload: 'scrUpload', progress: 'scrProgress', result: 'scrResult', error: 'scrUpload', plan: 'scrPlan', ideas: 'scrIdeas', book: 'scrBook' }[name]).hidden = false;
     if (name !== 'plan') Plan.stopPlay();
     if (name !== 'result' && name !== 'ideas') Extras.cancel(); // a peek at the planner keeps a post/carousel being made
     document.body.dataset.screen = name;
@@ -380,6 +381,8 @@ const UI = {
     if (res.meta.width === 720) addNote('כדי שהסרטון ייווצר בטלפון הזה הוא נשמר באיכות מעט נמוכה יותר (720p). זה עדיין נראה טוב באינסטגרם.');
     if (!res.meta.hasAudio && sb.mood !== 'silent') addNote('בדפדפן הזה אי אפשר להוסיף מוזיקה לסרטון – הוסיפי שיר טרנדי באינסטגרם (שלב 3 למטה).');
     $('caption').value = captionText(copy);
+    { const c = Cost.summary(); const el = $('costLine'); if (el) { el.hidden = !CLOUD.on; el.textContent = `עלות הריל הזה: ${Cost.fmt(c.lastIls)} · החודש: ${c.monthReels} רילים, ${Cost.fmt(c.monthIls)} בסך הכול (הערכה)`; } }
+    IG.render(); if ($('igStatus')) { $('igStatus').hidden = true; $('igStatus').textContent = ''; }
     $('soundTip').textContent = copy.soundTip;
     $('soundCard').classList.toggle('loud', !res.meta.hasAudio);
     const ideas = $('ideas'); ideas.textContent = '';
@@ -457,7 +460,8 @@ const Pipeline = {
      } else {
       // --- AI availability (in the click chain) ---
       let sample = null, maxImg = 0;
-      if (OPTS.ai && !S.aiOff && hasClaude && !quick) {
+      Cost.start();
+      if (OPTS.ai && !S.aiOff && (hasClaude || CLOUD.on) && !quick) {
         sample = await Promise.race([samplePromise, sleep(10000).then(() => null)]);
         if (sample) { const lim = await (sample.limits ? sample.limits().catch(() => null) : null); maxImg = (lim && lim.images && lim.images.maxCount) ?? 0; }
       }
@@ -657,6 +661,7 @@ const Pipeline = {
       out.result = { mime: res.main.type, size: res.main.size, silentSize: res.silent.size, hasAudio: res.meta.hasAudio, audioCodec: res.meta.audioCodec, videoCodec: res.meta.videoCodec, width: res.meta.width, height: res.meta.height, frames: res.meta.frames, durationSec: res.meta.durationSec, path: 'webcodecs', ms: res.meta.ms, latencyMode: res.meta.latencyMode, src: res.meta.src, encBench: res.meta.encBench, attempts: res.meta.attempts, diag: TESTMODE.active ? Diag.data : undefined };
       out.warnings = [...Log.warnings];
       S.downloadsKnown = true;
+      out.costIls = Cost.finish().lastIls;
       UI.showResult(res, sb, copy, A);
       return out;
     } catch (e) {
