@@ -79,16 +79,16 @@ button.primary.ready{animation:rdy 1.6s ease-out 1}
 .brief .lbl{display:block;font-weight:700;font-size:16px;margin-bottom:4px}
 .brief-row{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
 .brief-row textarea{flex:1;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:var(--cream);color:var(--ink);resize:vertical;min-height:56px}
-.mic{flex:none;min-width:92px;min-height:56px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;border:1.5px solid var(--rose);background:#fff;color:var(--rose-t);font-weight:700;font-size:15px;padding:0 10px}
-.mic.rec{background:var(--rose);color:#fff;animation:pulse 1.2s ease-in-out infinite}
+.mic{flex:none;width:52px;height:52px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:0;background:var(--rose-t);color:#fff;font-size:22px;padding:0}
+.mic.rec{background:var(--ink);color:#fff;animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(190,110,112,.18)}}
 .qchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
-.qchips button{min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--cream);color:var(--ink);font-size:14px;font-weight:700}
-.qchips button:active{background:var(--blush)}
+.qchips button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #efd9d1;background:#fff;color:var(--ink);font-size:14px;font-weight:700}
+.qchips button[aria-pressed=true]{background:#f6e3dc;border-color:var(--blush);color:var(--rose-t)}
 .card.ig h3{margin-top:0}
 .ig-btn{width:100%}
 .igu{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
-.linkish{background:none;border:none;color:var(--muted);text-decoration:underline;font-size:14px;padding:4px;min-height:auto}
+.linkish{background:none;border:none;color:var(--muted);text-decoration:underline;font-size:14px;padding:0 10px;min-height:44px}
 .cost{text-align:center;color:var(--muted);margin:8px 2px 14px}
 .quick-links{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .quick-links .ideas-link{margin:8px 0 6px;padding:0 12px;font-size:15px;flex:1 1 0;white-space:nowrap}
@@ -286,6 +286,18 @@ button.primary.xsave{min-height:52px;font-size:18px}
 .pshab{display:flex;align-items:center;gap:10px;min-height:44px;margin:8px 2px;font-size:16px}.pshab input{width:22px;height:22px;font-size:16px;accent-color:var(--rose)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:600px){.hdr{padding-top:22px}}
+/* v2 visual layer */
+#briefCard textarea{min-height:52px;height:52px;border-radius:26px;padding:14px 18px;background:#fff;border-color:#d9c3b8}
+#briefCard .brief-row{align-items:center}
+.pick{border:0;background:linear-gradient(160deg,#fff 0%,#fdf6f2 60%,#f6e3dc 100%);box-shadow:0 10px 30px rgba(190,110,112,.14),inset 0 0 0 1px var(--line);border-radius:24px;padding:28px 18px}
+.pick-ico{box-shadow:0 0 0 6px #fff,0 0 0 7px var(--gold)}
+h2::after{content:"";display:block;width:36px;height:3px;border-radius:2px;background:var(--gold);margin-top:8px}
+.card{border-radius:20px;box-shadow:0 4px 18px rgba(24,18,16,.05);border-color:#f0e2da}
+.card h3 .n{background:linear-gradient(135deg,#d9b980,var(--gold));color:var(--ink);box-shadow:0 2px 6px rgba(205,168,110,.4)}
+#igStatus.ok{background:#f6e3dc;border:1px solid var(--blush);color:var(--ink);border-radius:16px;padding:14px;text-align:center;font-weight:700}
+#igStatus.run{background:linear-gradient(90deg,#fff 0%,#f6e3dc 50%,#fff 100%);background-size:200% 100%;animation:sh 1.4s linear infinite;border-radius:16px;padding:12px;text-align:center}
+@keyframes sh{to{background-position:-200% 0}}
+#saveBtn.secondary .n1{display:none}
 </style>
 </head>
 <body>
@@ -306,7 +318,7 @@ button.primary.xsave{min-height:52px;font-size:18px}
       <span class="pick-main">בחירת סרטונים ותמונות מהגלריה</span>
       <span class="pick-sub">עד 12 קבצים · אפשר גם סרטונים ארוכים</span>
     </label>
-    <p class="privacy" id="privacyLine">🔒 העריכה קורית בתוך הטלפון שלך. רק כמה תמונות קטנות מהסרטונים נשלחות ל-Claude כדי לבחור את הקטעים הכי טובים ולכתוב טקסטים, ולא נשמרות.</p>
+    <p class="privacy" id="privacyLine">🔒 העריכה נעשית בטלפון שלך. רק כמה תמונות קטנות נשלחות ל-Claude כדי לבחור קטעים ולכתוב טקסטים, ולא נשמרות.</p>
     <div class="quick-links"><button type="button" id="ideasBtn" class="ideas-link">💡 רעיונות לפרסום השבוע</button><button type="button" id="bookBtn" class="ideas-link">📅 תורים ללקוחות</button></div>
     <div class="selbar" id="selBar" hidden>
       <p class="count" id="countLine" aria-live="polite"></p>
@@ -318,25 +330,29 @@ button.primary.xsave{min-height:52px;font-size:18px}
     <p id="tip4k" class="note tip" role="note" hidden><span>טיפ: צילום ב-1080p מזרז את היצירה (הגדרות › מצלמה › הקלטת וידאו)</span><button type="button" id="tip4kX" aria-label="סגירה">✕</button></p>
     <p id="hint" class="hint" hidden>טיפ: הקישי על תמונה או סרטון כדי לסמן 'לפני' / 'אחרי' – או פשוט לחצי "צרי ריל"</p>
     <div id="retryBox" class="note retry" hidden><p id="retryMsg"></p><button type="button" id="retryBtn" class="mini">נסי שוב</button></div>
-    <div class="brief card" id="briefCard">
+    <div class="brief card" id="briefCard" hidden>
       <label class="lbl" for="facts">ספרי במשפט: מה מיוחד בטיפול הזה?</label>
-      <p class="helper">ככה הטקסטים בריל יהיו מדויקים יותר, ופחות רילים ילכו לפח. לא חובה.</p>
+      <p class="helper">ככה הטקסטים ייצאו מדויקים יותר. אפשר להקליד או לספר בקול. לא חובה.</p>
       <div class="brief-row">
-        <textarea id="facts" rows="2" maxlength="300" placeholder="למשל: סט ראשון שלה, מראה עדין לחתונה, נפח מלא…"></textarea>
-        <button type="button" id="micBtn" class="mic">🎤 ספרי בקול</button>
+        <textarea id="facts" rows="1" maxlength="300" placeholder="למשל: סט ראשון שלה, מראה עדין לחתונה, נפח מלא…"></textarea>
+        <button type="button" id="micBtn" class="mic" aria-label="ספרי בקול">🎤</button>
       </div>
       <div class="qchips" id="briefChips" aria-label="הוספה מהירה">
-        <button type="button" data-t="סט ראשון">סט ראשון</button>
-        <button type="button" data-t="מילוי">מילוי</button>
-        <button type="button" data-t="מראה טבעי ועדין">טבעי ועדין</button>
-        <button type="button" data-t="נפח מלא">נפח מלא</button>
-        <button type="button" data-t="לקראת חתונה או אירוע">לאירוע</button>
-        <button type="button" data-t="יש תורים פנויים השבוע">תורים פנויים השבוע</button>
+        <button type="button" aria-pressed="false" data-t="סט ראשון">סט ראשון</button>
+        <button type="button" aria-pressed="false" data-t="מילוי">מילוי</button>
+        <button type="button" aria-pressed="false" data-t="מראה טבעי ועדין">טבעי ועדין</button>
+        <button type="button" aria-pressed="false" data-t="נפח מלא">נפח מלא</button>
+        <button type="button" aria-pressed="false" data-t="לקראת חתונה או אירוע">לאירוע</button>
+        <button type="button" aria-pressed="false" data-t="יש תורים פנויים השבוע">תורים פנויים השבוע</button>
       </div>
       <p class="helper">רק מה שכתוב כאן ייכנס לטקסטים כעובדה.</p>
     </div>
     <details class="opts">
       <summary>אפשרויות</summary>
+      <div class="field">
+        <label class="lbl" for="accessCode">קוד גישה ל-Claude</label>
+        <input type="text" id="accessCode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" placeholder="מגיע בקישור שקיבלת">
+      </div>
       <div class="field" role="radiogroup" aria-label="סגנון">
         <span class="lbl" style="display:block;font-weight:700;margin-bottom:8px">סגנון</span>
         <div class="chips">
@@ -494,11 +510,6 @@ button.primary.xsave{min-height:52px;font-size:18px}
       <video id="resVideo" controls playsinline loop muted autoplay></video>
       <p id="unmuteHint" class="small">הקישי על הסרטון כדי להפעיל סאונד</p>
     </div>
-    <button type="button" id="saveBtn" class="primary"><span class="n1" aria-hidden="true">1</span>שמירה לגלריה ⬇</button>
-    <p id="saveHelp" class="help">בחלון שייפתח בחרי <b>"שמירת סרטון"</b> – והריל יופיע בגלריה</p>
-    <p id="saveFallback" class="note" role="status" hidden></p>
-    <button type="button" id="shareBtn" class="secondary" hidden>שליחה לאינסטגרם / וואטסאפ</button>
-    <div id="notes"></div>
     <div class="card ig" id="igBox" hidden>
       <h3>📲 פרסום ישיר לאינסטגרם</h3>
       <div id="igConnectWrap" class="igc">
@@ -506,12 +517,18 @@ button.primary.xsave{min-height:52px;font-size:18px}
         <button type="button" id="igConnect" class="secondary ig-btn">חיבור לאינסטגרם</button>
       </div>
       <div id="igConnected" hidden>
-        <p class="igu">מחובר: <b id="igUser"></b> <button type="button" id="igDisconnect" class="linkish">ניתוק</button></p>
-        <button type="button" id="igPublish" class="primary ig-btn">פרסום הריל באינסטגרם עכשיו</button>
+        <p class="igu">מחובר: <b id="igUser" dir="ltr"></b> <button type="button" id="igDisconnect" class="linkish">ניתוק</button></p>
+        <button type="button" id="igPublish" class="primary ig-btn">פרסום הריל באינסטגרם</button>
+        <p class="helper">הריל עובר לאינסטגרם דרך השרת שלנו, עם הכיתוב שלמטה, ונמחק מיד אחרי הפרסום.</p>
         <p class="helper">אם האינסטגרם מקושר לפייסבוק (במרכז החשבונות), אפשר להגדיר שם שכל ריל יעלה אוטומטית גם לפייסבוק.</p>
       </div>
       <p id="igStatus" class="note" role="status" hidden></p>
     </div>
+    <button type="button" id="saveBtn" class="primary"><span class="n1" aria-hidden="true">1</span>שמירה לגלריה ⬇</button>
+    <p id="saveHelp" class="help">בחלון שייפתח בחרי <b>"שמירת סרטון"</b> – והריל יופיע בגלריה</p>
+    <p id="saveFallback" class="note" role="status" hidden></p>
+    <button type="button" id="shareBtn" class="secondary" hidden>שליחה לאינסטגרם / וואטסאפ</button>
+    <div id="notes"></div>
     <p id="costLine" class="small cost" hidden></p>
     <div class="card"><h3><span class="n">2</span>מעתיקים את הכיתוב לפוסט</h3><textarea id="caption" readonly aria-label="כיתוב לפוסט"></textarea><div class="row"><button type="button" id="copyBtn" class="mini">העתקת הכיתוב</button></div></div>
     <div class="card" id="howtoCard"><h3><span class="n">3</span>מעלים לאינסטגרם</h3>
@@ -3771,28 +3788,49 @@ const EyeCls = {
 // Supabase Edge Functions: hani-ai (Claude) and hani-ig (Instagram). No secret lives in this file.
 const CLOUD = {
   base: 'https://gywpdzkvkdisonuzhsib.supabase.co/functions/v1/',
-  on: typeof fetch === 'function' && /^https?:$/.test(location.protocol),
+  // only on the public site (inside the Claude app the built-in `sample` is used instead)
+  on: typeof fetch === 'function' && !(window.claude && typeof window.claude.use === 'function')
+    && (/^(hani\.beshvili\.com|www\.beshvili\.com|beshvili\.com)$/.test(location.hostname) || /[?&]cloudtest=1\b/.test(location.search)),
+  code() { return Store.get(KEY_CODE, '') || ''; },
+  warned: false,
   async post(fn, body, signal) {
-    const r = await fetch(this.base + fn, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
+    const r = await fetch(this.base + fn, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, code: this.code() }), signal });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(j.error || ('http_' + r.status)); e.code = j.error === 'rate_limited' ? 'rate_limited' : (j.error || 'error'); e.detail = j.detail; throw e; }
+    if (!r.ok) {
+      const e = new Error(j.error || ('http_' + r.status)); e.code = j.error || 'error'; e.detail = j.detail;
+      if (e.code === 'unauthorized' && !this.warned) { this.warned = true; setTimeout(() => UI.toast('כדי להפעיל את Claude צריך קוד גישה (באפשרויות)', 5000), 300); }
+      throw e;
+    }
     return j;
   },
 };
+const KEY_CODE = 'hani.code.v1';
+// the access code can arrive in the link Naor sends: …/hani/?code=XXXX
+(function takeCodeFromUrl() {
+  const m = /[?&]code=([A-Za-z0-9_-]{6,64})\b/.exec(location.search);
+  if (!m) return;
+  Store.set(KEY_CODE, m[1]);
+  try { const u = new URL(location.href); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.search); } catch (_) {}
+})();
 const USD_ILS = 3.7; // approximate; the cost shown is an estimate
 
 // ---- cost of the current reel and the running total (kept on the device) ----
 const KEY_COSTS = 'hani.costs.v1';
 const Cost = {
   cur: 0,
-  start() { this.cur = 0; },
+  start() { this.cur = 0; this.last = 0; },
   add(usd) { if (Number.isFinite(usd) && usd > 0) this.cur += usd; },
   // called when a reel is ready
+  last: 0,
   finish() {
-    const list = Store.get(KEY_COSTS, []) || [];
-    list.push({ t: Date.now(), usd: Math.round(this.cur * 10000) / 10000 });
-    while (list.length > 500) list.shift();
-    Store.set(KEY_COSTS, list);
+    // a second export of the same plan makes no new Claude calls: count it once
+    if (this.cur > 0) {
+      const list = Store.get(KEY_COSTS, []) || [];
+      list.push({ t: Date.now(), usd: Math.round(this.cur * 10000) / 10000 });
+      while (list.length > 500) list.shift();
+      Store.set(KEY_COSTS, list);
+      this.last = this.cur; this.cur = 0;
+    }
     return this.summary();
   },
   summary() {
@@ -3800,7 +3838,7 @@ const Cost = {
     const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
     const month = list.filter((x) => x.t >= m0);
     const sum = (a) => a.reduce((s, x) => s + (x.usd || 0), 0);
-    return { lastIls: this.cur * USD_ILS, monthIls: sum(month) * USD_ILS, monthReels: month.length, totalReels: list.length };
+    return { lastIls: this.last * USD_ILS, monthIls: sum(month) * USD_ILS, monthReels: month.length, totalReels: list.length };
   },
   fmt(ils) { return ils < 0.05 ? 'פחות מ-5 אגורות' : (ils < 1 ? `${Math.round(ils * 100)} אגורות` : `₪${ils.toFixed(2)}`); },
 };
@@ -3817,7 +3855,9 @@ const cloudSample = {
   async json(prompt, opts = {}) {
     const images = [];
     for (const im of (opts.images || []).slice(0, 16)) { if (im instanceof Blob) images.push(await cloudB64(im)); }
-    const r = await CLOUD.post('hani-ai', { prompt, images }, opts.signal);
+    let r;
+    try { r = await CLOUD.post('hani-ai', { prompt, images }, opts.signal); }
+    catch (e) { if (['unauthorized', 'not_configured', 'forbidden'].includes(e.code)) e.code = 'capability_disabled'; throw e; }
     Cost.add(r.cost_usd);
     const text = String(r.text || '');
     try { return JSON.parse(text); }
@@ -3832,6 +3872,7 @@ const Brief = {
   append(t) {
     const ta = $('facts'); if (!ta) return;
     const cur = ta.value.trim();
+    if (cur.includes(t.trim())) return;
     ta.value = (cur ? cur + (/[.,!?]$/.test(cur) ? ' ' : ', ') : '') + t.trim();
     ta.value = ta.value.slice(0, 300);
     ta.dispatchEvent(new Event('input'));
@@ -3844,13 +3885,14 @@ const Brief = {
     const r = new SR(); r.lang = 'he-IL'; r.interimResults = false; r.continuous = false; r.maxAlternatives = 1;
     r.onresult = (e) => { const t = Array.from(e.results).map((x) => x[0].transcript).join(' '); if (t) this.append(t); };
     r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') UI.toast('צריך לאשר גישה למיקרופון'); };
-    r.onend = () => { this.rec = null; btn.classList.remove('rec'); btn.textContent = '🎤 ספרי בקול'; };
-    try { r.start(); this.rec = r; btn.classList.add('rec'); btn.textContent = '⏹ סיימתי'; } catch (_) { this.rec = null; }
+    r.onend = () => { this.rec = null; btn.classList.remove('rec'); btn.textContent = '🎤'; };
+    try { r.start(); this.rec = r; btn.classList.add('rec'); btn.textContent = '⏹'; } catch (_) { this.rec = null; }
   },
   init() {
     const btn = $('micBtn'); if (!btn) return;
     btn.addEventListener('click', () => this.toggle());
-    document.querySelectorAll('#briefChips button').forEach((b) => b.addEventListener('click', () => this.append(b.dataset.t)));
+    document.querySelectorAll('#briefChips button').forEach((b) => b.addEventListener('click', () => { this.append(b.dataset.t); b.setAttribute('aria-pressed', 'true'); }));
+    $('facts').addEventListener('input', () => { const v = $('facts').value; document.querySelectorAll('#briefChips button').forEach((b) => b.setAttribute('aria-pressed', v.includes(b.dataset.t) ? 'true' : 'false')); });
   },
 };
 
@@ -3875,9 +3917,12 @@ const IG = {
   },
   connect() {
     if (this.state && this.state.configured === false) { UI.toast('החיבור לאינסטגרם עוד בהקמה – בינתיים שומרים ומעלים ידנית'); return; }
-    location.href = CLOUD.base + 'hani-ig?login=1&state=' + encodeURIComponent(this.key());
+    // a new window, so an unsaved reel in this tab is not lost; this tab refreshes when she comes back
+    const w = window.open(CLOUD.base + 'hani-ig?login=1', '_blank');
+    if (!w) location.href = CLOUD.base + 'hani-ig?login=1';
   },
   async disconnect() {
+    if (!confirm('לנתק את האינסטגרם מהאפליקציה?')) return;
     try { await CLOUD.post('hani-ig', { action: 'disconnect', key: this.key() }); } catch (_) {}
     await this.refresh();
   },
@@ -3888,14 +3933,20 @@ const IG = {
     $('igConnected').hidden = !st.connected;
     $('igConnectWrap').hidden = !!st.connected;
     if (st.connected) $('igUser').textContent = '@' + (st.username || 'instagram');
-    const pub = $('igPublish'); if (pub) pub.hidden = !st.connected;
+    // connected: publishing is the one main action, saving to the gallery becomes the backup
+    const save = $('saveBtn'); if (save) { save.classList.toggle('primary', !st.connected); save.classList.toggle('secondary', !!st.connected); }
   },
   // read ?ig=… after Instagram sends her back
-  readReturn() {
+  async readReturn() {
     const m = /[?&]ig=([a-z_]+)/.exec(location.search); if (!m) return;
+    const c = /[?&]c=([0-9a-f]{48})\b/.exec(location.search);
+    try { history.replaceState(null, '', location.pathname); } catch (_) {}
+    if (m[1] === 'claim' && c) {
+      try { await CLOUD.post('hani-ig', { action: 'claim', key: this.key(), claim: c[1] }); m[1] = 'connected'; }
+      catch (_) { m[1] = 'error'; }
+    }
     const msg = { connected: 'אינסטגרם מחובר ✓', cancelled: 'החיבור לאינסטגרם בוטל', not_configured: 'החיבור לאינסטגרם עוד בהקמה', error: 'החיבור לאינסטגרם לא הצליח. ודאי שהחשבון עסקי או יוצר, ונסי שוב.' }[m[1]];
     if (msg) setTimeout(() => UI.toast(msg), 600);
-    try { history.replaceState(null, '', location.pathname); } catch (_) {}
   },
   async publish(blob, caption, onStep) {
     const key = this.key();
@@ -3906,7 +3957,7 @@ const IG = {
     onStep('אינסטגרם מקבל את הסרטון…');
     const { container } = await CLOUD.post('hani-ig', { action: 'publish', key, path: up.path, caption });
     for (let i = 0; i < 60; i++) {
-      await sleep(i < 5 ? 3000 : 5000);
+      await sleep(i < 3 ? 4000 : 8000);
       const r = await CLOUD.post('hani-ig', { action: 'check', key, container });
       if (r.done) return r.permalink || null;
       if (r.error) throw Object.assign(new Error(r.error), { code: r.error, detail: r.detail });
@@ -3918,24 +3969,29 @@ const IG = {
     const blob = S.lastBlobs && (S.lastBlobs.main || S.lastBlobs[0]);
     if (!blob) { UI.toast('קודם צרי ריל'); return; }
     const btn = $('igPublish'), st = $('igStatus');
-    btn.disabled = true; st.hidden = false;
+    btn.disabled = true; st.hidden = false; st.className = 'note run';
+    let ok = false;
     try {
       const link = await this.publish(blob, $('caption').value, (t) => { st.textContent = t; });
-      st.textContent = 'הריל עלה לאינסטגרם 🎉';
-      if (link) { const a = document.createElement('a'); a.href = link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' לצפייה בפוסט'; st.appendChild(a); }
+      ok = true; S.saved = true;
+      st.className = 'note ok'; st.textContent = 'הריל באוויר! ✨';
+      btn.textContent = 'הריל פורסם ✓';
+      if (link) { const a = document.createElement('a'); a.href = link; a.target = '_blank'; a.rel = 'noopener'; a.className = 'ideas-link'; a.textContent = 'לצפייה באינסטגרם'; st.appendChild(document.createElement('br')); st.appendChild(a); }
     } catch (e) {
+      st.className = 'note';
       const why = { not_connected: 'צריך לחבר שוב את אינסטגרם', daily_limit: 'הגעת למגבלה של 10 העלאות ביום', upload_failed: 'ההעלאה נכשלה – בדקי חיבור לאינטרנט', ig_processing_failed: 'אינסטגרם לא קיבל את הסרטון', timeout: 'אינסטגרם עוד מעבד – בדקי באפליקציה בעוד כמה דקות' }[e.code] || 'הפרסום לא הצליח';
       st.textContent = why + '. אפשר תמיד לשמור לגלריה ולהעלות ידנית.';
       if (e.code === 'not_connected') this.refresh();
-    } finally { btn.disabled = false; }
+    } finally { if (!ok) btn.disabled = false; }
   },
   init() {
     if (!$('igBox')) return;
     $('igConnect').addEventListener('click', () => this.connect());
     $('igDisconnect').addEventListener('click', () => this.disconnect());
     $('igPublish').addEventListener('click', () => this.publishClick());
-    this.readReturn();
-    this.refresh();
+    this.readReturn().then(() => this.refresh());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.refresh(); });
+    const ci = $('accessCode'); if (ci) { ci.value = CLOUD.code(); ci.addEventListener('change', () => { Store.set(KEY_CODE, ci.value.trim()); CLOUD.warned = false; S.aiOff = false; this.refresh(); }); }
   },
 };
 
@@ -9118,8 +9174,8 @@ const UI = {
   init() {
     if (Assets.logoUrl) { $('logo').src = Assets.logoUrl; }
     const st = Store.get(KEY_SETTINGS, {}) || {};
-    $('facts').value = st.facts || ''; $('handle').value = st.handle || '';
-    OPTS.facts = st.facts || ''; OPTS.handle = cleanHandle(st.handle);
+    $('facts').value = ''; $('handle').value = st.handle || '';
+    OPTS.facts = ''; OPTS.handle = cleanHandle(st.handle);
     $('facts').addEventListener('input', () => { OPTS.facts = $('facts').value.slice(0, 300); this.saveSettings(); });
     $('handle').addEventListener('input', () => { OPTS.handle = cleanHandle($('handle').value); this.saveSettings(); });
     this.initPicker();
@@ -9143,7 +9199,7 @@ const UI = {
     this.initDiag();
     this.initEnv();
     try { PlannerUI.init(); } catch (e) { Log.err('E-PLANNER', e); }
-    $('newBtn').addEventListener('click', async () => { if (Extras.job) { Extras.cancel(); await Extras.idle(); } Plan.st = null; Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
+    $('newBtn').addEventListener('click', async () => { if (Extras.job) { Extras.cancel(); await Extras.idle(); } Plan.st = null; Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; $('facts').value = ''; $('facts').dispatchEvent(new Event('input')); this.show('upload'); this.renderGrid(); });
     $('shareBtn').addEventListener('click', () => this.share());
     // leaving the page mid-work (or before saving the reel) loses it: ask first where the browser allows
     addEventListener('beforeunload', (e) => { if (S.running || (S.lastBlobs && !S.saved && S.screen === 'result')) { e.preventDefault(); e.returnValue = ''; } });
@@ -9244,7 +9300,7 @@ const UI = {
     this.tipShown = true; Store.set(KEY_TIP4K, 1);
     $('tip4k').hidden = false;
   },
-  saveSettings() { Store.set(KEY_SETTINGS, { facts: OPTS.facts, handle: OPTS.handle }); },
+  saveSettings() { Store.set(KEY_SETTINGS, { handle: OPTS.handle }); },
   show(name) {
     S.screen = name;
     for (const id of ['scrUpload', 'scrProgress', 'scrResult', 'scrPlan', 'scrIdeas', 'scrBook']) $(id).hidden = true;
@@ -9320,6 +9376,7 @@ const UI = {
     $('hint').hidden = !(okN && !probing && !Store.get(KEY_HINT, 0));
     $('pickBtn').hidden = S.items.length > 0;
     $('selBar').hidden = !S.items.length;
+    if ($('briefCard')) $('briefCard').hidden = !S.items.length; // the brief comes after choosing the files: a calmer first screen
     $('countLine').classList.toggle('none', !okN);
     $('privacyLine').hidden = S.items.length > 0;
     $('countLine').textContent = okN ? `נבחרו ${okN === 1 ? 'קובץ אחד' : okN + ' קבצים'} ✓` : probing ? '' : 'אין עדיין קובץ שנפתח';
@@ -9465,7 +9522,7 @@ const UI = {
     if (!res.meta.hasAudio && sb.mood !== 'silent') addNote('בדפדפן הזה אי אפשר להוסיף מוזיקה לסרטון – הוסיפי שיר טרנדי באינסטגרם (שלב 3 למטה).');
     $('caption').value = captionText(copy);
     { const c = Cost.summary(); const el = $('costLine'); if (el) { el.hidden = !CLOUD.on; el.textContent = `עלות הריל הזה: ${Cost.fmt(c.lastIls)} · החודש: ${c.monthReels} רילים, ${Cost.fmt(c.monthIls)} בסך הכול (הערכה)`; } }
-    IG.render(); if ($('igStatus')) { $('igStatus').hidden = true; $('igStatus').textContent = ''; }
+    IG.render(); if ($('igStatus')) { $('igStatus').hidden = true; $('igStatus').textContent = ''; } if ($('igPublish')) { $('igPublish').disabled = false; $('igPublish').textContent = 'פרסום הריל באינסטגרם'; }
     $('soundTip').textContent = copy.soundTip;
     $('soundCard').classList.toggle('loud', !res.meta.hasAudio);
     const ideas = $('ideas'); ideas.textContent = '';
@@ -9599,7 +9656,7 @@ const Pipeline = {
       let rc = Variety.chooseRecipe(rngV, A, OPTS.recipe, hist);
       if (rc.toast) UI.toast(rc.toast, 5000);
       let recipe = rc.id;
-      const facts = Copy.norm(OPTS.facts).slice(0, 200);
+      const facts = Copy.norm(OPTS.facts).slice(0, 300);
       const recentHooks = Variety.recentHooks(hist);
       const tone = RNG.pick(rngC, ['חמים', 'יוקרתי', 'שובב', 'רגוע', 'נועז']);
       const mkReq = (rid, mood, angle) => ({

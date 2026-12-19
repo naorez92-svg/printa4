@@ -35,8 +35,8 @@ const UI = {
   init() {
     if (Assets.logoUrl) { $('logo').src = Assets.logoUrl; }
     const st = Store.get(KEY_SETTINGS, {}) || {};
-    $('facts').value = st.facts || ''; $('handle').value = st.handle || '';
-    OPTS.facts = st.facts || ''; OPTS.handle = cleanHandle(st.handle);
+    $('facts').value = ''; $('handle').value = st.handle || '';
+    OPTS.facts = ''; OPTS.handle = cleanHandle(st.handle);
     $('facts').addEventListener('input', () => { OPTS.facts = $('facts').value.slice(0, 300); this.saveSettings(); });
     $('handle').addEventListener('input', () => { OPTS.handle = cleanHandle($('handle').value); this.saveSettings(); });
     this.initPicker();
@@ -60,7 +60,7 @@ const UI = {
     this.initDiag();
     this.initEnv();
     try { PlannerUI.init(); } catch (e) { Log.err('E-PLANNER', e); }
-    $('newBtn').addEventListener('click', async () => { if (Extras.job) { Extras.cancel(); await Extras.idle(); } Plan.st = null; Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; this.show('upload'); this.renderGrid(); });
+    $('newBtn').addEventListener('click', async () => { if (Extras.job) { Extras.cancel(); await Extras.idle(); } Plan.st = null; Ingest.clear(); S.analysis = null; S.aiCls = null; S.lastBlobs = null; S.saved = false; $('facts').value = ''; $('facts').dispatchEvent(new Event('input')); this.show('upload'); this.renderGrid(); });
     $('shareBtn').addEventListener('click', () => this.share());
     // leaving the page mid-work (or before saving the reel) loses it: ask first where the browser allows
     addEventListener('beforeunload', (e) => { if (S.running || (S.lastBlobs && !S.saved && S.screen === 'result')) { e.preventDefault(); e.returnValue = ''; } });
@@ -161,7 +161,7 @@ const UI = {
     this.tipShown = true; Store.set(KEY_TIP4K, 1);
     $('tip4k').hidden = false;
   },
-  saveSettings() { Store.set(KEY_SETTINGS, { facts: OPTS.facts, handle: OPTS.handle }); },
+  saveSettings() { Store.set(KEY_SETTINGS, { handle: OPTS.handle }); },
   show(name) {
     S.screen = name;
     for (const id of ['scrUpload', 'scrProgress', 'scrResult', 'scrPlan', 'scrIdeas', 'scrBook']) $(id).hidden = true;
@@ -237,6 +237,7 @@ const UI = {
     $('hint').hidden = !(okN && !probing && !Store.get(KEY_HINT, 0));
     $('pickBtn').hidden = S.items.length > 0;
     $('selBar').hidden = !S.items.length;
+    if ($('briefCard')) $('briefCard').hidden = !S.items.length; // the brief comes after choosing the files: a calmer first screen
     $('countLine').classList.toggle('none', !okN);
     $('privacyLine').hidden = S.items.length > 0;
     $('countLine').textContent = okN ? `נבחרו ${okN === 1 ? 'קובץ אחד' : okN + ' קבצים'} ✓` : probing ? '' : 'אין עדיין קובץ שנפתח';
@@ -382,7 +383,7 @@ const UI = {
     if (!res.meta.hasAudio && sb.mood !== 'silent') addNote('בדפדפן הזה אי אפשר להוסיף מוזיקה לסרטון – הוסיפי שיר טרנדי באינסטגרם (שלב 3 למטה).');
     $('caption').value = captionText(copy);
     { const c = Cost.summary(); const el = $('costLine'); if (el) { el.hidden = !CLOUD.on; el.textContent = `עלות הריל הזה: ${Cost.fmt(c.lastIls)} · החודש: ${c.monthReels} רילים, ${Cost.fmt(c.monthIls)} בסך הכול (הערכה)`; } }
-    IG.render(); if ($('igStatus')) { $('igStatus').hidden = true; $('igStatus').textContent = ''; }
+    IG.render(); if ($('igStatus')) { $('igStatus').hidden = true; $('igStatus').textContent = ''; } if ($('igPublish')) { $('igPublish').disabled = false; $('igPublish').textContent = 'פרסום הריל באינסטגרם'; }
     $('soundTip').textContent = copy.soundTip;
     $('soundCard').classList.toggle('loud', !res.meta.hasAudio);
     const ideas = $('ideas'); ideas.textContent = '';
@@ -516,7 +517,7 @@ const Pipeline = {
       let rc = Variety.chooseRecipe(rngV, A, OPTS.recipe, hist);
       if (rc.toast) UI.toast(rc.toast, 5000);
       let recipe = rc.id;
-      const facts = Copy.norm(OPTS.facts).slice(0, 200);
+      const facts = Copy.norm(OPTS.facts).slice(0, 300);
       const recentHooks = Variety.recentHooks(hist);
       const tone = RNG.pick(rngC, ['חמים', 'יוקרתי', 'שובב', 'רגוע', 'נועז']);
       const mkReq = (rid, mood, angle) => ({

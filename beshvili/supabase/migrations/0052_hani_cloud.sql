@@ -40,3 +40,17 @@ alter table public.hani_ig_posts enable row level security;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('hani-reels', 'hani-reels', false, 104857600, array['video/mp4'])
 on conflict (id) do nothing;
+
+-- Instagram login handshake: the OAuth state (CSRF) and a one-time claim secret. The token waits here
+-- until the browser that finished the login claims it with that secret (no link-phishing of tokens).
+create table if not exists public.hani_ig_pending (
+  state text primary key,
+  claim text,
+  ig_user_id text,
+  username text,
+  account_type text,
+  access_token text,
+  token_expires_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.hani_ig_pending enable row level security;

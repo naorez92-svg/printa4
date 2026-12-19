@@ -1,6 +1,6 @@
 // hani-ai: the Claude backend of the Hani reel editor (hani.beshvili.com).
 // The app sends one prompt (+ up to 16 small JPEG contact strips) and gets Claude's text back.
-// No login: the app is public. Protected by an origin allow-list and insert-then-count limits
+// No login: protected by a shared access code (HANI_ACCESS_CODE), an origin allow-list and insert-then-count limits
 // per IP and per day (same pattern as support-chat). The API key never leaves the server.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -43,6 +43,10 @@ Deno.serve(async (req) => {
   }
 
   const body = await req.json().catch(() => null);
+  // shared access code (secret HANI_ACCESS_CODE): the origin check alone stops only browsers
+  const code = Deno.env.get("HANI_ACCESS_CODE");
+  if (!code) return out({ error: "not_configured" }, 503);
+  if (!body || typeof body.code !== "string" || body.code !== code) return out({ error: "unauthorized" }, 401);
   const prompt = body && typeof body.prompt === "string" ? body.prompt.slice(0, 20_000) : "";
   if (!prompt) return out({ error: "bad_request" }, 400);
   const images: string[] = Array.isArray(body.images)

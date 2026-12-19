@@ -2,26 +2,32 @@
 // and publish a finished reel straight to it (Instagram API with Instagram Login).
 //
 // The app keeps a random device key in localStorage; only its SHA-256 is stored here.
-//   GET  ?login=1&state=<key>        → redirect to Instagram's consent screen
-//   GET  ?code=…&state=<key>         → Instagram's redirect back; store a long-lived token → back to the app
+//   GET  ?login=1                    → new one-time state, redirect to Instagram's consent screen
+//   GET  ?code=…&state=…             → Instagram's redirect back; token parked with a one-time claim secret
+//   POST {action:"claim",key,claim}  → the browser that finished the login takes the token for its device key
 //   POST {action:"status",key}       → connected? username, account type
 //   POST {action:"upload",key}       → signed upload URL in the private hani-reels bucket
 //   POST {action:"publish",key,path,caption} → creates the REELS container, returns its id
 //   POST {action:"check",key,container}      → when Instagram finished processing: publishes, returns permalink
 //   POST {action:"disconnect",key}
-// Secrets: META_IG_APP_ID, META_IG_APP_SECRET (Instagram app of the Meta developer app).
+// Secrets: META_IG_APP_ID, META_IG_APP_SECRET (Instagram app of the Meta developer app), HANI_ACCESS_CODE.
+// Every POST carries the shared access code.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const APP_URL = "https://hani.beshvili.com/hani/";
 const ALLOWED = ["https://hani.beshvili.com", "https://www.beshvili.com", "https://beshvili.com"];
 const GRAPH = "https://graph.instagram.com/v23.0";
-const SCOPES = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights";
+const SCOPES = "instagram_business_basic,instagram_business_content_publish";
 const SELF = `${Deno.env.get("SUPABASE_URL")}/functions/v1/hani-ig`;
 
 const allowedOrigin = (o: string | null) => !!o && (ALLOWED.includes(o) || /^http:\/\/localhost(:\d+)?$/.test(o));
 async function sha(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function randomToken() {
+  const a = new Uint8Array(24); crypto.getRandomValues(a);
+  return Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 const validKey = (k: unknown): k is string => typeof k === "string" && /^[A-Za-z0-9_-]{32,80}$/.test(k);
 const back = (q: string) => Response.redirect(APP_URL + "?" + q, 302);
@@ -46,19 +52,23 @@ Deno.serve(async (req) => {
     const state = url.searchParams.get("state");
     if (url.searchParams.get("login")) {
       if (!appId || !appSecret) return back("ig=not_configured");
-      if (!validKey(state)) return back("ig=error");
+      const st = randomToken();
+      await admin.from("hani_ig_pending").delete().lt("created_at", new Date(Date.now() - 3600_000).toISOString());
+      await admin.from("hani_ig_pending").insert({ state: st });
       const auth = new URL("https://www.instagram.com/oauth/authorize");
       auth.searchParams.set("client_id", appId);
       auth.searchParams.set("redirect_uri", SELF);
       auth.searchParams.set("response_type", "code");
       auth.searchParams.set("scope", SCOPES);
-      auth.searchParams.set("state", state!);
+      auth.searchParams.set("state", st);
       auth.searchParams.set("enable_fb_login", "0");
       return Response.redirect(auth.toString(), 302);
     }
     const code = url.searchParams.get("code");
     if (url.searchParams.get("error")) return back("ig=cancelled");
-    if (!code || !validKey(state) || !appId || !appSecret) return back("ig=error");
+    if (!code || !state || !appId || !appSecret) return back("ig=error");
+    const { data: pend } = await admin.from("hani_ig_pending").select("*").eq("state", state).maybeSingle();
+    if (!pend || pend.claim || Date.now() - new Date(pend.created_at).getTime() > 15 * 60_000) return back("ig=error");
     try {
       const form = new URLSearchParams({
         client_id: appId, client_secret: appSecret, grant_type: "authorization_code",
@@ -69,17 +79,18 @@ Deno.serve(async (req) => {
         `https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${encodeURIComponent(appSecret)}&access_token=${encodeURIComponent(short.access_token)}`,
       );
       const me = await igJson(`${GRAPH}/me?fields=user_id,username,account_type&access_token=${encodeURIComponent(long.access_token)}`);
-      const { error } = await admin.from("hani_ig_accounts").upsert({
-        key_hash: await sha(state!),
+      // the token is handed only to the browser that finished this login, via a one-time claim secret
+      const claim = randomToken();
+      const { error } = await admin.from("hani_ig_pending").update({
+        claim,
         ig_user_id: String(me.user_id || short.user_id),
         username: me.username || null,
         account_type: me.account_type || null,
         access_token: long.access_token,
         token_expires_at: new Date(Date.now() + (long.expires_in || 5_184_000) * 1000).toISOString(),
-        updated_at: new Date().toISOString(),
-      });
+      }).eq("state", state);
       if (error) throw new Error(error.message);
-      return back("ig=connected");
+      return back("ig=claim&c=" + claim);
     } catch (e) {
       console.error("hani-ig callback:", String(e).slice(0, 300));
       return back("ig=error");
@@ -102,6 +113,22 @@ Deno.serve(async (req) => {
   if (!body || !validKey(body.key)) return out({ error: "bad_request" }, 400);
   const keyHash = await sha(body.key);
   const action = String(body.action || "");
+  const accessCode = Deno.env.get("HANI_ACCESS_CODE");
+  if (!accessCode || body.code !== accessCode) return out({ error: "unauthorized" }, 401);
+
+  if (action === "claim") {
+    const c = String(body.claim || "");
+    if (!/^[0-9a-f]{48}$/.test(c)) return out({ error: "bad_request" }, 400);
+    const { data: pend } = await admin.from("hani_ig_pending").select("*").eq("claim", c).maybeSingle();
+    if (!pend || !pend.access_token || Date.now() - new Date(pend.created_at).getTime() > 30 * 60_000) return out({ error: "expired" }, 410);
+    await admin.from("hani_ig_pending").delete().eq("state", pend.state);
+    const { error } = await admin.from("hani_ig_accounts").upsert({
+      key_hash: keyHash, ig_user_id: pend.ig_user_id, username: pend.username, account_type: pend.account_type,
+      access_token: pend.access_token, token_expires_at: pend.token_expires_at, updated_at: new Date().toISOString(),
+    });
+    if (error) return out({ error: "ig_error" }, 502);
+    return out({ connected: true, username: pend.username });
+  }
 
   const { data: acct } = await admin.from("hani_ig_accounts").select("*").eq("key_hash", keyHash).maybeSingle();
   if (action === "status") {
@@ -132,6 +159,9 @@ Deno.serve(async (req) => {
       const { count } = await admin.from("hani_ig_posts").select("*", { count: "exact", head: true })
         .eq("key_hash", keyHash).gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
       if ((count ?? 0) >= 10) return out({ error: "daily_limit" }, 429);
+      const { data: stale } = await admin.from("hani_ig_posts").select("id,storage_path").eq("key_hash", keyHash)
+        .neq("status", "published").lt("created_at", new Date(Date.now() - 6 * 3600_000).toISOString());
+      for (const r of stale || []) { if (r.storage_path) await bucket.remove([r.storage_path]); await admin.from("hani_ig_posts").update({ status: "abandoned", storage_path: null }).eq("id", r.id); }
       const path = `${keyHash.slice(0, 16)}/${crypto.randomUUID()}.mp4`;
       const { data, error } = await bucket.createSignedUploadUrl(path);
       if (error || !data) throw new Error(error?.message || "upload_url");
@@ -141,6 +171,9 @@ Deno.serve(async (req) => {
     if (action === "publish") {
       const path = String(body.path || "");
       if (!path.startsWith(keyHash.slice(0, 16) + "/")) return out({ error: "bad_request" }, 400);
+      const { data: row } = await admin.from("hani_ig_posts").select("container_id,status").eq("storage_path", path).eq("key_hash", keyHash).maybeSingle();
+      if (!row) return out({ error: "not_found" }, 404);
+      if (row.container_id) return out({ container: row.container_id });
       const caption = String(body.caption || "").slice(0, 2200);
       const { data: signed, error } = await bucket.createSignedUrl(path, 3600);
       if (error || !signed) throw new Error(error?.message || "signed_url");
@@ -157,7 +190,17 @@ Deno.serve(async (req) => {
       const { data: post } = await admin.from("hani_ig_posts").select("*").eq("container_id", container).eq("key_hash", keyHash).maybeSingle();
       if (!post) return out({ error: "not_found" }, 404);
       if (post.status === "published") return out({ done: true, permalink: post.permalink });
-      const st = await igJson(`${GRAPH}/${container}?fields=status_code,status&access_token=${encodeURIComponent(token)}`);
+      let st: { status_code?: string; status?: string };
+      try { st = await igJson(`${GRAPH}/${container}?fields=status_code,status&access_token=${encodeURIComponent(token)}`); }
+      catch (e) {
+        if (/session|token|OAuth|190/i.test(String(e))) return out({ error: "not_connected" }, 401);
+        return out({ pending: true }); // a passing Graph hiccup: keep waiting
+      }
+      if (st.status_code === "PUBLISHED") {
+        await admin.from("hani_ig_posts").update({ status: "published" }).eq("id", post.id);
+        if (post.storage_path) await bucket.remove([post.storage_path]);
+        return out({ done: true, permalink: post.permalink });
+      }
       if (st.status_code === "ERROR" || st.status_code === "EXPIRED") {
         await admin.from("hani_ig_posts").update({ status: "error" }).eq("id", post.id);
         if (post.storage_path) await bucket.remove([post.storage_path]);
