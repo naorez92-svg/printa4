@@ -13,9 +13,9 @@ const PER_IP_DAY = 40;      // a reel uses 2-3 calls
 const GLOBAL_DAY = 300;     // hard cost ceiling for the whole app
 const MAX_IMAGES = 16;
 const MAX_IMG_B64 = 900_000; // ~650 KB per strip
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-sonnet-5-5"; // fast enough for a phone user waiting; Opus took too long per reel
 // list price, USD per 1M tokens (platform.claude.com pricing, Dec 2026) – used for the per-reel cost shown to the artist
-const PRICE_IN = 4, PRICE_OUT = 20;
+const PRICE_IN = 3, PRICE_OUT = 15;
 
 function corsFor(origin: string | null) {
   const ok = origin && (ALLOWED.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin));
@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
   // shared access code (secret HANI_ACCESS_CODE): the origin check alone stops only browsers
   const code = Deno.env.get("HANI_ACCESS_CODE");
   if (!code) return out({ error: "not_configured" }, 503);
-  if (!body || typeof body.code !== "string" || body.code !== code) return out({ error: "unauthorized" }, 401);
+  if (!body || typeof body.code !== "string" || body.code.trim() !== code.trim()) return out({ error: "unauthorized" }, 401);
   const prompt = body && typeof body.prompt === "string" ? body.prompt.slice(0, 20_000) : "";
   if (!prompt) return out({ error: "bad_request" }, 400);
   const images: string[] = Array.isArray(body.images)
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 3000,
+      max_tokens: 2000,
       system: "You are the editing brain of a lash-extension reel editor for an Israeli lash artist. Follow the user's format rules exactly and reply with JSON only.",
       messages: [{ role: "user", content }],
     }),

@@ -184,11 +184,13 @@ const Layout = {
     const a = w / h;
     const sc = Math.max(1080 / w, 1920 / h);
     const cropX = 1 - (1080 / sc) / w, cropY = 1 - (1920 / sc) / h;
-    if (a <= 0.62 && cropX <= 0.06 + 1e-9 && cropY <= 0.06 + 1e-9) {
+    // portrait footage fills the screen; a taller-than-9:16 clip (screen recording, newer phones) loses at most
+    // a thin band top and bottom (≤ 10% each) – never the sides, where the eye usually is
+    if (a <= 0.62 && cropX <= 0.06 + 1e-9 && cropY <= 0.20 + 1e-9) {
       const sw = 1080 / sc, sh = 1920 / sc;
       return { mode: 'full', rect: { x: 0, y: 0, w: 1080, h: 1920 }, crop: { x: r3((w - sw) / 2 / w), y: r3((h - sh) / 2 / h), w: r3(sw / w), h: r3(sh / h) } };
     }
-    const cw = Math.min(960, 1240 * a), ch = cw / a;
+    const cw = Math.min(1040, 1300 * a), ch = cw / a; // bigger card: the footage, not the blurred backdrop, is the star
     return { mode: 'card', rect: { x: r2(540 - cw / 2), y: r2(880 - ch / 2), w: r2(cw), h: r2(ch) }, crop: null };
   },
   baLayout(bItem, aItem, kind) {
